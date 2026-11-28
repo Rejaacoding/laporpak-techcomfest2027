@@ -324,6 +324,9 @@ export async function validateTicket({ req, ticketId, body }) {
             note: auditNote,
           });
           return {
+            ticketId: ticket.id,
+            validationRound: ticket.validationRound,
+            effectiveWeight,
             status: "PENDING_VALIDATION",
             closed: false,
             coolingHold,
@@ -396,12 +399,16 @@ export async function validateTicket({ req, ticketId, body }) {
         });
 
         return {
+          ticketId: ticket.id,
+          validationRound: ticket.validationRound,
+          effectiveWeight,
           status: "CLOSED",
           closed: true,
           coolingHold: false,
           quorumWeight: Math.round(totalWeight * 10) / 10,
           targetWeight: requiredWeight,
           uniqueValidators: validConfirmations.length,
+          minValidators: requiredValidators,
           hasEarlySupporter,
           isCollusionSuspect,
         };
@@ -446,6 +453,8 @@ export async function validateTicket({ req, ticketId, body }) {
       });
 
       return {
+        ticketId: ticket.id,
+        validationRound: ticket.validationRound,
         status: nextStatus,
         disputeCount: nextDisputeCount,
         escalated: isEscalated,

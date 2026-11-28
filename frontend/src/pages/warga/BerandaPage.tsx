@@ -219,7 +219,7 @@ export function WargaBerandaPage() {
     setRevealingId(ticket.id);
     try {
       const media = await getTicketMediaSignedUrl(ticket.id, "before", accessToken);
-      setRevealedPhotos((prev) => ({ ...prev, [ticket.id]: media.signedUrl }));
+      setRevealedPhotos((prev) => ({ ...prev, [ticket.id]: media?.signedUrl || media?.url }));
     } catch (err) {
       showToast({ type: "error", error: err });
     } finally {
@@ -271,6 +271,46 @@ export function WargaBerandaPage() {
           </div>
 
           <div className="lg:col-span-5 flex flex-col gap-2.5 lg:items-end">
+            <div className="grid grid-cols-2 gap-2.5 w-full">
+              <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface p-2.5">
+                <img
+                  src="/mascots/cak-pantau.svg"
+                  alt="Cak Pantau, maskot warga pelapor dan pengawal uji publik"
+                  width={52}
+                  height={52}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-12 sm:size-[52px] shrink-0 rounded-xl"
+                />
+                <div className="min-w-0">
+                  <p className="font-head font-semibold text-xs sm:text-sm text-fg truncate">
+                    Cak Pantau
+                  </p>
+                  <p className="font-sans text-[11px] leading-snug text-fg-muted">
+                    Foto bukti &amp; uji publik warga
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface p-2.5">
+                <img
+                  src="/mascots/mas-sigap.svg"
+                  alt="Mas Sigap, maskot petugas dinas respons cepat sesuai SLA"
+                  width={52}
+                  height={52}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-12 sm:size-[52px] shrink-0 rounded-xl"
+                />
+                <div className="min-w-0">
+                  <p className="font-head font-semibold text-xs sm:text-sm text-fg truncate">
+                    Mas Sigap
+                  </p>
+                  <p className="font-sans text-[11px] leading-snug text-fg-muted">
+                    Tindak lapangan &amp; bukti SLA
+                  </p>
+                </div>
+              </div>
+            </div>
             <div className="grid grid-cols-3 w-full divide-x divide-line rounded-2xl border border-line bg-surface px-2 py-3">
               {[
                 { id: "aktif", value: counters.active, label: "Aktif", toneClass: "text-brand" },

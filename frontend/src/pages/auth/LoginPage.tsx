@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Info, Lock, ShieldCheck } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.tsx";
 import { humanizeError } from "../../utils/humanize.js";
@@ -298,6 +298,15 @@ export default function LoginPage() {
               <p className="text-center text-xs text-fg-muted">
                 Khusus Warga. Akun instansi pemerintah masuk menggunakan email
                 resmi dinas.
+              </p>
+              <p className="text-center text-xs text-fg-muted">
+                Petugas dinas baru?{" "}
+                <Link
+                  to="/aktivasi-mitra"
+                  className="font-semibold text-brand hover:underline"
+                >
+                  Aktifkan akun dengan kode undangan
+                </Link>
               </p>
             </div>
           </CardContent>

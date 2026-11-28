@@ -520,18 +520,20 @@ export async function executeDinasAction({ req, ticketId, action, body }) {
       throw new AppError(404, "NOT_FOUND", "Aksi dinas tidak dikenali.");
     }, { maxWait: 10000, timeout: 30000 });
 
+    const { hardDeleteKey, quarantineKey, ...publicResult } = result;
+
     // Hard-delete segera jika spam mengandung NSFW, atau pindah ke bucket privat 7 hari jika non-NSFW
-    if (result.hardDeleteKey) {
-      await cleanupStorageKeys([result.hardDeleteKey]);
-    } else if (result.quarantineKey) {
-      const movedKey = await quarantinePublicObject(result.quarantineKey);
-      if (movedKey && movedKey !== result.quarantineKey) {
+    if (hardDeleteKey) {
+      await cleanupStorageKeys([hardDeleteKey]);
+    } else if (quarantineKey) {
+      const movedKey = await quarantinePublicObject(quarantineKey);
+      if (movedKey && movedKey !== quarantineKey) {
         await prisma.ticket.update({ where: { id: result.id }, data: { beforePhotoKey: movedKey } }).catch(() => {});
       }
     }
 
     await invalidatePublicCaches();
-    return result;
+    return publicResult;
   } catch (err) {
     if (nonceKey) await redis.del(nonceKey).catch(() => {});
     if (uploadedKeys.length > 0) await cleanupStorageKeys(uploadedKeys).catch(() => {});

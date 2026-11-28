@@ -18,6 +18,7 @@ import { ToastProvider } from "./components/ui/index.js";
 import WargaBerandaPage from "./pages/warga/BerandaPage.tsx";
 
 const LoginPage = lazy(() => import("./pages/auth/LoginPage.tsx"));
+const AktivasiMitraPage = lazy(() => import("./pages/auth/AktivasiMitraPage.tsx"));
 const DinasDashboardPage = lazy(() => import("./pages/dinas/DashboardPage.tsx"));
 const DinasPetaPage = lazy(() => import("./pages/dinas/PetaPage.tsx"));
 const DinasCatatanPage = lazy(() => import("./pages/dinas/CatatanPage.tsx"));
@@ -72,6 +73,7 @@ export default function App() {
                 <Route path="/" element={<WargaBerandaPage />} />
                 <Route path="/peta" element={<WargaPetaPage />} />
                 <Route path="/login" element={<LoginPage />} />
+                <Route path="/aktivasi-mitra" element={<AktivasiMitraPage />} />
                 <Route path="/tiket/:id" element={<WargaTiketPage />} />
                 <Route path="/catatan" element={<WargaCatatanPage />} />
                 <Route path="/rapor" element={<Navigate to="/catatan" replace />} />

@@ -6,6 +6,7 @@ import {
   fetchSampleManifest,
 } from './jury-api.js';
 import { dispatchJuryEvent, JURY_ROLE_KEY, JURY_TOKEN_KEY } from '../../services/api.js';
+import { humanizeError } from '../../utils/humanize.js';
 
 const PRESET_LOCATIONS = [
   { label: 'Alun-Alun Sidoarjo', lat: -7.4461, lng: 112.7181 },
@@ -61,15 +62,16 @@ export default function JuryPanel({
           sessionStorage.setItem(JURY_TOKEN_KEY, token);
           sessionStorage.setItem(JURY_ROLE_KEY, initialRole);
           setSessionToken(token);
-          if (Array.isArray(session.availableRoles) && session.availableRoles.length > 0) {
-            setAvailableRoles(session.availableRoles);
+          const roles = session.availableRoles || session.roles;
+          if (Array.isArray(roles) && roles.length > 0) {
+            setAvailableRoles(roles);
           }
           if (onRoleChange) {
             await Promise.resolve(onRoleChange(initialRole, token)).catch(() => {});
           }
           setStatusMsg('Mode Simulasi Juri aktif.');
         } catch (err) {
-          setErrorMsg(err.message);
+          setErrorMsg(humanizeError(err, 'Gagal memulai sesi simulasi juri.'));
         } finally {
           setLoading(false);
         }
@@ -100,7 +102,7 @@ export default function JuryPanel({
       if (onRoleChange) await Promise.resolve(onRoleChange(nextRole, sessionToken));
       setStatusMsg(`Peran aktif diubah ke: ${nextRole}`);
     } catch (err) {
-      setErrorMsg(err?.message || 'Gagal mengganti peran simulasi.');
+      setErrorMsg(humanizeError(err, 'Gagal mengganti peran simulasi.'));
     }
   }
 
@@ -151,9 +153,11 @@ export default function JuryPanel({
         shiftHours: hours,
         sessionToken,
       });
-      setStatusMsg(`Tiket ${res.code || ticketId} dipercepat +${hours} jam (Status: ${res.status}).`);
+      const labelId = res?.code || res?.ticketId || ticketId;
+      const nextStatus = res?.status || res?.currentStatus || 'Diperbarui';
+      setStatusMsg(`Tiket ${labelId} dipercepat +${hours} jam (Status: ${nextStatus}).`);
     } catch (err) {
-      setErrorMsg(err.message);
+      setErrorMsg(humanizeError(err, 'Gagal mempercepat waktu tiket simulasi.'));
     } finally {
       setLoading(false);
     }
@@ -171,14 +175,14 @@ export default function JuryPanel({
       dispatchJuryEvent('reset', {});
       if (onDemoReset) onDemoReset();
     } catch (err) {
-      setErrorMsg(err.message);
+      setErrorMsg(humanizeError(err, 'Gagal mereset data simulasi demo.'));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 w-80 max-w-[92vw] rounded-xl border border-neutral-300 bg-white shadow-xl text-neutral-900">
+    <div className="fixed bottom-4 right-4 z-[60] w-80 max-w-[92vw] rounded-xl border border-neutral-300 bg-white shadow-xl text-neutral-900">
       <div className="flex items-center justify-between border-b border-neutral-200 bg-neutral-900 px-3 py-2 text-white rounded-t-xl">
         <span className="text-xs font-semibold tracking-wide">PANEL SIMULASI JURI (5 ALAT)</span>
         <button

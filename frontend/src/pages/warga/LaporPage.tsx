@@ -49,6 +49,7 @@ import {
   saveLaporDraft,
   validateLaporDraftForSubmit,
 } from "../../utils/laporDraft.ts";
+import { enqueueOfflineReport } from "../../utils/offlineQueue.ts";
 import {
   inferRegionFromCoords,
 } from "../../utils/ticketMappers.ts";
@@ -116,6 +117,8 @@ export function WargaLaporPage() {
     nonce: string;
     expiresAt: number;
   } | null>(null);
+  const cameraOpenRef = useRef(false);
+  cameraOpenRef.current = cameraOpen;
 
   const prewarmCreateNonce = useCallback(() => {
     if (!user && !isJuryMode) return;
@@ -184,7 +187,7 @@ export function WargaLaporPage() {
     const offCapture = onJuryEvent(
       "capture",
       async (detail: { samplePath?: string; lat?: number; lng?: number }) => {
-        if (!detail?.samplePath) return;
+        if (cameraOpenRef.current || !detail?.samplePath) return;
         try {
           const photoBase64 = await fetchSampleAsBase64(detail.samplePath);
           setDraft((prev) => ({
@@ -201,6 +204,7 @@ export function WargaLaporPage() {
               : {}),
           }));
           prewarmCreateNonce();
+          setCameraOpen(false);
           showToast({ type: "success", message: "Foto sampel simulasi juri siap dikirim." });
         } catch (err) {
           showToast({ type: "error", error: err });
@@ -409,6 +413,38 @@ export function WargaLaporPage() {
         message: "Timer penanganan dinas mulai berjalan.",
       });
     } catch (err) {
+      const errObj = err as { status?: number; retryable?: boolean };
+      const isOfflineOrNetwork =
+        (typeof navigator !== "undefined" && !navigator.onLine) ||
+        errObj?.status === 0 ||
+        Boolean(errObj?.retryable);
+      if (isOfflineOrNetwork && draft.photoBase64) {
+        try {
+          await enqueueOfflineReport({
+            idempotencyKey: draft.idempotencyKey,
+            createdAt: new Date().toISOString(),
+            payload: {
+              title: draft.title.trim(),
+              description: draft.description.trim(),
+              category: draft.category,
+              lat: draft.lat,
+              lng: draft.lng,
+              gpsAccuracyMeters: draft.gpsAccuracyMeters,
+              photoBase64: draft.photoBase64,
+              isLowQualityOverride: draft.isLowQualityOverride,
+              clientNsfwScore: draft.clientNsfwScore ?? 0,
+            },
+          });
+          showToast({
+            type: "warning",
+            title: "Disimpan di Antrean Offline",
+            message:
+              "Koneksi terputus. Foto dan laporanmu aman — sinkronkan lewat laci Profil saat sinyal kembali.",
+          });
+        } catch {
+          // Fallback to localStorage draft already saved
+        }
+      }
       const message = humanizeError(err);
       setSubmitError(message);
       showToast({ type: "error", error: err });
@@ -797,17 +833,35 @@ export function WargaLaporPage() {
         publicLat={draft.lat}
         publicLng={draft.lng}
         categoryCode={draft.category}
+        actionType="CREATE_TICKET"
         gpsAccuracy={draft.gpsAccuracyMeters}
         onClose={() => setCameraOpen(false)}
-        onCapture={({ photoBase64, isLowQualityOverride, clientNsfwScore }) => {
+        onCapture={({
+          photoBase64,
+          isLowQualityOverride,
+          clientNsfwScore,
+          isSimulated,
+          lat: simLat,
+          lng: simLng,
+        }) => {
           setDraft((prev) => ({
             ...prev,
             photoBase64,
             isLowQualityOverride: Boolean(isLowQualityOverride),
             clientNsfwScore: Number(clientNsfwScore ?? 0),
+            ...(isSimulated && Number.isFinite(Number(simLat)) && Number.isFinite(Number(simLng))
+              ? {
+                  lat: Number(Number(simLat).toFixed(6)),
+                  lng: Number(Number(simLng).toFixed(6)),
+                  gpsAccuracyMeters: 10,
+                }
+              : {}),
           }));
           prewarmCreateNonce();
           setCameraOpen(false);
+          if (isSimulated) {
+            showToast({ type: "success", message: "Foto sampel simulasi juri siap dikirim." });
+          }
         }}
       />
     </div>

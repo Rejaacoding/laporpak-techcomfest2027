@@ -1,3 +1,5 @@
+import { humanizeError } from "../utils/humanize.js";
+
 const API_BASE = "/api";
 
 export const JURY_TOKEN_KEY = "laporpak_jury_token";
@@ -154,25 +156,38 @@ export async function apiRequest(
       finalHeaders["Content-Type"] = "application/json";
     }
 
-    const res = await fetch(`${API_BASE}${path}`, {
-      method: upperMethod,
-      headers: finalHeaders,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
+    let res;
+    try {
+      res = await fetch(`${API_BASE}${path}`, {
+        method: upperMethod,
+        headers: finalHeaders,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      });
+    } catch (networkErr) {
+      const err = new Error(humanizeError(networkErr));
+      err.status = 0;
+      err.code = "NETWORK_ERROR";
+      err.retryable = true;
+      throw err;
+    }
 
     const payload = await res.json().catch(() => null);
     if (!res.ok) {
-      const err = new Error(
-        payload?.error?.message || payload?.message || "Terjadi kendala saat menghubungi server."
-      );
+      const code = payload?.error?.code || payload?.code;
+      const safeMessage = humanizeError({
+        status: res.status,
+        code,
+        data: payload,
+        message: payload?.error?.message || payload?.message,
+      });
+      const err = new Error(safeMessage);
       err.status = res.status;
-      err.code = payload?.error?.code || payload?.code;
+      err.code = code;
       err.retryable = Boolean(payload?.error?.retryable);
       err.details = payload?.error?.details;
       err.data = payload;
       throw err;
     }
-
     return payload?.data;
   })();
 
