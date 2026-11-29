@@ -3,9 +3,9 @@ import http from "node:http";
 
 process.env.NODE_ENV = "test";
 
-const { prisma } = await import("../src/lib/prisma.js");
-const { redis } = await import("../src/lib/redis.js");
-const { deleteStorageObjects, uploadStorageObject } = await import("../src/lib/supabase.js");
+const { prisma } = await import("../backend/src/lib/prisma.js");
+const { redis } = await import("../backend/src/lib/redis.js");
+const { deleteStorageObjects, uploadStorageObject } = await import("../backend/src/lib/supabase.js");
 const { seedDemoData } = await import("../prisma/seed-core.js");
 const { default: app } = await import("../api/index.js");
 
@@ -49,7 +49,9 @@ async function runTests() {
   await Promise.all([
     redis.deleteByPrefix("rl:warga:"),
     redis.deleteByPrefix("rl:jury:"),
+    redis.deleteByPrefix("rl:mut:"),
     redis.deleteByPrefix("rl:ip:jury_session:"),
+    redis.deleteByPrefix("rl:ip:cron_sla:"),
     redis.deleteByPrefix("cache:"),
   ]);
   await seedDemoData(prisma, { resetOnlyDemo: true });
@@ -649,30 +651,10 @@ async function runTests() {
   const juryMitra = await req("POST", "/api/aktivasi-mitra", { headers: { "X-Jury-Token": juryToken } });
   assert.equal(juryMitra.status, 403);
 
-  // Bersihkan seluruh file uji di Supabase Storage sebelum & sesudah reset demo agar bucket cloud tetap bersih
-  const allUploaded = await prisma.ticket.findMany({
-    where: {
-      OR: [
-        { beforePhotoKey: { startsWith: "tickets/" } },
-        { afterPhotoKey: { startsWith: "tickets/" } },
-        { beritaAcaraKey: { startsWith: "berita-acara/" } },
-        { beforePhotoKey: { startsWith: "private/" } },
-      ],
-    },
-    select: { beforePhotoKey: true, afterPhotoKey: true, beritaAcaraKey: true },
-  });
-  for (const row of allUploaded) {
-    if (row.beforePhotoKey) uploadedTestKeys.push(row.beforePhotoKey);
-    if (row.afterPhotoKey) uploadedTestKeys.push(row.afterPhotoKey);
-    if (row.beritaAcaraKey) uploadedTestKeys.push(row.beritaAcaraKey);
-  }
-  const valKeys = await prisma.ticketValidation.findMany({
-    where: { evidencePhotoKey: { not: null } },
-    select: { evidencePhotoKey: true },
-  });
-  for (const v of valKeys) {
-    if (v.evidencePhotoKey) uploadedTestKeys.push(v.evidencePhotoKey);
-  }
+  // Only explicit self-check uploads are deleted in finally(). Never scan all
+  // tickets here: this script can run against a shared cloud bucket that also
+  // holds real citizen/officer photos.
+  // Orphaned test uploads are safer than deleting production media.
 
   // Cleanup test real ticket & restore clean demo seed for dev server
   await prisma.ticket.delete({ where: { id: realTicketId } });
@@ -703,6 +685,7 @@ async function runTests() {
 
   const prevVercel = process.env.VERCEL;
   const prevJuryEnv = process.env.JURY_SECRET_TOKEN;
+  const prevCronEnv = process.env.CRON_SECRET;
   try {
     process.env.VERCEL = "1";
     const devOnVercel = await req("GET", "/api/auth/me", {
@@ -710,14 +693,41 @@ async function runTests() {
     });
     assert.equal(devOnVercel.status, 401, "X-Dev-User-Id must NEVER work when VERCEL env is set");
 
+    delete process.env.CRON_SECRET;
+    const cronSpoofUa = await req("GET", "/api/cron/sla", {
+      headers: { "User-Agent": "vercel-cron/1.0" },
+    });
+    assert.equal(cronSpoofUa.status, 401, "/api/cron/sla must reject spoofed vercel-cron UA when CRON_SECRET is unset");
+
+    const cronJuryBypass = await req("GET", "/api/cron/sla", {
+      headers: { "X-Jury-Token": juryToken },
+    });
+    assert.equal(cronJuryBypass.status, 401, "/api/cron/sla must reject jury token in production");
+
     delete process.env.JURY_SECRET_TOKEN;
-    const { getJurySecret } = await import("../src/lib/crypto.js");
+    const { getJurySecret } = await import("../backend/src/lib/crypto.js");
     assert.throws(() => getJurySecret(), /Missing required secret env: JURY_SECRET_TOKEN/);
   } finally {
     if (prevVercel === undefined) delete process.env.VERCEL;
     else process.env.VERCEL = prevVercel;
     if (prevJuryEnv !== undefined) process.env.JURY_SECRET_TOKEN = prevJuryEnv;
+    if (prevCronEnv !== undefined) process.env.CRON_SECRET = prevCronEnv;
   }
+
+  let mutRateLimited = false;
+  for (let i = 0; i < 35; i++) {
+    const mutAttempt = await req("POST", "/api/tickets", {
+      headers: { "X-Dev-User-Id": "demo-warga-pelapor" },
+      body: {},
+    });
+    if (mutAttempt.status === 429) {
+      mutRateLimited = true;
+      break;
+    }
+  }
+  assert.equal(mutRateLimited, true, "Mutation rate limiter must trigger 429 after 30 requests/min");
+  await redis.deleteByPrefix("rl:mut:");
+  await redis.deleteByPrefix("rl:ip:cron_sla:");
 
   let rateLimited = false;
   for (let i = 0; i < 11; i++) {
@@ -734,7 +744,7 @@ async function runTests() {
   // 16. Sample Assets (#32), Single-Use /api/aktivasi-mitra (US-002) & /api/cron/sla (US-004)
   const fs = await import("node:fs");
   const pathMod = await import("node:path");
-  const { validateFieldPhotoBuffer, validateBeritaAcaraBuffer } = await import("../src/services/media.service.js");
+  const { validateFieldPhotoBuffer, validateBeritaAcaraBuffer } = await import("../backend/src/services/media.service.js");
   const samplesDir = pathMod.resolve(process.cwd(), "public/samples");
   const sampleFiles = fs.readdirSync(samplesDir).filter((f) => f.endsWith(".webp"));
   assert.equal(sampleFiles.length, 16, "Must have 16 calibrated .webp sample photos in public/samples/");
@@ -772,7 +782,9 @@ async function runTests() {
   await prisma.user.deleteMany({ where: { email: "mitra.baru.pu@laporpak.id" } });
   await redis.del("mitra:used:MITRA-PU-2027");
 
-  const cronRes = await req("GET", "/api/cron/sla");
+  const cronRes = await req("GET", "/api/cron/sla", {
+    headers: process.env.CRON_SECRET ? { Authorization: `Bearer ${process.env.CRON_SECRET}` } : {},
+  });
   assert.equal(cronRes.status, 200);
   assert.ok(cronRes.json.data.evaluatedAt);
   console.log("PASS [16/17] 16 Calibrated Sample Photos (#32), Single-Use /api/aktivasi-mitra (US-002) & /api/cron/sla (US-004)");
