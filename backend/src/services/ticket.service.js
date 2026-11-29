@@ -787,6 +787,7 @@ export async function supportTicket({ req, ticketId }) {
       supportCount: updated.supportCount,
       slaDeadline: updated.slaDeadline,
       slaCutApplied,
+      slaTrimmed: slaCutApplied,
       highPenaltyActive: updated.supportCount >= LIMITS.SUPPORT_STEP_SIZE,
     };
   }, { maxWait: 10000, timeout: 30000 });
@@ -821,6 +822,7 @@ export async function verifyTicketAuditChain(ticketId) {
     expectedPrev = log.currentHash;
 
     return {
+      id: log.id,
       index,
       action: log.action,
       fromStatus: log.fromStatus,
@@ -841,6 +843,7 @@ export async function verifyTicketAuditChain(ticketId) {
     : `Peringatan: terdeteksi ketidaksesuaian segel digital pada catatan ke-${(tamperedAtIndex ?? 0) + 1}.`;
 
   return {
+    ticketId: ticket.id,
     ticketCode: ticket.code,
     verifiedChain,
     totalEntries: entries.length,

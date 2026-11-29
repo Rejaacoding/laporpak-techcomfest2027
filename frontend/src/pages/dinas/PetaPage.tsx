@@ -251,7 +251,7 @@ export function DinasPetaPage() {
         "before",
         accessToken
       );
-      setRevealedPhotoUrl(media.signedUrl);
+      setRevealedPhotoUrl(media?.signedUrl || media?.url || null);
     } catch (err) {
       showToast({ type: "error", error: err });
     } finally {

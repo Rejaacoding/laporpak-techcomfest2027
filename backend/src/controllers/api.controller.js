@@ -51,7 +51,7 @@ export async function healthController(_req, res, next) {
       res,
       {
         status: "healthy",
-        service: "LaporPAK! Backend API v3.4",
+        service: "LaporPAK! Backend API v3.5",
         db: "up",
         redis: redisStatus,
         region: process.env.VERCEL_REGION || "local",
@@ -96,6 +96,8 @@ export async function authMeController(req, res, next) {
       departmentShortName: dept?.shortName || null,
       isVerifiedPartner: user.isVerifiedPartner,
       trustScore: user.trustScore,
+      violationCount: user.violationCount,
+      isDemoData: Boolean(user.isDemoData),
       activeTicketCount,
       cooldownUntil: user.cooldownUntil,
       frozenUntil: user.frozenUntil,
@@ -300,13 +302,25 @@ const DINAS_ACTION_SCHEMAS = {
   "resolve-escalated": resolveEscalatedBodySchema,
 };
 
+const DINAS_ACTION_LABELS = {
+  process: "Mulai Penanganan",
+  transfer: "Oper Instansi",
+  "out-of-scope": "Di Luar Kewenangan",
+  "reject-spam": "Tolak Spam",
+  resolve: "Selesaikan Laporan",
+  "reprocess-disputed": "Tangani Ulang",
+  "counter-dispute": "Banding Petugas",
+  "resolve-escalated": "Selesaikan Eskalasi",
+};
+
 export function makeDinasActionController(action) {
   const schema = DINAS_ACTION_SCHEMAS[action];
   return async (req, res, next) => {
     try {
       const body = schema ? schema.parse(req.body || {}) : {};
       const data = await executeDinasAction({ req, ticketId: req.params.id, action, body });
-      return okResponse(res, data, `Aksi dinas (${action}) berhasil disimpan.`);
+      const actionLabel = DINAS_ACTION_LABELS[action] || "Aksi Dinas";
+      return okResponse(res, data, `${actionLabel} berhasil disimpan.`);
     } catch (err) {
       return next(err);
     }
@@ -411,9 +425,11 @@ export async function aktivasiMitraController(req, res, next) {
     return okResponse(
       res,
       {
+        activated: true,
         aliasName: user.aliasName,
         role: user.role,
         departmentId: user.departmentId,
+        departmentName: DEPARTMENTS[user.departmentId]?.name || null,
         isVerifiedPartner: user.isVerifiedPartner,
       },
       `Akun mitra resmi ${departmentId} berhasil diaktifkan. Kode aktivasi telah dihanguskan.`,

@@ -18,6 +18,7 @@ import { ToastProvider } from "./components/ui/index.js";
 import WargaBerandaPage from "./pages/warga/BerandaPage.tsx";
 
 const LoginPage = lazy(() => import("./pages/auth/LoginPage.tsx"));
+const AktivasiMitraPage = lazy(() => import("./pages/auth/AktivasiMitraPage.tsx"));
 const DinasDashboardPage = lazy(() => import("./pages/dinas/DashboardPage.tsx"));
 const DinasPetaPage = lazy(() => import("./pages/dinas/PetaPage.tsx"));
 const DinasCatatanPage = lazy(() => import("./pages/dinas/CatatanPage.tsx"));
@@ -25,6 +26,7 @@ const WargaPetaPage = lazy(() => import("./pages/warga/PetaPage.tsx"));
 const WargaLaporPage = lazy(() => import("./pages/warga/LaporPage.tsx"));
 const WargaCatatanPage = lazy(() => import("./pages/warga/CatatanPage.tsx"));
 const WargaTiketPage = lazy(() => import("./pages/warga/TiketDetailPage.tsx"));
+const WargaProfilPage = lazy(() => import("./pages/warga/ProfilPage.tsx"));
 const JuryPanel = lazy(() => import("./components/jury/JuryPanel.jsx"));
 
 function RouteFallback() {
@@ -71,7 +73,9 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<WargaBerandaPage />} />
                 <Route path="/peta" element={<WargaPetaPage />} />
+                <Route path="/profil" element={<WargaProfilPage />} />
                 <Route path="/login" element={<LoginPage />} />
+                <Route path="/aktivasi-mitra" element={<AktivasiMitraPage />} />
                 <Route path="/tiket/:id" element={<WargaTiketPage />} />
                 <Route path="/catatan" element={<WargaCatatanPage />} />
                 <Route path="/rapor" element={<Navigate to="/catatan" replace />} />

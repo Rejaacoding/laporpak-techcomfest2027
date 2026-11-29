@@ -5,6 +5,12 @@ import {
   captureCompressedPhotoFromVideo,
 } from './webrtc-capture.js';
 import { checkImageNsfwWithFailSafe } from './nsfw-guard.js';
+import {
+  fetchSampleAsBase64,
+  getJurySessionState,
+  onJuryEvent,
+} from '../../services/api.js';
+import { humanizeError } from '../../utils/humanize.js';
 
 const NIGHT_ELIGIBLE_RE =
   /DARURAT|JALAN_AMBLES|KABEL_MENJUNTAI|POHON_TUMBANG|PJU|LAMPU|SALURAN|DRAINASE|TERSUMBAT/i;
@@ -35,6 +41,9 @@ export default function LiveCameraCapture({
   publicLat,
   publicLng,
   categoryCode = 'JALAN_BERLUBANG',
+  category = undefined,
+  actionType = undefined,
+  ticketId = undefined,
   onCapture,
   onCaptureSuccess = null,
 }) {
@@ -49,7 +58,11 @@ export default function LiveCameraCapture({
   const [cameraError, setCameraError] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
 
-  const nightRelaxed = isNightRelaxationActive(categoryCode);
+  const effectiveCategory = category || categoryCode;
+  const nightRelaxed = isNightRelaxationActive(effectiveCategory);
+  const isJuryMode = Boolean(getJurySessionState().juryToken);
+  const callbacksRef = useRef({ onCapture, onCaptureSuccess, onClose });
+  callbacksRef.current = { onCapture, onCaptureSuccess, onClose };
 
   useEffect(() => {
     if (!open) {
@@ -92,6 +105,43 @@ export default function LiveCameraCapture({
       streamRef.current = null;
     };
   }, [open, retryTick]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    return onJuryEvent('capture', async (simulated) => {
+      if (!simulated?.samplePath) return;
+      setIsProcessing(true);
+      setErrorMsg('');
+      try {
+        const photoBase64 = await fetchSampleAsBase64(simulated.samplePath);
+        const payload = {
+          photoBase64,
+          isLowQualityOverride: false,
+          isNsfwPendingReview: false,
+          clientNsfwScore: 0,
+          isSimulated: true,
+          lat: simulated.lat,
+          lng: simulated.lng,
+          categoryCode: effectiveCategory,
+          actionType,
+          ticketId,
+        };
+        if (callbacksRef.current.onCapture) {
+          callbacksRef.current.onCapture(payload);
+        }
+        if (callbacksRef.current.onCaptureSuccess) {
+          callbacksRef.current.onCaptureSuccess(payload);
+        }
+        if (callbacksRef.current.onClose) {
+          callbacksRef.current.onClose();
+        }
+      } catch (err) {
+        setErrorMsg(humanizeError(err, 'Gagal memuat foto sampel simulasi.'));
+      } finally {
+        setIsProcessing(false);
+      }
+    });
+  }, [open, effectiveCategory, actionType, ticketId]);
 
   if (!open) return null;
 
@@ -178,7 +228,7 @@ export default function LiveCameraCapture({
             isLowQualityOverride,
             isNsfwPendingReview: nsfw.isNsfwPendingReview,
             clientNsfwScore: nsfw.explicitScore ?? 0,
-            categoryCode,
+            categoryCode: effectiveCategory,
           });
         }
         if (onClose) onClose();
@@ -186,7 +236,7 @@ export default function LiveCameraCapture({
         URL.revokeObjectURL(objUrl);
       }
     } catch (err) {
-      setErrorMsg(`Gagal mengambil foto: ${err.message}`);
+      setErrorMsg(humanizeError(err, 'Gagal mengambil foto. Silakan coba lagi.'));
     } finally {
       setIsProcessing(false);
     }
@@ -234,13 +284,20 @@ export default function LiveCameraCapture({
           <div className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700 border border-red-200 space-y-2">
             <p>{errorMsg}</p>
             {cameraError && (
-              <button
-                type="button"
-                onClick={() => setRetryTick((t) => t + 1)}
-                className="rounded-md bg-red-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-800"
-              >
-                Coba Lagi
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRetryTick((t) => t + 1)}
+                  className="rounded-md bg-red-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-800"
+                >
+                  Coba Lagi
+                </button>
+                {isJuryMode && (
+                  <span className="text-[11px] text-neutral-700">
+                    Mode Juri: klik Simulasi Jepret Kamera di Panel Juri.
+                  </span>
+                )}
+              </div>
             )}
           </div>
         )}

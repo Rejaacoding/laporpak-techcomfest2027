@@ -9,7 +9,7 @@ import { supabase } from "../services/supabase.ts";
 import { humanizeError } from "../utils/humanize.js";
 import {
   clearJurySessionState,
-  getJuryHeaders,
+  getAuthMe,
   getJurySessionState,
   JURY_ROLE_KEY,
   JURY_TOKEN_KEY,
@@ -70,23 +70,7 @@ async function fetchMe(
   token: string | null,
   juryOverride?: { juryToken?: string; juryRole?: string }
 ): Promise<AuthUserProfile> {
-  const headers: Record<string, string> = {
-    ...getJuryHeaders(juryOverride),
-  };
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-  const res = await fetch("/api/auth/me", { headers });
-
-  const payload = await res.json().catch(() => null);
-  if (!res.ok) {
-    const err = new Error(payload?.error?.message || payload?.message || "");
-    (err as Error & { status?: number; code?: string }).status = res.status;
-    (err as Error & { code?: string }).code = payload?.error?.code || payload?.code;
-    throw err;
-  }
-
-  const data = payload?.data || {};
+  const data = (await getAuthMe(token || undefined, juryOverride)) || {};
   return {
     aliasName: data.aliasName,
     role: data.role,

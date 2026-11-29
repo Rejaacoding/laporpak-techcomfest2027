@@ -17,7 +17,7 @@ const HTTP_STATUS_MAP = {
 };
 
 const TECHNICAL_LEAK_PATTERN =
-  /\b(400|401|403|404|408|409|413|422|429|500|502|503|504)\b|prisma|syntaxerror|typeerror|referenceerror|econnrefused|jwt|uuid|sql|stack|internal server error|unprocessable entity|conflict/i;
+  /\b(400|401|403|404|408|409|413|422|429|500|502|503|504)\b|prisma|p20\d\d|syntaxerror|typeerror|referenceerror|econnrefused|econnreset|etimedout|jwt|uuid|sql|stack|cannot read propert|fetch failed|internal server error|unprocessable entity|conflict/i;
 
 const AUTH_MESSAGE_PATTERNS = [
   {
@@ -128,7 +128,9 @@ export function humanizeError(input, fallback = HUMAN_ERRORS.INTERNAL_ERROR) {
 
   // Extract structured API error code & status
   const code =
+    input?.response?.data?.error?.code ||
     input?.response?.data?.code ||
+    input?.data?.error?.code ||
     input?.data?.code ||
     input?.code;
   if (typeof code === "string" && HUMAN_ERRORS[code.toUpperCase()]) {
@@ -141,7 +143,9 @@ export function humanizeError(input, fallback = HUMAN_ERRORS.INTERNAL_ERROR) {
     input?.statusCode;
 
   const rawMessage =
+    input?.response?.data?.error?.message ||
     input?.response?.data?.message ||
+    input?.data?.error?.message ||
     input?.data?.message ||
     input?.error_description ||
     input?.message;

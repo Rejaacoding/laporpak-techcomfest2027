@@ -44,18 +44,27 @@ export async function simulateTicketTimeShift({ ticketId, shiftHours }) {
 
   return {
     id: updated.id,
+    ticketId: updated.id,
     code: updated.code,
     status: updated.status,
+    previousStatus: ticket.status,
+    currentStatus: updated.status,
     slaDeadline: updated.slaDeadline,
     validationStartedAt: updated.validationStartedAt,
     disputedAt: updated.disputedAt,
     isChronicOverdue: updated.isChronicOverdue,
     shiftedHours: shiftHours,
+    lazyEvaluated: true,
   };
 }
 
 export async function resetDemoData() {
   const summary = await seedDemoData(prisma, { resetOnlyDemo: true });
   await invalidatePublicCaches();
-  return summary;
+  return {
+    ...summary,
+    reset: true,
+    departmentsReset: summary.departmentsSeeded,
+    cacheCleared: true,
+  };
 }

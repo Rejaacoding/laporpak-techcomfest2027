@@ -178,6 +178,8 @@ export function WargaTiketPage() {
   const [ratingStars, setRatingStars] = useState(5);
   const [ratingComment, setRatingComment] = useState("");
   const requestIdRef = useRef(0);
+  const cameraOpenRef = useRef(false);
+  cameraOpenRef.current = cameraOpen;
 
   useEffect(() => {
     requestIdRef.current += 1;
@@ -245,11 +247,12 @@ export function WargaTiketPage() {
   useEffect(
     () =>
       onJuryEvent("capture", async (simulated: { samplePath?: string }) => {
-        if (!simulated?.samplePath) return;
+        if (cameraOpenRef.current || !simulated?.samplePath) return;
         try {
           const photo = await fetchSampleAsBase64(simulated.samplePath);
           setEvidencePhoto(photo);
           setClientNsfwScore(0);
+          setCameraOpen(false);
           showToast({ type: "success", message: "Foto bukti simulasi juri siap dikirim." });
         } catch (err) {
           showToast({ type: "error", error: err });
@@ -496,7 +499,7 @@ export function WargaTiketPage() {
     setRevealing(true);
     try {
       const media = await getTicketMediaSignedUrl(detail.id, "before", accessToken);
-      setBeforePhotoUrl(media.signedUrl);
+      setBeforePhotoUrl(media?.signedUrl || media?.url || null);
     } catch (err) {
       showToast({ type: "error", error: err });
     } finally {
@@ -942,7 +945,7 @@ export function WargaTiketPage() {
           </Card>
         )}
 
-        {(isClosed || (ratings && ratings.count && ratings.count > 0)) && (
+        {(isClosed || (ratings?.count ?? 0) > 0) && (
           <Card density="none" className="p-4 md:p-5 flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-head font-semibold text-base text-fg">
@@ -1116,12 +1119,17 @@ export function WargaTiketPage() {
         publicLat={coords?.lat ?? detail.publicLat}
         publicLng={coords?.lng ?? detail.publicLng}
         categoryCode={detail.category}
+        actionType="DISPUTE_TICKET"
+        ticketId={detail.id}
         gpsAccuracy={coords?.accuracy ?? null}
         onClose={() => setCameraOpen(false)}
-        onCapture={({ photoBase64, clientNsfwScore: nsfwScore }) => {
+        onCapture={({ photoBase64, clientNsfwScore: nsfwScore, isSimulated }) => {
           setEvidencePhoto(photoBase64);
           setClientNsfwScore(Number(nsfwScore ?? 0));
           setCameraOpen(false);
+          if (isSimulated) {
+            showToast({ type: "success", message: "Foto bukti simulasi juri siap dikirim." });
+          }
         }}
       />
     </div>

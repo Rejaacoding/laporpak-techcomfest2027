@@ -49,12 +49,14 @@ import {
   saveLaporDraft,
   validateLaporDraftForSubmit,
 } from "../../utils/laporDraft.ts";
+import { enqueueOfflineReport } from "../../utils/offlineQueue.ts";
 import {
   inferRegionFromCoords,
 } from "../../utils/ticketMappers.ts";
 import { CATEGORIES, SLA_TIERS } from "../../constants/designTokens.js";
 import { CivicLeafletMap } from "../../components/map/CivicLeafletMap.tsx";
 import LiveCameraCapture from "../../components/camera/LiveCameraCapture.jsx";
+import { LaporPerluMasuk } from "./LaporPerluMasuk.tsx";
 
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
   JALAN_AMBLES: AlertTriangle,
@@ -73,6 +75,7 @@ const STEPS = [
   "3. Kirim",
 ] as const;
 
+/** Data ringkas untuk laporan tetangga yang berada di sekitar titik GPS. */
 interface RadiusNearbyTicket {
   id: string;
   code?: string;
@@ -82,6 +85,7 @@ interface RadiusNearbyTicket {
   supportCount: number;
 }
 
+/** Hasil pengecekan batas wilayah dan kuota laporan di sekitar lokasi. */
 interface RadiusCheckResult {
   insideServiceArea: boolean;
   sameCategoryCount50m: number;
@@ -95,9 +99,45 @@ interface RadiusCheckResult {
 }
 
 /**
- * Buat Laporan (/lapor) — live GPS, radius quota, WebRTC camera and submit API.
+ * Halaman Buat Laporan (/lapor).
+ *
+ * Menampilkan 2 tampilan sesuai status login:
+ * 1. Belum login -> LaporPerluMasuk (perintah agar user login terlebih dahulu).
+ * 2. Sudah login -> FormLaporWarga (form pelaporan GPS, kamera langsung, dan kirim).
  */
 export function WargaLaporPage() {
+  const { user, loading: sedangCekLogin, isJuryMode } = useAuth();
+
+  if (sedangCekLogin) {
+    return (
+      <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-10">
+        <div className="hidden md:block">
+          <TopNavbar />
+        </div>
+        <div className="md:hidden">
+          <Header />
+        </div>
+        <main className="max-w-3xl w-full mx-auto px-4 py-16 flex items-center justify-center">
+          <div className="h-8 w-8 rounded-full border-2 border-line border-t-brand animate-spin" />
+        </main>
+        <BottomNavbar activeTab="lapor" />
+      </div>
+    );
+  }
+
+  // Kondisi 1: Pengunjung belum login -> minta login dulu sebelum melapor
+  if (!user && !isJuryMode) {
+    return <LaporPerluMasuk />;
+  }
+
+  // Kondisi 2: Pengguna sudah login -> tampilkan form pelaporan lengkap
+  return <FormLaporWarga />;
+}
+
+/**
+ * Form pelaporan kerusakan untuk warga yang sudah masuk.
+ */
+function FormLaporWarga() {
   const navigate = useNavigate();
   const { user, accessToken, isJuryMode } = useAuth();
   const { showToast } = useToast();
@@ -116,6 +156,8 @@ export function WargaLaporPage() {
     nonce: string;
     expiresAt: number;
   } | null>(null);
+  const cameraOpenRef = useRef(false);
+  cameraOpenRef.current = cameraOpen;
 
   const prewarmCreateNonce = useCallback(() => {
     if (!user && !isJuryMode) return;
@@ -184,7 +226,7 @@ export function WargaLaporPage() {
     const offCapture = onJuryEvent(
       "capture",
       async (detail: { samplePath?: string; lat?: number; lng?: number }) => {
-        if (!detail?.samplePath) return;
+        if (cameraOpenRef.current || !detail?.samplePath) return;
         try {
           const photoBase64 = await fetchSampleAsBase64(detail.samplePath);
           setDraft((prev) => ({
@@ -201,6 +243,7 @@ export function WargaLaporPage() {
               : {}),
           }));
           prewarmCreateNonce();
+          setCameraOpen(false);
           showToast({ type: "success", message: "Foto sampel simulasi juri siap dikirim." });
         } catch (err) {
           showToast({ type: "error", error: err });
@@ -409,6 +452,38 @@ export function WargaLaporPage() {
         message: "Timer penanganan dinas mulai berjalan.",
       });
     } catch (err) {
+      const errObj = err as { status?: number; retryable?: boolean };
+      const isOfflineOrNetwork =
+        (typeof navigator !== "undefined" && !navigator.onLine) ||
+        errObj?.status === 0 ||
+        Boolean(errObj?.retryable);
+      if (isOfflineOrNetwork && draft.photoBase64) {
+        try {
+          await enqueueOfflineReport({
+            idempotencyKey: draft.idempotencyKey,
+            createdAt: new Date().toISOString(),
+            payload: {
+              title: draft.title.trim(),
+              description: draft.description.trim(),
+              category: draft.category,
+              lat: draft.lat,
+              lng: draft.lng,
+              gpsAccuracyMeters: draft.gpsAccuracyMeters,
+              photoBase64: draft.photoBase64,
+              isLowQualityOverride: draft.isLowQualityOverride,
+              clientNsfwScore: draft.clientNsfwScore ?? 0,
+            },
+          });
+          showToast({
+            type: "warning",
+            title: "Disimpan di Antrean Offline",
+            message:
+              "Koneksi terputus. Foto dan laporanmu aman — sinkronkan lewat laci Profil saat sinyal kembali.",
+          });
+        } catch {
+          // Fallback to localStorage draft already saved
+        }
+      }
       const message = humanizeError(err);
       setSubmitError(message);
       showToast({ type: "error", error: err });
@@ -797,17 +872,35 @@ export function WargaLaporPage() {
         publicLat={draft.lat}
         publicLng={draft.lng}
         categoryCode={draft.category}
+        actionType="CREATE_TICKET"
         gpsAccuracy={draft.gpsAccuracyMeters}
         onClose={() => setCameraOpen(false)}
-        onCapture={({ photoBase64, isLowQualityOverride, clientNsfwScore }) => {
+        onCapture={({
+          photoBase64,
+          isLowQualityOverride,
+          clientNsfwScore,
+          isSimulated,
+          lat: simLat,
+          lng: simLng,
+        }) => {
           setDraft((prev) => ({
             ...prev,
             photoBase64,
             isLowQualityOverride: Boolean(isLowQualityOverride),
             clientNsfwScore: Number(clientNsfwScore ?? 0),
+            ...(isSimulated && Number.isFinite(Number(simLat)) && Number.isFinite(Number(simLng))
+              ? {
+                  lat: Number(Number(simLat).toFixed(6)),
+                  lng: Number(Number(simLng).toFixed(6)),
+                  gpsAccuracyMeters: 10,
+                }
+              : {}),
           }));
           prewarmCreateNonce();
           setCameraOpen(false);
+          if (isSimulated) {
+            showToast({ type: "success", message: "Foto sampel simulasi juri siap dikirim." });
+          }
         }}
       />
     </div>

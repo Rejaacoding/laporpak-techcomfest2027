@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { LogOut, MapPin, User } from "lucide-react";
+import { LogOut, User } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.tsx";
 import { CitizenOnly } from "../auth/index.ts";
 import { Button } from "../ui/index.js";
@@ -8,18 +8,20 @@ import { openProfileDrawer } from "./ProfileDrawer.tsx";
 export interface TopNavbarNavItem {
   to: string;
   label: string;
-  /** Optional role restriction; if omitted, visible to everyone */
+  /** Jika diisi, menu hanya muncul untuk peran tertentu (WARGA atau ADMIN_DINAS) */
   roles?: Array<"WARGA" | "ADMIN_DINAS">;
-  /** Hide when user is ADMIN_DINAS (citizen-only link) */
+  /** Sembunyikan menu ini jika pengguna adalah petugas dinas */
   citizenOnly?: boolean;
+  /** Hanya tampil ketika pengunjung belum login */
+  guestOnly?: boolean;
 }
 
 export interface TopNavbarProps {
-  /** Override department or user label shown inside the right profile pill */
+  /** Label pengganti pada tombol profil kanan atas */
   profileLabel?: string;
-  /** Optional click handler for the profile badge (e.g., open Profile Drawer) */
+  /** Aksi opsional saat tombol profil diklik (bawaan: buka laci profil) */
   onProfileClick?: () => void;
-  /** Optional custom navigation links; defaults to LaporPAK! Figma spec */
+  /** Daftar menu kustom bila halaman ingin mengubah menu bawaan */
   navItems?: TopNavbarNavItem[];
   className?: string;
 }
@@ -29,6 +31,7 @@ const DEFAULT_NAV_ITEMS: TopNavbarNavItem[] = [
   { to: "/lapor", label: "Buat Laporan", citizenOnly: true },
   { to: "/dinas", label: "Antrean Dinas", roles: ["ADMIN_DINAS"] },
   { to: "/catatan", label: "Catatan" },
+  { to: "/profil", label: "Profil", guestOnly: true },
 ];
 
 /**
@@ -68,15 +71,11 @@ export function TopNavbar({
           to="/"
           className="inline-flex items-center gap-2.5 shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
         >
-          <span
-            className="size-[34px] rounded-[10px] bg-brand text-brand-fg flex items-center justify-center shrink-0"
-            aria-hidden="true"
-          >
-            <MapPin className="size-[18px]" strokeWidth={2} />
-          </span>
-          <span className="font-head font-bold text-[18px] leading-[22px] text-fg tracking-tight">
-            LaporPAK!
-          </span>
+          <img
+            src="/mascots/logo.svg"
+            alt="Logo LaporPAK!"
+            className="h-12 w-auto object-contain shrink-0"
+          />
         </Link>
 
         {/* Center: Menu Links (Navbar / Menu Links) */}
@@ -85,6 +84,9 @@ export function TopNavbar({
           className="hidden md:flex items-center gap-1.5 h-9"
         >
           {navItems.map((item) => {
+            if (item.guestOnly && user) {
+              return null;
+            }
             if (item.roles && (!user || !item.roles.includes(user.role))) {
               return null;
             }
@@ -95,6 +97,11 @@ export function TopNavbar({
                 : item.to === "/catatan" && user?.role === "ADMIN_DINAS"
                   ? "/dinas/catatan"
                   : item.to;
+            // Saat belum login, tautan "/" menampilkan label "Beranda" karena belum menampilkan peta
+            const itemLabel =
+              item.to === "/" && !user && item.label === "Peta Laporan"
+                ? "Beranda"
+                : item.label;
             const active = isActiveRoute(targetTo);
             const linkEl = (
               <Link
@@ -111,7 +118,7 @@ export function TopNavbar({
                     : "text-fg-muted font-medium hover:text-fg hover:bg-surface-2",
                 ].join(" ")}
               >
-                {item.label}
+                {itemLabel}
               </Link>
             );
 

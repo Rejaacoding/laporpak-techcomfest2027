@@ -6,21 +6,20 @@ import { openProfileDrawer } from "./ProfileDrawer.tsx";
 export type BottomNavTabKey = "beranda" | "peta" | "lapor" | "rapor" | "profil";
 
 export interface BottomNavbarProps {
-  /** Override active tab (defaults to route pathname) */
+  /** Menentukan tab mana yang sedang aktif (otomatis mendeteksi dari URL bila tidak diisi) */
   activeTab?: BottomNavTabKey;
-  /** Handler saat tab Profil diklik (misal buka ProfileDrawer; default ke /login jika belum masuk) */
+  /** Aksi khusus saat tab Profil ditekan (bawaan: ke /profil jika belum login, atau buka laci profil jika sudah login) */
   onProfileClick?: () => void;
-  /** Handler opsional untuk tab Peta */
+  /** Aksi opsional saat tab Peta ditekan */
   onMapClick?: () => void;
-  /** Tampilkan juga di desktop bila dipakai dalam preview wrapper */
+  /** Tampilkan juga di layar desktop jika dipakai untuk pratinjau */
   alwaysShow?: boolean;
   className?: string;
 }
 
 /**
- * Citizen Mobile Bottom Navigation Bar — matched to Figma "MobileBottomNav"
- * Height 64px (h-16), 5 items: Beranda, Peta, prominent raised Lapor FAB (size-14), Rapor, Profil.
- * Min 48px touch targets; Lapor FAB hidden for ADMIN_DINAS per docs/design.md §6.1.
+ * Navigasi Bawah khusus HP untuk Warga.
+ * Berisi 5 menu utama: Beranda, Peta, tombol Lapor di tengah, Catatan, dan Profil.
  */
 export function BottomNavbar({
   activeTab,
@@ -41,7 +40,7 @@ export function BottomNavbar({
         ? "rapor"
         : pathname.startsWith("/peta")
           ? "peta"
-          : pathname.startsWith("/login")
+          : pathname.startsWith("/profil") || pathname.startsWith("/login")
             ? "profil"
             : "beranda");
 
@@ -133,19 +132,19 @@ export function BottomNavbar({
           <span className="font-sans text-[11px] leading-[14px]">Catatan</span>
         </Link>
 
-        {/* 5. Profil */}
+        {/* 5. Profil: jika belum login arahkan ke halaman /profil sendiri, jika sudah login buka laci profil */}
         <button
           type="button"
           onClick={() => {
             if (onProfileClick) {
               onProfileClick();
             } else if (!user) {
-              navigate("/login");
+              navigate("/profil");
             } else {
               openProfileDrawer();
             }
           }}
-          aria-label={user ? `Profil ${user.aliasName}` : "Masuk ke profil warga"}
+          aria-label={user ? `Profil ${user.aliasName}` : "Buka halaman profil warga"}
           aria-current={resolvedActive === "profil" ? "page" : undefined}
           className={`${tabClass(resolvedActive === "profil")} cursor-pointer`}
         >

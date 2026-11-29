@@ -7,7 +7,7 @@
   "samples": [
     {
       "id": "jalan-ambles-before",
-      "label": "Jalan Ambles Parah (Sebelum)",
+      "label": "Jalan Ambles Berat (Sebelum)",
       "file": "/samples/jalan_ambles.webp",
       "categoryCode": "JALAN_AMBLES",
       "stage": "BEFORE",
@@ -15,7 +15,7 @@
     },
     {
       "id": "jalan-ambles-fixed",
-      "label": "Jalan Ambles Parah (Sesudah)",
+      "label": "Jalan Ambles Berat (Sesudah)",
       "file": "/samples/jalan_ambles-fixed.webp",
       "categoryCode": "JALAN_AMBLES",
       "stage": "AFTER",
@@ -23,7 +23,7 @@
     },
     {
       "id": "kabel-menjuntai-before",
-      "label": "Kabel / Tiang Bahaya (Sebelum)",
+      "label": "Kabel atau Tiang Berbahaya (Sebelum)",
       "file": "/samples/kabel_menjuntai.webp",
       "categoryCode": "KABEL_MENJUNTAI",
       "stage": "BEFORE",
@@ -31,7 +31,7 @@
     },
     {
       "id": "kabel-menjuntai-fixed",
-      "label": "Kabel / Tiang Bahaya (Sesudah)",
+      "label": "Kabel atau Tiang Berbahaya (Sesudah)",
       "file": "/samples/kabel_menjuntai-fixed.webp",
       "categoryCode": "KABEL_MENJUNTAI",
       "stage": "AFTER",
@@ -39,7 +39,7 @@
     },
     {
       "id": "pohon-tumbang-before",
-      "label": "Pohon Tumbang / Halang Jalan (Sebelum)",
+      "label": "Pohon Tumbang Menghalangi Jalan (Sebelum)",
       "file": "/samples/pohon_tumbang.webp",
       "categoryCode": "POHON_TUMBANG",
       "stage": "BEFORE",
@@ -47,7 +47,7 @@
     },
     {
       "id": "pohon-tumbang-fixed",
-      "label": "Pohon Tumbang / Halang Jalan (Sesudah)",
+      "label": "Pohon Tumbang Menghalangi Jalan (Sesudah)",
       "file": "/samples/pohon_tumbang-fixed.webp",
       "categoryCode": "POHON_TUMBANG",
       "stage": "AFTER",
@@ -55,7 +55,7 @@
     },
     {
       "id": "pju-mati-before",
-      "label": "Lampu PJU Mati (Sebelum)",
+      "label": "Lampu PJU Padam (Sebelum)",
       "file": "/samples/pju_mati.webp",
       "categoryCode": "PJU_MATI",
       "stage": "BEFORE",
@@ -63,7 +63,7 @@
     },
     {
       "id": "pju-mati-fixed",
-      "label": "Lampu PJU Mati (Sesudah)",
+      "label": "Lampu PJU Padam (Sesudah)",
       "file": "/samples/pju_mati-fixed.webp",
       "categoryCode": "PJU_MATI",
       "stage": "AFTER",
@@ -71,7 +71,7 @@
     },
     {
       "id": "sampah-liar-before",
-      "label": "Tumpukan Sampah Liar (Sebelum)",
+      "label": "Penumpukan Sampah Liar (Sebelum)",
       "file": "/samples/sampah_liar.webp",
       "categoryCode": "SAMPAH_LIAR",
       "stage": "BEFORE",
@@ -79,7 +79,7 @@
     },
     {
       "id": "sampah-liar-fixed",
-      "label": "Tumpukan Sampah Liar (Sesudah)",
+      "label": "Penumpukan Sampah Liar (Sesudah)",
       "file": "/samples/sampah_liar-fixed.webp",
       "categoryCode": "SAMPAH_LIAR",
       "stage": "AFTER",
@@ -87,7 +87,7 @@
     },
     {
       "id": "saluran-tersumbat-before",
-      "label": "Saluran Air / Drainase Tersumbat (Sebelum)",
+      "label": "Saluran Drainase Tersumbat (Sebelum)",
       "file": "/samples/saluran_tersumbat.webp",
       "categoryCode": "SALURAN_TERSUMBAT",
       "stage": "BEFORE",
@@ -95,7 +95,7 @@
     },
     {
       "id": "saluran-tersumbat-fixed",
-      "label": "Saluran Air / Drainase Tersumbat (Sesudah)",
+      "label": "Saluran Drainase Tersumbat (Sesudah)",
       "file": "/samples/saluran_tersumbat-fixed.webp",
       "categoryCode": "SALURAN_TERSUMBAT",
       "stage": "AFTER",
@@ -103,7 +103,7 @@
     },
     {
       "id": "reklame-liar-before",
-      "label": "Reklame / Bangunan Liar Bahaya (Sebelum)",
+      "label": "Reklame atau Bangunan Liar Berbahaya (Sebelum)",
       "file": "/samples/reklame_liar.webp",
       "categoryCode": "REKLAME_LIAR",
       "stage": "BEFORE",
@@ -111,7 +111,7 @@
     },
     {
       "id": "reklame-liar-fixed",
-      "label": "Reklame / Bangunan Liar Bahaya (Sesudah)",
+      "label": "Reklame atau Bangunan Liar Berbahaya (Sesudah)",
       "file": "/samples/reklame_liar-fixed.webp",
       "categoryCode": "REKLAME_LIAR",
       "stage": "AFTER",
@@ -119,7 +119,7 @@
     },
     {
       "id": "jalan-berlubang-before",
-      "label": "Jalan / Aspal Berlubang (Sebelum)",
+      "label": "Permukaan Jalan Berlubang (Sebelum)",
       "file": "/samples/jalan_berlubang.webp",
       "categoryCode": "JALAN_BERLUBANG",
       "stage": "BEFORE",
@@ -127,7 +127,7 @@
     },
     {
       "id": "jalan-berlubang-fixed",
-      "label": "Jalan / Aspal Berlubang (Sesudah)",
+      "label": "Permukaan Jalan Berlubang (Sesudah)",
       "file": "/samples/jalan_berlubang-fixed.webp",
       "categoryCode": "JALAN_BERLUBANG",
       "stage": "AFTER",

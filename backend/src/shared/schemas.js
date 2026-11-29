@@ -41,7 +41,7 @@ export const captureNonceBodySchema = z.object({
 
 export const createTicketBodySchema = z.object({
   title: z.string().trim().min(5, "Judul minimal 5 karakter").max(120, "Judul maksimal 120 karakter"),
-  description: z.string().trim().min(10, "Deskripsi minimal 10 karakter").max(1000),
+  description: z.string().trim().min(10, "Deskripsi minimal 10 karakter").max(1000, "Deskripsi maksimal 1000 karakter"),
   category: z.enum(CATEGORY_CODES),
   lat: coordLat,
   lng: coordLng,
@@ -65,16 +65,16 @@ export const validateTicketBodySchema = z.object({
 
 export const transferTicketBodySchema = z.object({
   targetDepartmentId: z.enum(DEPARTMENT_IDS),
-  reason: z.string().trim().min(15, "Alasan oper tiket minimal 15 karakter").max(500),
+  reason: z.string().trim().min(15, "Alasan oper tiket minimal 15 karakter").max(500, "Alasan oper tiket maksimal 500 karakter"),
 });
 
 export const outOfScopeBodySchema = z.object({
   agency: z.enum(OUT_OF_SCOPE_CODES),
-  reason: z.string().trim().min(20, "Catatan rujukan minimal 20 karakter").max(600),
+  reason: z.string().trim().min(20, "Catatan rujukan minimal 20 karakter").max(600, "Catatan rujukan maksimal 600 karakter"),
 });
 
 export const rejectSpamBodySchema = z.object({
-  reason: z.string().trim().min(15, "Alasan penolakan minimal 15 karakter").max(500),
+  reason: z.string().trim().min(15, "Alasan penolakan minimal 15 karakter").max(500, "Alasan penolakan maksimal 500 karakter"),
   isNsfwContent: z.boolean().optional().default(false),
 });
 
@@ -94,7 +94,7 @@ export const resolveEscalatedBodySchema = resolveTicketBodySchema.extend({
 });
 
 export const jurySessionBodySchema = z.object({
-  juryToken: z.string().min(4),
+  juryToken: z.string().min(4, "Token simulasi juri tidak valid"),
 });
 
 export const jurySimulateTimeBodySchema = z.object({
@@ -113,8 +113,8 @@ export const raporQuerySchema = z.object({
 
 export const aktivasiMitraBodySchema = z.object({
   email: z.string().trim().email("Format email instansi tidak valid"),
-  activationCode: z.string().trim().min(8, "Kode aktivasi tidak valid").max(40),
-  aliasName: z.string().trim().min(3).max(50).optional(),
+  activationCode: z.string().trim().min(8, "Kode aktivasi tidak valid").max(40, "Kode aktivasi terlalu panjang"),
+  aliasName: z.string().trim().min(3, "Nama samaran minimal 3 karakter").max(50, "Nama samaran maksimal 50 karakter").optional(),
 });
 
 export const rateTicketBodySchema = z.object({

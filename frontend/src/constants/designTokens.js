@@ -136,14 +136,14 @@ export const SLA_TIERS = {
 };
 
 export const CATEGORIES = [
-  { code: "JALAN_AMBLES", label: "Jalan Ambles Parah", tier: "DARURAT", slaHours: 24 },
-  { code: "KABEL_MENJUNTAI", label: "Kabel / Tiang Bahaya", tier: "DARURAT", slaHours: 24 },
-  { code: "POHON_TUMBANG", label: "Pohon Tumbang / Halang Jalan", tier: "DARURAT", slaHours: 24 },
-  { code: "PJU_MATI", label: "Lampu PJU Mati", tier: "MENENGAH", slaHours: 72 },
-  { code: "SAMPAH_LIAR", label: "Tumpukan Sampah Liar", tier: "MENENGAH", slaHours: 72 },
-  { code: "SALURAN_TERSUMBAT", label: "Saluran Air / Drainase Tersumbat", tier: "MENENGAH", slaHours: 72 },
-  { code: "REKLAME_LIAR", label: "Reklame / Bangunan Liar Bahaya", tier: "MENENGAH", slaHours: 72 },
-  { code: "JALAN_BERLUBANG", label: "Jalan / Aspal Berlubang", tier: "STANDAR", slaHours: 168 },
+  { code: "JALAN_AMBLES", label: "Jalan Ambles Berat", tier: "DARURAT", slaHours: 24 },
+  { code: "KABEL_MENJUNTAI", label: "Kabel atau Tiang Berbahaya", tier: "DARURAT", slaHours: 24 },
+  { code: "POHON_TUMBANG", label: "Pohon Tumbang Menghalangi Jalan", tier: "DARURAT", slaHours: 24 },
+  { code: "PJU_MATI", label: "Lampu PJU Padam", tier: "MENENGAH", slaHours: 72 },
+  { code: "SAMPAH_LIAR", label: "Penumpukan Sampah Liar", tier: "MENENGAH", slaHours: 72 },
+  { code: "SALURAN_TERSUMBAT", label: "Saluran Drainase Tersumbat", tier: "MENENGAH", slaHours: 72 },
+  { code: "REKLAME_LIAR", label: "Reklame atau Bangunan Liar Berbahaya", tier: "MENENGAH", slaHours: 72 },
+  { code: "JALAN_BERLUBANG", label: "Permukaan Jalan Berlubang", tier: "STANDAR", slaHours: 168 },
 ];
 
 /** Kamus Bahasa Manusia — Error codes synced with src/shared/constants.js */
@@ -188,4 +188,20 @@ export const HUMAN_ERRORS = {
     "Beberapa isian belum lengkap atau formatnya kurang tepat. Cek kembali kolom bertanda merah.",
   INTERNAL_ERROR:
     "Server sedang sibuk atau koneksi terputus. Isian dan fotomu tetap aman — silakan tekan Coba Lagi.",
+  OUTSIDE_SERVICE_AREA:
+    "Maaf, layanan LaporPAK! saat ini baru melayani wilayah Kota Surabaya dan Kabupaten Sidoarjo.",
+  SPATIAL_QUOTA_FULL:
+    "Sudah ada beberapa laporan serupa di titik ini. Dukung laporan yang sudah ada agar prioritas naik.",
+  USER_COOLDOWN:
+    "Akunmu sedang dalam masa jeda 24 jam. Coba lagi setelah hitung mundur selesai.",
+  DUPLICATE_VOTE:
+    "Akun atau perangkat ini sudah memberi suara pada putaran validasi aktif.",
+  JURY_REAL_DATA_BLOCKED:
+    "Simulasi waktu juri hanya berlaku untuk tiket data demo, bukan laporan warga asli.",
+  FAST_RESOLVE_ANOMALY:
+    "Durasi perbaikan terlalu cepat untuk ditandai selesai. Pastikan perbaikan benar-benar sudah dilakukan.",
+  APPEAL_ALREADY_USED:
+    "Pengajuan banding bukti dinas hanya dapat dilakukan maksimal 1 kali per laporan.",
+  TRANSFER_LIMIT_REACHED:
+    "Tiket ini sudah pernah dioper antar-dinas dan tidak dapat dioper kembali.",
 };

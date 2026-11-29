@@ -88,6 +88,8 @@ export function DinasActionModal({
     nonce: string;
     expiresAt: number;
   } | null>(null);
+  const cameraOpenRef = useRef(false);
+  cameraOpenRef.current = cameraOpen;
 
   const actionId = action?.id ?? null;
   const photoAction = actionId ? Boolean(PHOTO_ACTION_TYPES[actionId]) : false;
@@ -203,7 +205,7 @@ export function DinasActionModal({
     const offCapture = onJuryEvent(
       "capture",
       async (detail: { samplePath?: string }) => {
-        if (!detail?.samplePath) return;
+        if (cameraOpenRef.current || !detail?.samplePath) return;
         try {
           const photo = await fetchSampleAsBase64(detail.samplePath);
           setPhotoBase64(photo);
@@ -653,12 +655,17 @@ export function DinasActionModal({
         publicLat={lat ?? ticket.publicLat ?? undefined}
         publicLng={lng ?? ticket.publicLng ?? undefined}
         categoryCode={ticket.category}
+        actionType={actionId ? PHOTO_ACTION_TYPES[actionId] : undefined}
+        ticketId={ticket.id}
         gpsAccuracy={gpsAccuracyMeters}
         onClose={() => setCameraOpen(false)}
-        onCapture={({ photoBase64: capturedPhoto, clientNsfwScore: nsfwScore }) => {
+        onCapture={({ photoBase64: capturedPhoto, clientNsfwScore: nsfwScore, isSimulated }) => {
           setPhotoBase64(capturedPhoto);
           setClientNsfwScore(Number(nsfwScore ?? 0));
           setCameraOpen(false);
+          if (isSimulated) {
+            showToast({ type: "success", message: "Foto sampel juri siap diunggah." });
+          }
         }}
       />
     </>
