@@ -34,6 +34,7 @@ import {
   verifyTicketAudit,
 } from "../../services/api.js";
 import { humanizeError } from "../../utils/humanize.js";
+import { useLiveSync } from "../../hooks/useLiveSync.ts";
 import LiveCameraCapture from "../../components/camera/LiveCameraCapture.jsx";
 
 interface TicketDetailView {
@@ -191,30 +192,40 @@ export function WargaTiketPage() {
     setRatingComment("");
   }, [id]);
 
-  const loadDetail = useCallback(async () => {
-    if (!id) return;
-    const requestId = ++requestIdRef.current;
-    setLoading(true);
-    setError(null);
-    try {
-      const query = coords
-        ? { lat: coords.lat, lng: coords.lng, accuracy: coords.accuracy }
-        : {};
-      const payload = await getTicketDetail(id, query, accessToken);
-      if (requestId === requestIdRef.current) setDetail(payload);
-    } catch (err) {
-      if (requestId === requestIdRef.current) setError(err);
-    } finally {
-      if (requestId === requestIdRef.current) setLoading(false);
-    }
-  }, [id, accessToken, user?.aliasName, coords]);
+  const loadDetail = useCallback(
+    async ({ silent = false }: { silent?: boolean } = {}) => {
+      if (!id) return;
+      const requestId = ++requestIdRef.current;
+      if (!silent) setLoading(true);
+      setError(null);
+      try {
+        const query = coords
+          ? { lat: coords.lat, lng: coords.lng, accuracy: coords.accuracy }
+          : {};
+        const payload = await getTicketDetail(id, query, accessToken);
+        if (requestId === requestIdRef.current) setDetail(payload);
+      } catch (err) {
+        if (!silent && requestId === requestIdRef.current) setError(err);
+      } finally {
+        if (requestId === requestIdRef.current) setLoading(false);
+      }
+    },
+    [id, accessToken, user?.aliasName, coords]
+  );
+
+  const { nowMs, syncLabel, markSynced } = useLiveSync({
+    onRefresh: () => loadDetail({ silent: true }),
+    intervalMs: 25_000,
+    enabled: Boolean(id),
+    realtimeTable: "Ticket",
+  });
 
   useEffect(() => {
-    loadDetail();
+    loadDetail().then(markSynced).catch(() => {});
   }, [loadDetail]);
 
   useEffect(
-    () => onJuryEvent("reset", () => loadDetail()),
+    () => onJuryEvent("reset", () => loadDetail({ silent: true }).then(markSynced)),
     [loadDetail]
   );
 
@@ -312,7 +323,7 @@ export function WargaTiketPage() {
   const coolingHold =
     Boolean(quorum?.isCoolingHold) &&
     Boolean(quorum?.coolingEndsAt) &&
-    new Date(quorum.coolingEndsAt).getTime() > Date.now();
+    new Date(quorum.coolingEndsAt).getTime() > nowMs;
 
   const requireLogin = () => {
     if (user) return true;
@@ -370,10 +381,16 @@ export function WargaTiketPage() {
       const result = await validateTicket(detail.id, body, accessToken);
       showToast({
         type: "success",
-        title: result?.closed ? "Laporan tuntas" : "Suara 'Sudah Beres' tercatat",
+        title: result?.closed
+          ? "Laporan tuntas"
+          : result?.coolingHold
+            ? "Kuorum tercapai (masa tayang 6 jam)"
+            : "Suara 'Sudah Beres' tercatat",
         message: result?.closed
           ? "Kuorum warga terpenuhi. Terima kasih sudah menjaga fasilitas publik."
-          : `Kuorum sementara ${result?.quorumWeight ?? 0} / ${quorum?.targetWeight ?? 2} poin.`,
+          : result?.coolingHold
+            ? "Suara warga sudah cukup — laporan menunggu masa tayang publik 6 jam sebelum dikunci agar transparan."
+            : `Kuorum sementara ${result?.quorumWeight ?? 0} / ${result?.targetWeight ?? quorum?.targetWeight ?? 2} poin.`,
       });
       await loadDetail();
     } catch (err) {
@@ -576,7 +593,9 @@ export function WargaTiketPage() {
             <ArrowLeft className="size-4" aria-hidden="true" />
             Kembali ke Peta
           </Link>
-          <span className="font-mono text-[11px] text-fg-muted">{detail.code}</span>
+          <span className="font-mono text-[11px] text-fg-muted">
+            {detail.code} · Sinkron {syncLabel}
+          </span>
         </div>
 
         <Card density="none" className="p-4 md:p-5 flex flex-col gap-3">
@@ -708,6 +727,19 @@ export function WargaTiketPage() {
               aria-label="Geser perbandingan foto sebelum dan sesudah"
               className="w-full accent-brand"
             />
+          )}
+
+          {showBeforeBlur && afterSrc && (
+            <div className="flex flex-col gap-1.5">
+              <span className="font-mono text-[11px] font-semibold text-brand">
+                Foto Sesudah Perbaikan (Tetap Dapat Diperiksa)
+              </span>
+              <img
+                src={afterSrc}
+                alt="Foto kondisi sesudah perbaikan"
+                className="aspect-video w-full rounded-xl object-cover border border-line"
+              />
+            </div>
           )}
 
           {!afterSrc && (

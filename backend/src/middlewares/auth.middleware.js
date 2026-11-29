@@ -1,7 +1,28 @@
 import { prisma } from "../lib/prisma.js";
-import { computeIpSubnetHash, generateAliasName, verifyJurySession } from "../lib/crypto.js";
+import {
+  computeIpSubnetHash,
+  generateAliasName,
+  isHostedProduction,
+  verifyJurySession,
+} from "../lib/crypto.js";
+import { redis } from "../lib/redis.js";
 import { hasSupabaseConfig, verifySupabaseJwt } from "../lib/supabase.js";
 import { AppError } from "../lib/errors.js";
+
+export function getTrustedClientIp(req) {
+  if (isHostedProduction()) {
+    const platformIp =
+      req.header("x-vercel-forwarded-for") ||
+      req.header("x-real-ip") ||
+      req.ip ||
+      req.socket?.remoteAddress ||
+      "";
+    return String(platformIp).split(",")[0].trim();
+  }
+  const devIp =
+    req.header("x-forwarded-for") || req.ip || req.socket?.remoteAddress || "";
+  return String(devIp).split(",")[0].trim();
+}
 
 export const JURY_ROLE_USER_MAP = {
   WARGA_PELAPOR: "demo-warga-pelapor",
@@ -15,20 +36,57 @@ export const JURY_ROLE_USER_MAP = {
   ADMIN_SATPOL_PP: "demo-admin-satpolpp",
 };
 
-const ADMIN_USER_CACHE_TTL_MS = 30_000;
+const ADMIN_USER_CACHE_TTL_MS = 60_000;
+const ADMIN_USER_REDIS_TTL_SECONDS = 60;
 const adminUserCache = new Map();
 
+function setAdminL1(user, aliasIds = []) {
+  const exp = Date.now() + ADMIN_USER_CACHE_TTL_MS;
+  adminUserCache.set(`id:${user.id}`, { user, exp });
+  for (const aliasId of aliasIds) {
+    if (aliasId) adminUserCache.set(`id:${aliasId}`, { user, exp });
+  }
+  if (user.email) adminUserCache.set(`email:${user.email.toLowerCase()}`, { user, exp });
+}
+
+async function cacheAdminUser(user, aliasIds = []) {
+  setAdminL1(user, aliasIds);
+  const writes = [redis.safeSetJson(`cache:admin:id:${user.id}`, user, ADMIN_USER_REDIS_TTL_SECONDS)];
+  for (const aliasId of aliasIds) {
+    if (aliasId && aliasId !== user.id) {
+      writes.push(redis.safeSetJson(`cache:admin:id:${aliasId}`, user, ADMIN_USER_REDIS_TTL_SECONDS));
+    }
+  }
+  if (user.email) {
+    writes.push(
+      redis.safeSetJson(
+        `cache:admin:email:${user.email.toLowerCase()}`,
+        user,
+        ADMIN_USER_REDIS_TTL_SECONDS
+      )
+    );
+  }
+  await Promise.all(writes);
+}
+
 async function getUserCachedIfAdmin(where) {
-  const cacheKey = where.id ? `id:${where.id}` : where.email ? `email:${where.email}` : null;
+  const cacheKey = where.id
+    ? `id:${where.id}`
+    : where.email
+      ? `email:${String(where.email).toLowerCase()}`
+      : null;
   if (cacheKey) {
     const hit = adminUserCache.get(cacheKey);
     if (hit && Date.now() < hit.exp) return hit.user;
+    const redisHit = await redis.safeGetJson(`cache:admin:${cacheKey}`);
+    if (redisHit?.role === "ADMIN_DINAS") {
+      setAdminL1(redisHit);
+      return redisHit;
+    }
   }
   const user = await prisma.user.findUnique({ where });
   if (user && user.role === "ADMIN_DINAS") {
-    const exp = Date.now() + ADMIN_USER_CACHE_TTL_MS;
-    adminUserCache.set(`id:${user.id}`, { user, exp });
-    if (user.email) adminUserCache.set(`email:${user.email}`, { user, exp });
+    await cacheAdminUser(user);
   }
   return user;
 }
@@ -37,21 +95,33 @@ async function findOrProvisionSupabaseUser(sbUser) {
   const existingById = await getUserCachedIfAdmin({ id: sbUser.id });
   if (existingById) return existingById;
 
-  if (sbUser.email) {
-    const existingByEmail = await getUserCachedIfAdmin({ email: sbUser.email });
-    if (existingByEmail) return existingByEmail;
-  }
-
   const email = String(sbUser.email || "").trim();
   const emailVerified =
     Boolean(sbUser.email_confirmed_at || sbUser.confirmed_at) ||
     sbUser.app_metadata?.provider === "google";
   if (email) {
+    const emailCacheKey = `email:${email.toLowerCase()}`;
+    if (emailVerified) {
+      const hit = adminUserCache.get(emailCacheKey);
+      if (hit && Date.now() < hit.exp) {
+        await cacheAdminUser(hit.user, [sbUser.id]);
+        return hit.user;
+      }
+      const redisHit = await redis.safeGetJson(`cache:admin:${emailCacheKey}`);
+      if (redisHit?.role === "ADMIN_DINAS") {
+        await cacheAdminUser(redisHit, [sbUser.id]);
+        return redisHit;
+      }
+    }
+
     const byEmail = await prisma.user.findFirst({
       where: { email: { equals: email, mode: "insensitive" } },
     });
     if (byEmail) {
-      if (emailVerified && byEmail.role === "ADMIN_DINAS") return byEmail;
+      if (emailVerified && byEmail.role === "ADMIN_DINAS") {
+        await cacheAdminUser(byEmail, [sbUser.id]);
+        return byEmail;
+      }
       throw new AppError(
         403,
         "FORBIDDEN",
@@ -83,8 +153,9 @@ async function findOrProvisionSupabaseUser(sbUser) {
 export async function attachAuth(req, _res, next) {
   try {
     req.deviceFingerprint = String(req.header("x-device-fingerprint") || "fp-anonymous").slice(0, 128);
-    const forwardedIp = req.header("x-forwarded-for") || req.socket?.remoteAddress || req.ip || "";
-    req.ipSubnetHash = computeIpSubnetHash(forwardedIp);
+    const clientIp = getTrustedClientIp(req);
+    req.clientIp = clientIp;
+    req.ipSubnetHash = computeIpSubnetHash(clientIp);
     req.isJuryMode = false;
     req.jurySession = null;
     req.user = null;
