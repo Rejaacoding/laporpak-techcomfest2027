@@ -324,7 +324,7 @@ function BerandaWargaMasuk() {
             <div className="grid grid-cols-2 gap-2.5 w-full">
               <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface p-2.5">
                 <img
-                  src="/mascots/pipit.svg"
+                  src="/mascots/pipit.webp"
                   alt="Pipit, maskot warga pelapor dan pengawal uji publik"
                   width={52}
                   height={52}
@@ -343,7 +343,7 @@ function BerandaWargaMasuk() {
               </div>
               <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface p-2.5">
                 <img
-                  src="/mascots/bero.svg"
+                  src="/mascots/bero.webp"
                   alt="Bero, maskot petugas dinas respons cepat sesuai SLA"
                   width={52}
                   height={52}

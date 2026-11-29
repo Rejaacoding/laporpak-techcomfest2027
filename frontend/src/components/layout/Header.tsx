@@ -53,8 +53,10 @@ export function Header({
         className="inline-flex items-center gap-2 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
       >
         <img
-          src="/mascots/logo.svg"
+          src="/mascots/logo.webp"
           alt="Logo LaporPAK!"
+          width={328}
+          height={166}
           className="h-11 w-auto object-contain shrink-0"
         />
       </Link>

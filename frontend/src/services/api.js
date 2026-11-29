@@ -205,8 +205,8 @@ export async function apiRequest(
 export const getHealth = () => apiRequest("/health");
 export const getAuthMe = (token, juryOverride) =>
   apiRequest("/auth/me", { token, juryOverride });
-export const activatePartner = (body) =>
-  apiRequest("/aktivasi-mitra", { method: "POST", body });
+export const activatePartner = (body, token) =>
+  apiRequest("/aktivasi-mitra", { method: "POST", body, token });
 
 // 2. Endpoint Publik: Peta, Pra-Kamera, Detail, Signed URL, Audit & Rapor
 export const listTickets = (filters = {}) =>

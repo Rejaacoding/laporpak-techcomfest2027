@@ -11,12 +11,11 @@
 - [x] **Seluruh 9 Halaman Frontend Live (`US-008`, `US-011`, `US-013`, `US-014`, `US-015`):** `/`, `/peta`, `/lapor`, `/tiket/:id`, `/catatan`, `/login`, `/dinas`, `/dinas/peta`, `/dinas/catatan`, ditambah `ProfileDrawer` global dan 7/7 unit test frontend + `tsc --noEmit` 0 error.
 - [x] **Peta Nyata, Live Sync, Upstash Redis & Hardening (`ff6e639`..terkini):** 6 halaman peta pakai `CivicLeafletMap` (Esri + OSM fallback), `useLiveSync`, cache versioning O(1) & Redis pipeline, code-splitting entry JS (`85.39 kB`), CSP/security headers di `vercel.json`, `/api/cron/sla` fail-closed, rate limiter mutasi non-juri, scrub `?jury_token=`, dan audit endpoint live (`17/17` self-check).
 
+- [x] **Maskot, Halaman Tamu, Audit UX & Optimisasi Aset (`df94ec3`..terkini):** Maskot Pipit/Bero & favicon terkompresi (`58 KB` total), halaman tamu (`BerandaTamu`, `LaporPerluMasuk`, `ProfilPage`), `AktivasiMitraPage` sinkron kontrak backend + auth, `offlineQueue.ts` + `8/8` unit test, chunk kamera NSFW dipisah per model (`~3.5 MB` alih-alih `39.5 MB`), `TopNavbar` tamu `/peta`, `vercel.json` rewrites lengkap, dan `17/17` self-check lolos.
+
 ## Belum Selesai / Remaining Gaps (`[ ]`)
-- [ ] **Aset Maskot (`public/mascots/`):** Ilustrasi orisinal *Cak Pantau* & *Mas Sigap* belum ditambahkan ke repo (script build copy di `package.json` sudah siap).
-- [ ] **Polish UI Lanjutan (Fatih):** Refinement visual lanjutan sebelum Feature Freeze `12 Des 2026`.
-- [ ] **Konfigurasi Dashboard Produksi (Reza):**
-  - Tambahkan `CRON_SECRET` di Vercel Dashboard untuk autentikasi bearer `/api/cron/sla`.
-  - Konfirmasi Realtime Replication aktif di Supabase untuk `Ticket` & `DepartmentRating`.
+- [ ] **Konfigurasi & Verifikasi Produksi (Reza):**
+  - Konfirmasi Realtime Replication aktif di Supabase untuk `Ticket` & `DepartmentRating` (`CRON_SECRET` sudah terpasang & `401`/`200` terverifikasi).
 - [ ] **QA Browser Menyeluruh & Deliverable Lomba:**
   - Uji klik end-to-end di browser produksi pasca-CSP (OAuth Google, WebRTC `/lapor`, Klaim Palsu `/tiket/:id`, alur juri `< 3 menit`).
   - Rekam Video Demo `< 3 menit` + finalisasi materi Q&A Juri.

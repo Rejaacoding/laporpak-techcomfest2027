@@ -32,6 +32,7 @@ export interface AuthUserProfile {
 
 interface AuthContextValue {
   user: AuthUserProfile | null;
+  accountEmail: string | null;
   accessToken: string | null;
   isJuryMode: boolean;
   loading: boolean;
@@ -47,6 +48,7 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue>({
   user: null,
+  accountEmail: null,
   accessToken: null,
   isJuryMode: false,
   loading: true,
@@ -87,6 +89,7 @@ async function fetchMe(
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUserProfile | null>(null);
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
@@ -146,6 +149,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .then(async ({ data }) => {
         if (!mounted) return;
         const token = data.session?.access_token ?? null;
+        setAccountEmail(data.session?.user?.email ?? null);
         if (token) {
           await syncWithBackend(token).catch(() => {});
         } else if (juryToken) {
@@ -162,9 +166,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!mounted) return;
         if (event === "SIGNED_OUT") {
           setUser(null);
+          setAccountEmail(null);
           setAccessToken(null);
           return;
         }
+        setAccountEmail(session?.user?.email ?? null);
         const token = session?.access_token ?? null;
         if (token) {
           await syncWithBackend(token).catch(() => {});
@@ -194,6 +200,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!token) {
         throw new Error("Sesi masuk tidak ditemukan. Silakan coba lagi.");
       }
+      setAccountEmail(data.user?.email ?? data.session?.user?.email ?? null);
       const profile = await syncWithBackend(token);
       if (!profile) {
         throw new Error("Gagal memuat profil akun. Silakan coba lagi.");
@@ -244,6 +251,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await supabase?.auth.signOut().catch(() => {});
     clearJurySessionState();
     setUser(null);
+    setAccountEmail(null);
     setAccessToken(null);
     setSessionExpired(false);
   }, []);
@@ -283,6 +291,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
+        accountEmail,
         accessToken,
         isJuryMode: Boolean(user?.juryMode || getJurySessionState().juryToken),
         loading,

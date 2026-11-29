@@ -28,6 +28,7 @@ export interface TopNavbarProps {
 
 const DEFAULT_NAV_ITEMS: TopNavbarNavItem[] = [
   { to: "/", label: "Peta Laporan" },
+  { to: "/peta", label: "Peta Laporan", guestOnly: true },
   { to: "/lapor", label: "Buat Laporan", citizenOnly: true },
   { to: "/dinas", label: "Antrean Dinas", roles: ["ADMIN_DINAS"] },
   { to: "/catatan", label: "Catatan" },
@@ -72,8 +73,10 @@ export function TopNavbar({
           className="inline-flex items-center gap-2.5 shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
         >
           <img
-            src="/mascots/logo.svg"
+            src="/mascots/logo.webp"
             alt="Logo LaporPAK!"
+            width={328}
+            height={166}
             className="h-12 w-auto object-contain shrink-0"
           />
         </Link>

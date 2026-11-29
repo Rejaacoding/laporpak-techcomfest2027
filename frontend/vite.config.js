@@ -31,7 +31,6 @@ export default defineConfig(({ mode }) => {
             const normalized = id.replace(/\\/g, "/");
             if (!normalized.includes("node_modules")) return undefined;
             if (normalized.includes("/@tensorflow/")) return "vendor-tfjs";
-            if (normalized.includes("/nsfwjs/")) return "vendor-nsfw";
             if (normalized.includes("/leaflet/")) return "vendor-leaflet";
             if (normalized.includes("/@supabase/")) return "vendor-supabase";
             if (normalized.includes("/lucide-react/")) return "vendor-icons";

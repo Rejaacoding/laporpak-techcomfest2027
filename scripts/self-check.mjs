@@ -754,17 +754,15 @@ async function runTests() {
     if (prevCronEnv !== undefined) process.env.CRON_SECRET = prevCronEnv;
   }
 
-  let mutRateLimited = false;
-  for (let i = 0; i < 35; i++) {
-    const mutAttempt = await req("POST", "/api/tickets", {
-      headers: { "X-Dev-User-Id": "demo-warga-pelapor" },
-      body: {},
-    });
-    if (mutAttempt.status === 429) {
-      mutRateLimited = true;
-      break;
-    }
-  }
+  const mutBatch = await Promise.all(
+    Array.from({ length: 35 }, () =>
+      req("POST", "/api/tickets", {
+        headers: { "X-Dev-User-Id": "demo-warga-pelapor" },
+        body: {},
+      })
+    )
+  );
+  const mutRateLimited = mutBatch.some((mutAttempt) => mutAttempt.status === 429);
   assert.equal(mutRateLimited, true, "Mutation rate limiter must trigger 429 after 30 requests/min");
   await redis.deleteByPrefix("rl:mut:");
   await redis.deleteByPrefix("rl:ip:cron_sla:");

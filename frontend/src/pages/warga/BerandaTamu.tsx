@@ -140,7 +140,7 @@ export function BerandaTamu() {
               to="/login"
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface text-fg min-h-12 px-6 text-base font-head font-semibold hover:bg-surface-2 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
             >
-              <span>Sudah Punya Akun? Masuk </span>
+              <span>Sudah Punya Akun? Masuk</span>
               <ArrowRight className="size-4 shrink-0 text-brand" aria-hidden="true" />
             </Link>
           </div>
@@ -151,7 +151,7 @@ export function BerandaTamu() {
           <div className="grid grid-cols-2 gap-4 sm:gap-6">
             <div className="flex flex-col items-center gap-2 text-center">
               <img
-                src="/mascots/pipit.svg"
+                src="/mascots/pipit.webp"
                 alt="Ilustrasi Pipit, perwakilan warga pelapor dan pengawas publik"
                 width={192}
                 height={192}
@@ -165,7 +165,7 @@ export function BerandaTamu() {
 
             <div className="flex flex-col items-center gap-2 text-center">
               <img
-                src="/mascots/bero.svg"
+                src="/mascots/bero.webp"
                 alt="Ilustrasi Bero, perwakilan petugas dinas penindak laporan"
                 width={192}
                 height={192}

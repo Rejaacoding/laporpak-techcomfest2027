@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, KeyRound, ShieldAlert } from "lucide-react";
+import { ArrowLeft, CheckCircle2, KeyRound, Lock, ShieldAlert } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.tsx";
 import { activatePartner } from "../../services/api.js";
 import { humanizeError } from "../../utils/humanize.js";
@@ -8,39 +8,59 @@ import { Button, Card, Input, useToast } from "../../components/ui/index.js";
 
 export function AktivasiMitraPage() {
   const navigate = useNavigate();
-  const { isJuryMode } = useAuth();
+  const { user, accountEmail, accessToken, isJuryMode, loading: authLoading, refreshProfile } = useAuth();
   const { showToast } = useToast();
 
-  const [inviteCode, setInviteCode] = useState("");
+  const [activationCode, setActivationCode] = useState("");
   const [aliasName, setAliasName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState(accountEmail || "");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [activatedDept, setActivatedDept] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (accountEmail) {
+      setEmail(accountEmail);
+    }
+  }, [accountEmail]);
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError("");
-    if (!inviteCode.trim() || !aliasName.trim() || !email.trim() || password.length < 8) {
-      setError("Lengkapi kode undangan, nama petugas, email, dan sandi minimal 8 karakter.");
+    const code = activationCode.trim();
+    const targetEmail = (accountEmail || email).trim();
+    const trimmedAlias = aliasName.trim();
+
+    if (code.length < 8) {
+      setError("Kode undangan minimal 8 karakter.");
+      return;
+    }
+    if (!targetEmail) {
+      setError("Email dinas wajib diisi.");
+      return;
+    }
+    if (trimmedAlias && trimmedAlias.length < 3) {
+      setError("Nama petugas minimal 3 karakter atau kosongkan agar dibuat otomatis.");
       return;
     }
 
     setSubmitting(true);
     try {
-      const res = await activatePartner({
-        inviteCode: inviteCode.trim(),
-        aliasName: aliasName.trim(),
-        email: email.trim(),
-        password,
-      });
+      const res = await activatePartner(
+        {
+          activationCode: code,
+          email: targetEmail,
+          ...(trimmedAlias ? { aliasName: trimmedAlias } : {}),
+        },
+        accessToken
+      );
+      await refreshProfile(accessToken || undefined).catch(() => {});
       const deptLabel = res?.departmentName || res?.departmentId || "Instansi Mitra";
       setActivatedDept(deptLabel);
       showToast({
         type: "success",
         title: "Akun mitra aktif",
-        message: `Petugas ${deptLabel} berhasil didaftarkan. Silakan masuk.`,
+        message: `Akun ${deptLabel} berhasil diaktifkan. Mengarahkan ke Meja Kerja Dinas.`,
       });
     } catch (err) {
       const msg = humanizeError(err);
@@ -50,6 +70,8 @@ export function AktivasiMitraPage() {
       setSubmitting(false);
     }
   };
+
+  const needsLogin = !authLoading && !user && !isJuryMode;
 
   return (
     <div className="min-h-screen bg-bg text-fg flex items-center justify-center p-4">
@@ -93,34 +115,51 @@ export function AktivasiMitraPage() {
                 Aktivasi {activatedDept} Berhasil
               </h2>
               <p className="font-sans text-xs text-fg-muted">
-                Kode undangan telah terpakai. Masuk dengan email dan sandi yang baru dibuat untuk membuka Meja Kerja Dinas.
+                Kode undangan telah hangus dan hak akses dinas aktif pada akunmu.
               </p>
               <Button
                 type="button"
                 variant="primary"
                 size="md"
                 className="w-full mt-1"
-                onClick={() => navigate("/login")}
+                onClick={() => navigate("/dinas")}
               >
-                Masuk ke Meja Kerja Dinas
+                Buka Meja Kerja Dinas
               </Button>
+            </div>
+          ) : needsLogin ? (
+            <div className="flex flex-col gap-3.5 rounded-xl border border-line bg-surface-2 p-4">
+              <p className="font-head font-semibold text-sm text-fg">
+                Langkah 1: Masuk dengan Email Dinas
+              </p>
+              <p className="font-sans text-xs leading-relaxed text-fg-muted">
+                Demi keamanan kode undangan instansi, masuk atau daftarkan email dinasmu terlebih dahulu. Setelah masuk, kamu otomatis diarahkan kembali ke halaman ini.
+              </p>
+              <Link
+                to="/login"
+                state={{ from: "/aktivasi-mitra" }}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand text-brand-fg min-h-11 px-4 text-sm font-head font-semibold hover:brightness-110 transition"
+              >
+                <Lock className="size-4 shrink-0" aria-hidden="true" />
+                <span>Masuk / Daftar Email Dinas</span>
+              </Link>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
               <Input
                 label="Kode Undangan Instansi"
-                placeholder="Contoh: INV-DISHUB-2027"
-                value={inviteCode}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setInviteCode(e.target.value)}
+                placeholder="Contoh: MITRA-PU-2027"
+                value={activationCode}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setActivationCode(e.target.value)}
                 required
+                minLength={8}
                 disabled={submitting || isJuryMode}
               />
               <Input
-                label="Nama / Alias Petugas"
+                label="Nama / Alias Petugas (opsional)"
                 placeholder="Contoh: Petugas Lapangan Dishub 01"
                 value={aliasName}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAliasName(e.target.value)}
-                required
                 disabled={submitting || isJuryMode}
               />
               <Input
@@ -130,16 +169,12 @@ export function AktivasiMitraPage() {
                 value={email}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
                 required
-                disabled={submitting || isJuryMode}
-              />
-              <Input
-                label="Kata Sandi Baru (min. 8 karakter)"
-                type="password"
-                placeholder="Minimal 8 karakter"
-                value={password}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
-                required
-                minLength={8}
+                readOnly={Boolean(accountEmail)}
+                helperText={
+                  accountEmail
+                    ? "Harus sama dengan email akun yang sedang masuk."
+                    : undefined
+                }
                 disabled={submitting || isJuryMode}
               />
 
@@ -156,6 +191,7 @@ export function AktivasiMitraPage() {
                 type="submit"
                 variant="primary"
                 size="lg"
+                loading={submitting}
                 disabled={submitting || isJuryMode}
                 className="w-full mt-1"
               >
