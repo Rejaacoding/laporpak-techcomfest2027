@@ -5,7 +5,15 @@ import { useAuth } from "../../context/AuthContext.tsx";
 import { humanizeError } from "../../utils/humanize.js";
 import { Button, Card, CardContent } from "../../components/ui/index.js";
 
+/** Mode tampilan formulir: "login" untuk masuk, "register" untuk daftar akun baru. */
 type AuthMode = "login" | "register";
+
+/** Data kiriman opsional saat halaman /login dibuka dari halaman lain. */
+interface LoginNavigationState {
+  from?: string;
+  sessionExpired?: boolean;
+  initialMode?: AuthMode;
+}
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -20,7 +28,14 @@ export default function LoginPage() {
     signInWithGoogle,
   } = useAuth();
 
-  const [mode, setMode] = useState<AuthMode>("login");
+  const navState = (location.state as LoginNavigationState | null) ?? null;
+  const queryMode = new URLSearchParams(location.search).get("mode");
+  const defaultMode: AuthMode =
+    navState?.initialMode === "register" || queryMode === "register"
+      ? "register"
+      : "login";
+
+  const [mode, setMode] = useState<AuthMode>(defaultMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -29,12 +44,14 @@ export default function LoginPage() {
   const [errorMsg, setErrorMsg] = useState("");
   const [infoMsg, setInfoMsg] = useState("");
 
-  const stateExpired = Boolean(
-    (location.state as { sessionExpired?: boolean } | null)?.sessionExpired
-  );
+  useEffect(() => {
+    setMode(defaultMode);
+  }, [defaultMode]);
+
+  const stateExpired = Boolean(navState?.sessionExpired);
   const showExpiredBanner = sessionExpired || stateExpired;
 
-  const rawFrom = (location.state as { from?: string } | null)?.from;
+  const rawFrom = navState?.from;
   const resolvePostLoginPath = (role: "WARGA" | "ADMIN_DINAS") => {
     if (role === "ADMIN_DINAS") return "/dinas";
     if (

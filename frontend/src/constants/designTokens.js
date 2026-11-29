@@ -136,14 +136,14 @@ export const SLA_TIERS = {
 };
 
 export const CATEGORIES = [
-  { code: "JALAN_AMBLES", label: "Jalan Ambles Parah", tier: "DARURAT", slaHours: 24 },
-  { code: "KABEL_MENJUNTAI", label: "Kabel / Tiang Bahaya", tier: "DARURAT", slaHours: 24 },
-  { code: "POHON_TUMBANG", label: "Pohon Tumbang / Halang Jalan", tier: "DARURAT", slaHours: 24 },
-  { code: "PJU_MATI", label: "Lampu PJU Mati", tier: "MENENGAH", slaHours: 72 },
-  { code: "SAMPAH_LIAR", label: "Tumpukan Sampah Liar", tier: "MENENGAH", slaHours: 72 },
-  { code: "SALURAN_TERSUMBAT", label: "Saluran Air / Drainase Tersumbat", tier: "MENENGAH", slaHours: 72 },
-  { code: "REKLAME_LIAR", label: "Reklame / Bangunan Liar Bahaya", tier: "MENENGAH", slaHours: 72 },
-  { code: "JALAN_BERLUBANG", label: "Jalan / Aspal Berlubang", tier: "STANDAR", slaHours: 168 },
+  { code: "JALAN_AMBLES", label: "Jalan Ambles Berat", tier: "DARURAT", slaHours: 24 },
+  { code: "KABEL_MENJUNTAI", label: "Kabel atau Tiang Berbahaya", tier: "DARURAT", slaHours: 24 },
+  { code: "POHON_TUMBANG", label: "Pohon Tumbang Menghalangi Jalan", tier: "DARURAT", slaHours: 24 },
+  { code: "PJU_MATI", label: "Lampu PJU Padam", tier: "MENENGAH", slaHours: 72 },
+  { code: "SAMPAH_LIAR", label: "Penumpukan Sampah Liar", tier: "MENENGAH", slaHours: 72 },
+  { code: "SALURAN_TERSUMBAT", label: "Saluran Drainase Tersumbat", tier: "MENENGAH", slaHours: 72 },
+  { code: "REKLAME_LIAR", label: "Reklame atau Bangunan Liar Berbahaya", tier: "MENENGAH", slaHours: 72 },
+  { code: "JALAN_BERLUBANG", label: "Permukaan Jalan Berlubang", tier: "STANDAR", slaHours: 168 },
 ];
 
 /** Kamus Bahasa Manusia — Error codes synced with src/shared/constants.js */

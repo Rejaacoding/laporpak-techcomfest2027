@@ -42,8 +42,8 @@
 
 - [ ] **`FE-03` Aset Maskot Orisinal SVG (`public/mascots/`) & Integrasi Hero**
   - Buat 2 aset SVG orisinal ringan, bersih, dan sesuai palet **Civic Tactical** (`#0F766E` Teal, `#F59E0B` Amber, `#0F172A` Slate):
-    - `public/mascots/cak-pantau.svg` (Warga pelapor ramah dengan helm/topi civic + ikon kamera/pin)
-    - `public/mascots/mas-sigap.svg` (Petugas sigap dengan rompi safety + peralatan perbaikan)
+    - `public/mascots/pipit.svg` (Pipit, warga pelapor dengan headset dan penanda laporan)
+    - `public/mascots/bero.svg` (Bero, petugas dinas dengan helm keselamatan dan tanda selesai)
   - Integrasikan keduanya secara halus dan responsif di hero `frontend/src/pages/warga/BerandaPage.tsx` (dengan fallback `alt` yang jelas, tidak mengganggu LCP atau layout mobile).
 
 - [ ] **`FE-04` Ringkasan Perubahan**

@@ -56,6 +56,7 @@ import {
 import { CATEGORIES, SLA_TIERS } from "../../constants/designTokens.js";
 import { CivicLeafletMap } from "../../components/map/CivicLeafletMap.tsx";
 import LiveCameraCapture from "../../components/camera/LiveCameraCapture.jsx";
+import { LaporPerluMasuk } from "./LaporPerluMasuk.tsx";
 
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
   JALAN_AMBLES: AlertTriangle,
@@ -74,6 +75,7 @@ const STEPS = [
   "3. Kirim",
 ] as const;
 
+/** Data ringkas untuk laporan tetangga yang berada di sekitar titik GPS. */
 interface RadiusNearbyTicket {
   id: string;
   code?: string;
@@ -83,6 +85,7 @@ interface RadiusNearbyTicket {
   supportCount: number;
 }
 
+/** Hasil pengecekan batas wilayah dan kuota laporan di sekitar lokasi. */
 interface RadiusCheckResult {
   insideServiceArea: boolean;
   sameCategoryCount50m: number;
@@ -96,9 +99,45 @@ interface RadiusCheckResult {
 }
 
 /**
- * Buat Laporan (/lapor) — live GPS, radius quota, WebRTC camera and submit API.
+ * Halaman Buat Laporan (/lapor).
+ *
+ * Menampilkan 2 tampilan sesuai status login:
+ * 1. Belum login -> LaporPerluMasuk (perintah agar user login terlebih dahulu).
+ * 2. Sudah login -> FormLaporWarga (form pelaporan GPS, kamera langsung, dan kirim).
  */
 export function WargaLaporPage() {
+  const { user, loading: sedangCekLogin, isJuryMode } = useAuth();
+
+  if (sedangCekLogin) {
+    return (
+      <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-10">
+        <div className="hidden md:block">
+          <TopNavbar />
+        </div>
+        <div className="md:hidden">
+          <Header />
+        </div>
+        <main className="max-w-3xl w-full mx-auto px-4 py-16 flex items-center justify-center">
+          <div className="h-8 w-8 rounded-full border-2 border-line border-t-brand animate-spin" />
+        </main>
+        <BottomNavbar activeTab="lapor" />
+      </div>
+    );
+  }
+
+  // Kondisi 1: Pengunjung belum login -> minta login dulu sebelum melapor
+  if (!user && !isJuryMode) {
+    return <LaporPerluMasuk />;
+  }
+
+  // Kondisi 2: Pengguna sudah login -> tampilkan form pelaporan lengkap
+  return <FormLaporWarga />;
+}
+
+/**
+ * Form pelaporan kerusakan untuk warga yang sudah masuk.
+ */
+function FormLaporWarga() {
   const navigate = useNavigate();
   const { user, accessToken, isJuryMode } = useAuth();
   const { showToast } = useToast();

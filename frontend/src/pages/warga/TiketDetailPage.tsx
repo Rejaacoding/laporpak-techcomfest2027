@@ -945,7 +945,7 @@ export function WargaTiketPage() {
           </Card>
         )}
 
-        {(isClosed || (ratings && ratings.count && ratings.count > 0)) && (
+        {(isClosed || (ratings?.count ?? 0) > 0) && (
           <Card density="none" className="p-4 md:p-5 flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-head font-semibold text-base text-fg">

@@ -26,6 +26,7 @@ const WargaPetaPage = lazy(() => import("./pages/warga/PetaPage.tsx"));
 const WargaLaporPage = lazy(() => import("./pages/warga/LaporPage.tsx"));
 const WargaCatatanPage = lazy(() => import("./pages/warga/CatatanPage.tsx"));
 const WargaTiketPage = lazy(() => import("./pages/warga/TiketDetailPage.tsx"));
+const WargaProfilPage = lazy(() => import("./pages/warga/ProfilPage.tsx"));
 const JuryPanel = lazy(() => import("./components/jury/JuryPanel.jsx"));
 
 function RouteFallback() {
@@ -72,6 +73,7 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<WargaBerandaPage />} />
                 <Route path="/peta" element={<WargaPetaPage />} />
+                <Route path="/profil" element={<WargaProfilPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/aktivasi-mitra" element={<AktivasiMitraPage />} />
                 <Route path="/tiket/:id" element={<WargaTiketPage />} />

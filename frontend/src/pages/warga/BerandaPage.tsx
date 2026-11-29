@@ -33,6 +33,7 @@ import {
   type WargaMapPinView,
 } from "../../utils/ticketMappers.ts";
 import { CATEGORIES, TICKET_STATUSES } from "../../constants/designTokens.js";
+import { BerandaTamu } from "./BerandaTamu.tsx";
 
 const SLA_CHIP_CLASS: Record<WargaMapPinView["slaTone"], string> = {
   overdue: "bg-red-50 text-red-700",
@@ -42,15 +43,64 @@ const SLA_CHIP_CLASS: Record<WargaMapPinView["slaTone"], string> = {
   muted: "bg-surface-2 text-fg-muted",
 };
 
-interface UserCoords {
+/** Koordinat posisi GPS pengguna (lintang dan bujur). */
+interface KoordinatPengguna {
   lat: number;
   lng: number;
 }
 
 /**
- * Beranda & Peta Warga (/) - real interactive Leaflet map, live sync, and public feed.
+ * Halaman Beranda Utama (/).
+ *
+ * Menampilkan 2 tampilan berbeda sesuai status login:
+ * 1. Belum login -> BerandaTamu (informatif memperkenalkan LaporPAK!, tanpa peta & laporan sekitar).
+ * 2. Sudah login -> BerandaWargaMasuk (halaman lengkap dengan preview peta & daftar laporan sekitar).
  */
 export function WargaBerandaPage() {
+  const { user, loading: sedangCekLogin } = useAuth();
+
+  if (sedangCekLogin) {
+    return (
+      <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-12">
+        <div className="hidden md:block">
+          <TopNavbar />
+        </div>
+        <div className="md:hidden">
+          <Header />
+        </div>
+        <main className="max-w-7xl w-full mx-auto px-4 py-16 flex items-center justify-center">
+          <div className="h-8 w-8 rounded-full border-2 border-line border-t-brand animate-spin" />
+        </main>
+        <BottomNavbar activeTab="beranda" />
+      </div>
+    );
+  }
+
+  // Kondisi 1: Pengunjung belum login -> tampilkan beranda pengenalan web
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-12">
+        <div className="hidden md:block">
+          <TopNavbar />
+        </div>
+        <div className="md:hidden">
+          <Header />
+        </div>
+        <BerandaTamu />
+        <BottomNavbar activeTab="beranda" />
+      </div>
+    );
+  }
+
+  // Kondisi 2: Pengguna sudah login -> tampilkan halaman beranda lengkap seperti sekarang
+  return <BerandaWargaMasuk />;
+}
+
+/**
+ * Tampilan Beranda saat pengguna SUDAH login:
+ * berisi ringkasan jumlah laporan, preview peta interaktif, dan daftar Laporan Sekitar.
+ */
+function BerandaWargaMasuk() {
   const navigate = useNavigate();
   const { accessToken } = useAuth();
   const { showToast } = useToast();
@@ -61,7 +111,7 @@ export function WargaBerandaPage() {
   const [activeCategory, setActiveCategory] = useState<string>("Semua");
   const [revealedPhotos, setRevealedPhotos] = useState<Record<string, string>>({});
   const [revealingId, setRevealingId] = useState<string | null>(null);
-  const [userCoords, setUserCoords] = useState<UserCoords | null>(null);
+  const [userCoords, setUserCoords] = useState<KoordinatPengguna | null>(null);
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
   const [gpsLoading, setGpsLoading] = useState(false);
 
@@ -274,8 +324,8 @@ export function WargaBerandaPage() {
             <div className="grid grid-cols-2 gap-2.5 w-full">
               <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface p-2.5">
                 <img
-                  src="/mascots/cak-pantau.svg"
-                  alt="Cak Pantau, maskot warga pelapor dan pengawal uji publik"
+                  src="/mascots/pipit.svg"
+                  alt="Pipit, maskot warga pelapor dan pengawal uji publik"
                   width={52}
                   height={52}
                   loading="lazy"
@@ -284,7 +334,7 @@ export function WargaBerandaPage() {
                 />
                 <div className="min-w-0">
                   <p className="font-head font-semibold text-xs sm:text-sm text-fg truncate">
-                    Cak Pantau
+                    Pipit
                   </p>
                   <p className="font-sans text-[11px] leading-snug text-fg-muted">
                     Foto bukti &amp; uji publik warga
@@ -293,8 +343,8 @@ export function WargaBerandaPage() {
               </div>
               <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface p-2.5">
                 <img
-                  src="/mascots/mas-sigap.svg"
-                  alt="Mas Sigap, maskot petugas dinas respons cepat sesuai SLA"
+                  src="/mascots/bero.svg"
+                  alt="Bero, maskot petugas dinas respons cepat sesuai SLA"
                   width={52}
                   height={52}
                   loading="lazy"
@@ -303,7 +353,7 @@ export function WargaBerandaPage() {
                 />
                 <div className="min-w-0">
                   <p className="font-head font-semibold text-xs sm:text-sm text-fg truncate">
-                    Mas Sigap
+                    Bero
                   </p>
                   <p className="font-sans text-[11px] leading-snug text-fg-muted">
                     Tindak lapangan &amp; bukti SLA
