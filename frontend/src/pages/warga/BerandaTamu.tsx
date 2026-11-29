@@ -140,7 +140,7 @@ export function BerandaTamu() {
               to="/login"
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface text-fg min-h-12 px-6 text-base font-head font-semibold hover:bg-surface-2 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
             >
-              <span>Sudah Punya Akun? Masuk</span>
+              <span>Sudah Punya Akun? Masuk </span>
               <ArrowRight className="size-4 shrink-0 text-brand" aria-hidden="true" />
             </Link>
           </div>
