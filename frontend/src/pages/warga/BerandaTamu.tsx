@@ -91,6 +91,41 @@ const KELOMPOK_TENGGAT: Array<{
   },
 ];
 
+const SAMPEL_KASUS: Record<string, { before: string; after: string }> = {
+  JALAN_AMBLES: {
+    before: "/samples/jalan_ambles.webp",
+    after: "/samples/jalan_ambles-fixed.webp",
+  },
+  KABEL_MENJUNTAI: {
+    before: "/samples/kabel_menjuntai.webp",
+    after: "/samples/kabel_menjuntai-fixed.webp",
+  },
+  POHON_TUMBANG: {
+    before: "/samples/pohon_tumbang.webp",
+    after: "/samples/pohon_tumbang-fixed.webp",
+  },
+  PJU_MATI: {
+    before: "/samples/pju_mati.webp",
+    after: "/samples/pju_mati-fixed.webp",
+  },
+  SAMPAH_LIAR: {
+    before: "/samples/sampah_liar.webp",
+    after: "/samples/sampah_liar-fixed.webp",
+  },
+  SALURAN_TERSUMBAT: {
+    before: "/samples/saluran_tersumbat.webp",
+    after: "/samples/saluran_tersumbat-fixed.webp",
+  },
+  REKLAME_LIAR: {
+    before: "/samples/reklame_liar.webp",
+    after: "/samples/reklame_liar-fixed.webp",
+  },
+  JALAN_BERLUBANG: {
+    before: "/samples/jalan_berlubang.webp",
+    after: "/samples/jalan_berlubang-fixed.webp",
+  },
+};
+
 /**
  * Progressive scroll-reveal hook (MOTION 2): content stays visible without JS
  * and honors prefers-reduced-motion.
@@ -155,17 +190,26 @@ function RevealBlock({
 /**
  * Halaman Beranda pengunjung yang belum login.
  * Dial: ENERGY 2 / RHYTHM 3 / MOTION 2.
- * Mengalir dari Hero panoramic Surabaya & Sidoarjo -> Alur 1 jalur -> Slider bukti & tenggat -> Privasi deep-teal -> Penutup.
+ * Mengalir dari Hero panoramic Surabaya & Sidoarjo -> Alur 1 jalur -> Slider bukti interaktif 8 kasus -> Privasi deep-teal -> Penutup & Footer.
  */
 export function BerandaTamu() {
   const [comparePos, setComparePos] = useState(52);
+  const [selectedCode, setSelectedCode] = useState("JALAN_BERLUBANG");
+
+  const activeCategory =
+    CATEGORIES.find((cat) => cat.code === selectedCode) ?? CATEGORIES[7];
+  const activeSample =
+    SAMPEL_KASUS[activeCategory.code] ?? SAMPEL_KASUS.JALAN_BERLUBANG;
+  const activeDeadline =
+    KELOMPOK_TENGGAT.find((k) => k.tier === activeCategory.tier)?.waktu ??
+    "Tenggat 7 hari";
 
   return (
     <div className="w-full flex flex-col">
       {/* 1. HERO PANORAMIC: Surabaya & Sidoarjo + Cahaya Hangat + Pipit (Kiri) & Bero (Kanan) */}
       <section
         aria-label="Pengenalan LaporPAK!"
-        className="relative w-full overflow-hidden bg-[#FFFBF5]"
+        className="relative w-full md:min-h-[540px] flex items-center overflow-hidden bg-[#FFFBF5]"
       >
         <img
           src="/mascots/skyline-sby-sda.svg"
@@ -381,16 +425,16 @@ export function BerandaTamu() {
 
               <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-surface-2 select-none">
                 <img
-                  src="/samples/jalan_berlubang-fixed.webp"
-                  alt="Kondisi jalan setelah diperbaiki dinas dan lolos uji warga"
+                  src={activeSample.after}
+                  alt={`Kondisi ${activeCategory.label} setelah diperbaiki dinas dan lolos uji warga`}
                   loading="lazy"
                   decoding="async"
                   className="absolute inset-0 size-full object-cover"
                 />
 
                 <img
-                  src="/samples/jalan_berlubang.webp"
-                  alt="Kondisi jalan berlubang saat pertama kali dilaporkan warga"
+                  src={activeSample.before}
+                  alt={`Kondisi ${activeCategory.label} saat pertama kali dilaporkan warga`}
                   loading="lazy"
                   decoding="async"
                   className="absolute inset-0 size-full object-cover"
@@ -420,15 +464,19 @@ export function BerandaTamu() {
                   max={95}
                   value={comparePos}
                   onChange={(e) => setComparePos(Number(e.target.value))}
-                  aria-label="Geser untuk membandingkan foto sebelum dan sesudah perbaikan"
+                  aria-label={`Geser untuk membandingkan foto sebelum dan sesudah perbaikan kasus ${activeCategory.label}`}
                   className="absolute inset-0 z-10 size-full opacity-0 cursor-ew-resize focus-visible:opacity-100 focus-visible:outline-none"
                 />
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="font-sans text-sm text-fg-muted">
-                  Contoh kasus jalan berlubang. Geser kiri atau kanan, atau
-                  pilih tampilan cepat:
+                  Contoh kasus:{" "}
+                  <strong className="font-semibold text-fg">
+                    {activeCategory.label}
+                  </strong>{" "}
+                  ({activeDeadline}). Pilih jenis masalah di kanan untuk melihat
+                  foto kasus lainnya.
                 </p>
                 <div className="inline-flex items-center gap-2">
                   <button
@@ -459,25 +507,25 @@ export function BerandaTamu() {
               </div>
             </RevealBlock>
 
-            {/* Kanan (5 kolom): 8 Jenis Masalah dikelompokkan per tenggat */}
+            {/* Kanan (5 kolom): 8 Jenis Masalah interaktif per tenggat */}
             <RevealBlock delayMs={100} className="lg:col-span-5 flex flex-col gap-6">
               <div className="flex flex-col gap-2">
                 <h3 className="font-head font-bold text-xl sm:text-2xl text-fg tracking-tight">
                   Delapan jenis masalah dan tenggat kerjanya
                 </h3>
                 <p className="font-sans text-sm md:text-base text-fg/80 leading-relaxed">
-                  Begitu laporan masuk, sistem otomatis menentukan prioritas
-                  serta batas waktu kerja instansi.
+                  Klik salah satu jenis masalah di bawah untuk melihat contoh
+                  foto sebelum dan sesudah perbaikannya.
                 </p>
               </div>
 
-              <div className="flex flex-col gap-6">
+              <div className="flex flex-col gap-5">
                 {KELOMPOK_TENGGAT.map((kelompok) => {
                   const items = CATEGORIES.filter(
                     (cat) => cat.tier === kelompok.tier
                   );
                   return (
-                    <div key={kelompok.tier} className="flex flex-col gap-2.5">
+                    <div key={kelompok.tier} className="flex flex-col gap-2">
                       <div className="flex items-center justify-between gap-2">
                         <span
                           className={`inline-flex items-center rounded-md px-2.5 py-1 font-head text-xs font-semibold ${kelompok.accentClass}`}
@@ -488,20 +536,41 @@ export function BerandaTamu() {
                           {kelompok.waktu}
                         </span>
                       </div>
-                      <ul className="flex flex-col gap-1.5 pl-1">
-                        {items.map((kategori) => (
-                          <li
-                            key={kategori.code}
-                            className="font-sans text-base font-medium text-fg flex items-center gap-2.5"
-                          >
-                            <span
-                              aria-hidden="true"
-                              className="size-1.5 rounded-full bg-brand shrink-0"
-                            />
-                            <span>{kategori.label}</span>
-                          </li>
-                        ))}
-                      </ul>
+                      <div className="flex flex-col gap-1">
+                        {items.map((kategori) => {
+                          const selected = kategori.code === activeCategory.code;
+                          return (
+                            <button
+                              key={kategori.code}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => setSelectedCode(kategori.code)}
+                              className={[
+                                "w-full text-left rounded-xl px-3.5 py-2.5 font-sans text-[15px] flex items-center justify-between gap-3 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                                selected
+                                  ? "bg-surface-2 font-semibold text-fg"
+                                  : "font-medium text-fg/80 hover:bg-surface-2/60 hover:text-fg",
+                              ].join(" ")}
+                            >
+                              <span className="flex items-center gap-2.5 min-w-0">
+                                <span
+                                  aria-hidden="true"
+                                  className={[
+                                    "size-2 rounded-full shrink-0 transition-colors",
+                                    selected ? "bg-brand" : "bg-brand/30",
+                                  ].join(" ")}
+                                />
+                                <span className="truncate">{kategori.label}</span>
+                              </span>
+                              {selected && (
+                                <span className="font-head text-xs font-semibold text-brand shrink-0">
+                                  Ditampilkan
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   );
                 })}
@@ -586,6 +655,46 @@ export function BerandaTamu() {
           </RevealBlock>
         </section>
       </main>
+
+      {/* 6. FOOTER PENUTUP BERSIH */}
+      <footer className="w-full bg-[#F6EAD7] py-10 md:py-12">
+        <div className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex items-center gap-3">
+            <img
+              src="/mascots/logo.webp"
+              alt="Logo LaporPAK!"
+              width={328}
+              height={166}
+              className="h-9 w-auto object-contain shrink-0"
+            />
+            <p className="font-sans text-sm text-fg/80 max-w-md">
+              Platform pengawasan perbaikan fasilitas publik dua arah untuk warga
+              Surabaya dan Sidoarjo.
+            </p>
+          </div>
+
+          <nav
+            aria-label="Tautan cepat LaporPAK!"
+            className="flex flex-wrap items-center gap-x-6 gap-y-2 font-head text-sm font-semibold text-fg"
+          >
+            <Link to="/peta" className="hover:text-brand transition-colors">
+              Peta Laporan
+            </Link>
+            <Link to="/catatan" className="hover:text-brand transition-colors">
+              Catatan Dinas
+            </Link>
+            <Link to="/lapor" className="hover:text-brand transition-colors">
+              Buat Laporan
+            </Link>
+            <Link
+              to="/aktivasi-mitra"
+              className="hover:text-brand transition-colors"
+            >
+              Aktivasi Dinas
+            </Link>
+          </nav>
+        </div>
+      </footer>
     </div>
   );
 }

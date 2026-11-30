@@ -142,7 +142,7 @@ export function WargaProfilPage() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-12">
+      <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
         <div className="hidden md:block">
           <TopNavbar />
         </div>
@@ -160,7 +160,7 @@ export function WargaProfilPage() {
   // Kondisi 1: Pengunjung belum login -> tampilkan halaman ajakan buat akun
   if (!user) {
     return (
-      <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-12">
+      <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
         <div className="hidden md:block">
           <TopNavbar />
         </div>
@@ -186,7 +186,7 @@ export function WargaProfilPage() {
   );
 
   return (
-    <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-12">
+    <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
       <div className="hidden md:block">
         <TopNavbar />
       </div>
@@ -195,13 +195,13 @@ export function WargaProfilPage() {
       </div>
 
       <main className="max-w-2xl w-full mx-auto px-4 md:px-6 py-8 md:py-10 flex flex-col gap-5">
-        <Card density="none" className="p-6 flex flex-col gap-5">
-          <div className="flex items-center gap-3.5 border-b border-line pb-4">
+        <Card density="none" className="p-6 flex flex-col gap-6">
+          <div className="flex items-center gap-3.5">
             <span className="size-12 rounded-full bg-brand text-brand-fg flex items-center justify-center shrink-0">
               <User className="size-6" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h1 className="font-mono font-bold text-lg text-fg truncate">
+              <h1 className="font-head font-bold text-xl text-fg truncate">
                 {user.aliasName}
               </h1>
               <p className="font-sans text-sm text-fg-muted">
@@ -232,7 +232,7 @@ export function WargaProfilPage() {
                     <Sparkles className="size-4 text-brand" aria-hidden="true" />
                     Skor Kepercayaan
                   </span>
-                  <span className="font-mono font-bold text-base text-brand tabular-nums">
+                  <span className="font-head font-bold text-base text-brand tabular-nums">
                     {skorKepercayaan.toFixed(1)} / 2.0
                   </span>
                 </div>
@@ -245,7 +245,7 @@ export function WargaProfilPage() {
                   className="h-2.5 w-full rounded-full bg-surface-2 overflow-hidden"
                 >
                   <div
-                    className="h-full rounded-full bg-brand transition-all"
+                    className="h-full rounded-full bg-brand transition-[width] duration-300"
                     style={{ width: `${persenSkor}%` }}
                   />
                 </div>
@@ -256,7 +256,7 @@ export function WargaProfilPage() {
                   <span className="block font-sans text-xs text-fg-muted">
                     Laporan Aktif
                   </span>
-                  <span className="font-mono font-bold text-lg text-fg tabular-nums">
+                  <span className="font-head font-bold text-lg text-fg tabular-nums">
                     {user.activeTicketCount ?? 0} / 5
                   </span>
                 </div>
@@ -292,7 +292,7 @@ export function WargaProfilPage() {
             </>
           )}
 
-          <div className="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-line">
+          <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
             {!adalahWarga && (
               <Button
                 variant="primary"

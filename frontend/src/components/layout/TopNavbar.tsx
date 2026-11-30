@@ -139,10 +139,10 @@ export function TopNavbar({
   return (
     <header
       className={[
-        "h-16 w-full px-4 md:px-6 sticky top-0 z-30 border-b transition-[background-color,box-shadow,border-color] duration-200",
+        "h-16 w-full px-4 md:px-6 sticky top-0 z-30 transition-[background-color,box-shadow] duration-200",
         scrolled
-          ? "bg-surface/95 backdrop-blur-md border-line shadow-card"
-          : "bg-surface/85 backdrop-blur-sm border-line/70",
+          ? "bg-surface/95 backdrop-blur-md shadow-card"
+          : "bg-surface",
         className,
       ].join(" ")}
     >
@@ -170,7 +170,7 @@ export function TopNavbar({
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-brand shadow-sm transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+            className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-brand transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
             style={{
               width: `${pillStyle.width}px`,
               transform: `translate3d(${pillStyle.left}px, 0, 0)`,
@@ -229,7 +229,7 @@ export function TopNavbar({
                 >
                   <User className="size-3.5" strokeWidth={2} />
                 </span>
-                <span className="font-mono font-medium text-xs leading-4 text-fg whitespace-nowrap max-w-[170px] truncate">
+                <span className="font-head font-semibold text-xs leading-4 text-fg whitespace-nowrap max-w-[170px] truncate">
                   {resolvedProfileLabel}
                 </span>
               </button>

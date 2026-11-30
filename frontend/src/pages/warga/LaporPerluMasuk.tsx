@@ -30,7 +30,7 @@ const ALASAN_PERLU_MASUK: string[] = [
  */
 export function LaporPerluMasuk() {
   return (
-    <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-12">
+    <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
       <div className="hidden md:block">
         <TopNavbar />
       </div>
@@ -47,9 +47,6 @@ export function LaporPerluMasuk() {
             </span>
 
             <div className="flex flex-col gap-1.5">
-              <p className="font-mono text-xs font-medium uppercase tracking-wider text-brand">
-                Akses Pelaporan Warga
-              </p>
               <h1 className="font-head font-bold text-2xl md:text-3xl text-fg tracking-tight">
                 Masuk Terlebih Dahulu untuk Membuat Laporan
               </h1>
@@ -94,11 +91,12 @@ export function LaporPerluMasuk() {
             </Link>
 
             <Link
-              to="/profil"
+              to="/login?mode=register"
+              state={{ from: "/lapor", initialMode: "register" }}
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-surface text-fg min-h-12 px-5 text-base font-head font-semibold hover:bg-surface-2 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
             >
               <UserPlus className="size-4 text-brand shrink-0" aria-hidden="true" />
-              <span>Belum Punya Akun?</span>
+              <span>Buat Akun Warga</span>
             </Link>
           </div>
         </Card>
