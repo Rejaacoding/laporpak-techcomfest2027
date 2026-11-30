@@ -209,7 +209,7 @@ export function BerandaTamu() {
       {/* 1. HERO PANORAMIC: Surabaya & Sidoarjo + Cahaya Hangat + Pipit (Kiri) & Bero (Kanan) */}
       <section
         aria-label="Pengenalan LaporPAK!"
-        className="relative w-full md:min-h-[540px] flex items-center overflow-hidden bg-[#FFFBF5]"
+        className="relative w-full md:min-h-[580px] flex items-center overflow-hidden bg-[#FFFBF5]"
       >
         <img
           src="/mascots/skyline-sby-sda.svg"
@@ -237,7 +237,7 @@ export function BerandaTamu() {
           }}
         />
 
-        <div className="relative z-10 max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-10 md:pt-16 pb-8 md:pb-12">
+        <div className="relative z-10 max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-24 md:pt-28 pb-8 md:pb-12">
           {/* Maskot Kiri (Pipit) - desktop berdiri di pojok kiri bawah */}
           <div className="hidden md:flex flex-col items-center pointer-events-none select-none absolute left-3 lg:left-6 bottom-0 z-10 w-36 lg:w-48 xl:w-52">
             <img

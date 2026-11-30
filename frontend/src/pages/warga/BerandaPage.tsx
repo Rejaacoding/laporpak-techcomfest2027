@@ -63,12 +63,12 @@ export function WargaBerandaPage() {
     return (
       <div className="min-h-dvh bg-bg text-fg flex flex-col pb-16 md:pb-0">
         <div className="hidden md:block">
-          <TopNavbar />
+          <TopNavbar transparentAtTop />
         </div>
         <div className="md:hidden">
-          <Header />
+          <Header transparentAtTop />
         </div>
-        <main className="max-w-7xl w-full mx-auto px-4 py-16 flex items-center justify-center">
+        <main className="max-w-7xl w-full mx-auto px-4 pt-24 pb-16 flex items-center justify-center">
           <div className="h-8 w-8 rounded-full border-2 border-line border-t-brand animate-spin" />
         </main>
         <BottomNavbar activeTab="beranda" />
@@ -81,10 +81,10 @@ export function WargaBerandaPage() {
     return (
       <div className="min-h-dvh bg-bg text-fg flex flex-col pb-16 md:pb-0">
         <div className="hidden md:block">
-          <TopNavbar />
+          <TopNavbar transparentAtTop />
         </div>
         <div className="md:hidden">
-          <Header />
+          <Header transparentAtTop />
         </div>
         <BerandaTamu />
         <BottomNavbar activeTab="beranda" />
@@ -280,13 +280,13 @@ function BerandaWargaMasuk() {
   return (
     <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
       <div className="hidden md:block">
-        <TopNavbar />
+        <TopNavbar transparentAtTop />
       </div>
       <div className="md:hidden">
-        <Header />
+        <Header transparentAtTop />
       </div>
 
-      <main className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-9 flex flex-col gap-6 md:gap-9">
+      <main className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-20 md:pt-24 flex flex-col gap-6 md:gap-9">
         {/* Editorial Civic Hero: open ground plane, clear primary CTA */}
         <section
           aria-label="Ringkasan LaporPAK!"

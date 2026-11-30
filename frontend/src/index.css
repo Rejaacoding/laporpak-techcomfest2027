@@ -143,6 +143,17 @@
   }
 }
 
+@keyframes lapor-stagger-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .animate-lapor-fade {
   animation: lapor-fade-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -153,6 +164,10 @@
 
 .animate-lapor-drawer {
   animation: lapor-drawer-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-lapor-stagger {
+  animation: lapor-stagger-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Civic Leaflet Map custom theming & crisp markers */
