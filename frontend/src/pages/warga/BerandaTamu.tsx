@@ -166,13 +166,8 @@ export function BerandaTamu() {
             </span>
           </div>
 
-          {/* Konten Tengah: Badge Wilayah, Headline, Deskripsi, CTA & Statistik */}
+          {/* Konten Tengah: Headline, Deskripsi, CTA & Statistik */}
           <div className="max-w-2xl mx-auto flex flex-col items-center text-center gap-4 md:gap-5 relative z-20">
-            <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/95 px-3.5 py-1.5 text-xs font-head font-semibold text-brand shadow-card">
-              <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>Wilayah Layanan Kota Surabaya &amp; Kab. Sidoarjo</span>
-            </div>
-
             <h1 className="font-head font-bold text-3xl sm:text-4xl md:text-[42px] md:leading-[1.14] tracking-tight text-fg">
               Laporkan Fasilitas Rusak, Awasi Tenggat Dinasnya Sampai Beres.
             </h1>
