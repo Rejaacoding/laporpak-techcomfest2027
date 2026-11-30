@@ -141,8 +141,8 @@ export function TopNavbar({
           isFloatingTransparent
             ? "bg-transparent border-b border-transparent shadow-none"
             : scrolled
-              ? "bg-surface/72 backdrop-blur-xl backdrop-saturate-150 shadow-card border-b border-line/65"
-              : "bg-surface/88 backdrop-blur-md border-b border-line/40",
+              ? "bg-surface/80 backdrop-blur-xl backdrop-saturate-150 shadow-card border-b border-line/80"
+              : "bg-surface/90 backdrop-blur-md border-b border-line/50",
           className,
         ].join(" ")}
       >
@@ -169,10 +169,10 @@ export function TopNavbar({
             className={[
               "hidden md:inline-flex relative items-center gap-1 rounded-full border p-1 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
               isFloatingTransparent
-                ? "bg-surface/75 backdrop-blur-xl backdrop-saturate-150 border-line/80 shadow-card"
+                ? "bg-surface/80 backdrop-blur-xl backdrop-saturate-150 border-line/85 shadow-card"
                 : scrolled
-                  ? "bg-surface-2/75 backdrop-blur-md border-line/70 shadow-none"
-                  : "bg-surface-2/85 border-line shadow-card",
+                  ? "bg-surface-2/80 backdrop-blur-md border-line/70 shadow-none"
+                  : "bg-surface-2/90 border-line shadow-card",
             ].join(" ")}
           >
             <span

@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
+import {
+  computeNavbarScrollStep,
+  type NavbarScrollTrackerState,
+} from "../utils/navbarScroll.ts";
 
 export interface UseNavbarScrollOptions {
   /** Keep navbar visible while mobile drawer or focused control is open */
@@ -15,8 +19,8 @@ export interface UseNavbarScrollOptions {
 /**
  * Scroll-reactive headroom hook for navbars:
  * - Activates frosted glass once scrolled past backdropThreshold
- * - Hides smoothly on downward scroll past hideThreshold
- * - Reveals immediately on any upward scroll or route change
+ * - Hides smoothly on downward scroll past hideThreshold (even during gentle smooth scroll)
+ * - Reveals immediately on upward scroll, top of page, or route change
  */
 export function useNavbarScroll({
   lockedVisible = false,
@@ -27,17 +31,32 @@ export function useNavbarScroll({
   const { pathname } = useLocation();
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
-  const lastYRef = useRef(0);
+
+  const trackerRef = useRef<NavbarScrollTrackerState>({
+    lastY: 0,
+    anchorY: 0,
+    direction: null,
+    hidden: false,
+  });
   const lockedRef = useRef(lockedVisible);
   lockedRef.current = lockedVisible;
 
   useEffect(() => {
+    const initialY = typeof window !== "undefined" ? Math.max(0, window.scrollY || 0) : 0;
+    trackerRef.current = {
+      lastY: initialY,
+      anchorY: initialY,
+      direction: null,
+      hidden: false,
+    };
     setHidden(false);
-    lastYRef.current = typeof window !== "undefined" ? window.scrollY : 0;
-  }, [pathname]);
+    setScrolled(initialY > backdropThreshold);
+  }, [pathname, backdropThreshold]);
 
   useEffect(() => {
     if (lockedVisible) {
+      trackerRef.current.hidden = false;
+      trackerRef.current.anchorY = trackerRef.current.lastY;
       setHidden(false);
     }
   }, [lockedVisible]);
@@ -45,28 +64,35 @@ export function useNavbarScroll({
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
 
-    lastYRef.current = window.scrollY;
-    setScrolled(window.scrollY > backdropThreshold);
+    const readScrollY = () =>
+      window.scrollY ?? window.pageYOffset ?? document.documentElement?.scrollTop ?? 0;
+
+    const initialY = Math.max(0, readScrollY());
+    trackerRef.current = {
+      lastY: initialY,
+      anchorY: initialY,
+      direction: null,
+      hidden: false,
+    };
+    setScrolled(initialY > backdropThreshold);
 
     let rafId = 0;
     const update = () => {
       rafId = 0;
-      const y = Math.max(0, window.scrollY);
-      const delta = y - lastYRef.current;
-      lastYRef.current = y;
-
-      setScrolled(y > backdropThreshold);
-
-      if (disableAutoHide || lockedRef.current || y <= 24) {
-        setHidden(false);
-        return;
-      }
-
-      if (delta > 6 && y > hideThreshold) {
-        setHidden(true);
-      } else if (delta < -4) {
-        setHidden(false);
-      }
+      const next = computeNavbarScrollStep(trackerRef.current, readScrollY(), {
+        lockedVisible: lockedRef.current,
+        disableAutoHide,
+        backdropThreshold,
+        hideThreshold,
+      });
+      trackerRef.current = {
+        lastY: next.lastY,
+        anchorY: next.anchorY,
+        direction: next.direction,
+        hidden: next.hidden,
+      };
+      setScrolled(next.scrolled);
+      setHidden(next.hidden);
     };
 
     const onScroll = () => {

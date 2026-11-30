@@ -95,8 +95,8 @@ export function Header({
           isFloatingTransparent
             ? "bg-transparent border-b border-transparent shadow-none"
             : scrolled
-              ? "bg-surface/72 backdrop-blur-xl backdrop-saturate-150 border-b border-line/65 shadow-card"
-              : "bg-surface/88 backdrop-blur-md border-b border-line/60",
+              ? "bg-surface/80 backdrop-blur-xl backdrop-saturate-150 border-b border-line/80 shadow-card"
+              : "bg-surface/90 backdrop-blur-md border-b border-line/60",
           className,
         ].join(" ")}
       >

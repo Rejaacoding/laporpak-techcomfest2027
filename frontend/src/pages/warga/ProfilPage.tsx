@@ -187,10 +187,10 @@ export function WargaProfilPage() {
 
   return (
     <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
-      <div className="hidden md:block">
+      <div className="hidden md:contents">
         <TopNavbar />
       </div>
-      <div className="md:hidden">
+      <div className="contents md:hidden">
         <Header />
       </div>
 

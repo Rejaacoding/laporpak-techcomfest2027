@@ -166,10 +166,10 @@ export function WargaCatatanPage() {
 
   return (
     <div className="min-h-screen bg-bg text-fg flex flex-col">
-      <div className="hidden md:block">
+      <div className="hidden md:contents">
         <TopNavbar profileLabel={profileLabel} />
       </div>
-      <div className="md:hidden">
+      <div className="contents md:hidden">
         <Header
           regionLabel="Sidoarjo • Surabaya"
           aliasName={user?.aliasName}
