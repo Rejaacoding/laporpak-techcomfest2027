@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.tsx";
+import { useNavbarScroll } from "../../hooks/useNavbarScroll.ts";
 import { Button } from "../ui/index.js";
 import { openProfileDrawer } from "./ProfileDrawer.tsx";
 import {
@@ -19,35 +20,37 @@ export interface HeaderProps {
   onLoginClick?: () => void;
   /** Handler saat lencana alias warga diklik (misal buka Profile Drawer) */
   onProfileClick?: () => void;
-  /** Mengambang transparan saat di puncak halaman lalu memunculkan backdrop saat di-scroll */
+  /** Mengambang transparan saat di puncak halaman lalu memunculkan frosted glass saat di-scroll */
   transparentAtTop?: boolean;
+  /** Nonaktifkan auto-hide saat scroll turun (default: aktif) */
+  disableAutoHide?: boolean;
   className?: string;
 }
 
 /**
- * Citizen Mobile Header - transparent-at-top hero support, scroll backdrop transition,
- * alias/auth pill, and animated hamburger menu drawer.
+ * Citizen Mobile Header - transparent-at-top hero support, frosted glass on scroll,
+ * auto-hide on downward scroll, alias/auth pill, and animated hamburger menu drawer.
  */
 export function Header({
   aliasName,
   onLoginClick,
   onProfileClick,
   transparentAtTop = false,
+  disableAutoHide = false,
   className = "",
 }: HeaderProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { user } = useAuth();
   const menuId = useId();
-  const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [focusWithin, setFocusWithin] = useState(false);
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 14);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  const { scrolled, hidden } = useNavbarScroll({
+    lockedVisible: menuOpen || focusWithin,
+    disableAutoHide,
+    backdropThreshold: 14,
+  });
 
   const isActiveRoute = useCallback(
     (to: string) => {
@@ -78,21 +81,29 @@ export function Header({
   return (
     <>
       <header
+        onFocusCapture={() => setFocusWithin(true)}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setFocusWithin(false);
+          }
+        }}
         className={[
-          "h-14 w-full px-4 z-30 flex items-center justify-between gap-2 transition-[background-color,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          "h-14 w-full px-4 z-30 flex items-center justify-between gap-2",
+          "transition-[transform,opacity,background-color,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           transparentAtTop ? "fixed top-0 inset-x-0" : "sticky top-0",
+          hidden ? "-translate-y-full opacity-0 pointer-events-none" : "translate-y-0 opacity-100",
           isFloatingTransparent
             ? "bg-transparent border-b border-transparent shadow-none"
             : scrolled
-              ? "bg-surface/95 backdrop-blur-md border-b border-line shadow-card"
-              : "bg-surface border-b border-line",
+              ? "bg-surface/72 backdrop-blur-xl backdrop-saturate-150 border-b border-line/65 shadow-card"
+              : "bg-surface/88 backdrop-blur-md border-b border-line/60",
           className,
         ].join(" ")}
       >
         {/* Left: Brand Logo */}
         <Link
           to="/"
-          className="inline-flex items-center gap-2 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+          className="inline-flex items-center gap-2 shrink-0 rounded-lg transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
         >
           <img
             src="/mascots/logo.webp"
@@ -110,7 +121,7 @@ export function Header({
               type="button"
               onClick={onProfileClick || openProfileDrawer}
               aria-label={`Buka profil warga ${resolvedAlias}`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-surface/95 border border-line px-2.5 py-[5px] text-fg shrink-0 transition duration-150 ease-out motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface cursor-pointer hover:border-brand/60"
+              className="inline-flex items-center gap-1.5 rounded-full bg-surface/85 backdrop-blur-md border border-line px-2.5 py-[5px] text-fg shrink-0 transition duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface cursor-pointer hover:border-brand/60"
             >
               <span
                 className="size-[7px] rounded-full bg-brand shrink-0"
