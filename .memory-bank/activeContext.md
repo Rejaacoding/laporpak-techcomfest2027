@@ -13,13 +13,13 @@
 - **Integrasi PR #4 Fatih + Audit Fullstack UX & Bundle (29–30 Nov 2026):**
   - Merge halaman tamu `BerandaTamu.tsx`, `LaporPerluMasuk.tsx`, `ProfilPage.tsx`, `AktivasiMitraPage.tsx`, tema `warm`, antrean offline IndexedDB (`offlineQueue.ts`), maskot Pipit & Bero, dan fix angka `0` di `TiketDetailPage.tsx`.
   - Tambal temuan audit: perbaiki kontrak `AktivasiMitraPage.tsx` (`activationCode` + wajib login `accessToken` + `refreshProfile`), hapus `vendor-nsfw` manual chunk (memangkas chunk kamera dari `39.5 MB` ke `~3.5 MB`), kompres aset maskot/favicon (`~5.0 MB` ke `58 KB` WebP/PNG), tambah link `/peta` untuk guest desktop di `TopNavbar.tsx`, dan daftarkan `/profil` + `/aktivasi-mitra` di `vercel.json` `rewrites`.
-- **Upgrade UI/UX Beranda Tamu, Navigasi Kapsul & Halaman Tamu (30 Nov 2026 — `3cf15c8`, `56bce6c`, `f8648be`):**
-  - `TopNavbar.tsx`: ubah navigasi desktop jadi kapsul terang hangat dengan pil aktif `#0F766E` *sliding sticky-hover*, header sticky tanpa garis tepi kaku, dan label profil `font-head`.
+- **Upgrade UI/UX Beranda Tamu, Navigasi Kapsul & Burger Mobile (30 Nov 2026 — `3cf15c8`..`2a9eabd`):**
+  - `TopNavbar.tsx`, `Header.tsx` & `MobileMenuDrawer.tsx`: dukung mode `transparentAtTop` di `/` (mengambang transparan menyatu di atas hero saat puncak layar lalu memunculkan latar `bg-surface/95 backdrop-blur-md shadow-card` saat di-scroll), kapsul desktop pil aktif `#0F766E` *sliding sticky-hover*, serta menu burger mobile beranimasi ke `X` dengan masuk bertahap (`45ms`/item).
   - `BerandaTamu.tsx` & `BerandaPage.tsx`: hapus pemisah kaku hero agar lantai promenade skyline Surabaya–Sidoarjo (`#F6EAD7`) langsung menyatu ke alur 4 langkah 1 jalur; pasang slider interaktif Sebelum/Sesudah instan terhubung ke 8 pasang foto nyata `/samples/*` saat daftar kategori diklik; tambah blok privasi *full-bleed* deep-teal `#0B3B37`, penutup asimetris, *scroll reveal*, footer 3-kolom `#F6EAD7` menempel pas di dasar desktop (`pb-16 md:pb-0`), serta bersihkan `BerandaPage.tsx` (`min-h-dvh`, `0 FAIL` lint).
   - `ProfilPage.tsx` & `LaporPerluMasuk.tsx`: pakai `min-h-dvh`, bersihkan pola AI-slop (`0 FAIL` di `tasteskill lint`), dan arahkan tombol *"Buat Akun Warga"* di `/lapor` langsung ke `/login?mode=register` (balik ke `/lapor`).
 
 ## Branch & Status Tim
-- `main` / `origin/main` / `arya` / `origin/arya`: sinkron di commit upgrade UI/UX tamu + hardening terbaru (`assets/index-BY0BzssF.js` live di Vercel).
+- `main` / `origin/main` / `arya` / `origin/arya`: sinkron dengan `2a9eabd` (transparent-on-scroll navbar & animated mobile burger drawer).
 - `origin/reza`: `6d35db9` (sudah pasang `CRON_SECRET` di Vercel Production & verifikasi QA browser CSP).
 - `origin/fatih`: `ad76926` (PR #4 sudah di-merge ke `main`).
 
