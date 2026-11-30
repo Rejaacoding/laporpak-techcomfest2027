@@ -10,9 +10,10 @@
   - Tutup celah audit keamanan: `/api/cron/sla` butuh bearer/cron guard (`401`), `/api/aktivasi-mitra` dikunci di produksi (`403`), foto karantina spam dibatasi `ADMIN_DINAS`, IP rate limit pakai trusted Vercel header, CSP + security header aktif di `vercel.json`, dan redirect backslash diblokir di `LoginPage.tsx`.
   - Code-splitting route (`React.lazy`) + `manualChunks` memangkas entry JS awal dari `801.53 kB` ke `85.39 kB`, ditambah deduplikasi `GET` in-flight di `api.js`.
 - **Hardening Keamanan Lanjutan (`72441a2`):** `/api/cron/sla` kini *fail-closed* di produksi (wajib bearer `CRON_SECRET`/`SERVER_SECRET`, tanpa bypass `User-Agent` atau token juri), rate limiter mutasi non-juri (`30 req/menit/aktor`) terpasang di seluruh aksi warga & dinas, `?jury_token=` otomatis dibersihkan dari URL (`history.replaceState`) di `JuryPanel.jsx`, dan potensi bentrok ID pada `aktivasiMitraController` ditutup.
-- **Integrasi PR #4 Fatih + Audit Fullstack UX & Bundle (29 Nov 2026):**
+- **Integrasi PR #4 Fatih + Audit Fullstack UX & Bundle (29–30 Nov 2026):**
   - Merge halaman tamu `BerandaTamu.tsx`, `LaporPerluMasuk.tsx`, `ProfilPage.tsx`, `AktivasiMitraPage.tsx`, tema `warm`, antrean offline IndexedDB (`offlineQueue.ts`), maskot Pipit & Bero, dan fix angka `0` di `TiketDetailPage.tsx`.
   - Tambal temuan audit: perbaiki kontrak `AktivasiMitraPage.tsx` (`activationCode` + wajib login `accessToken` + `refreshProfile`), hapus `vendor-nsfw` manual chunk (memangkas chunk kamera dari `39.5 MB` ke `~3.5 MB`), kompres aset maskot/favicon (`~5.0 MB` ke `58 KB` WebP/PNG), tambah link `/peta` untuk guest desktop di `TopNavbar.tsx`, dan daftarkan `/profil` + `/aktivasi-mitra` di `vercel.json` `rewrites`.
+  - Redesign Hero `BerandaTamu.tsx`: skyline kartun vektor gabungan Surabaya (Suramadu, Tugu Pahlawan, Sura-Baya) & Sidoarjo (Monumen Jayandaru, Candi Pari, emblem Bandeng-Udang) di `public/mascots/skyline-sby-sda.svg` (`11 KB`) dengan cahaya hangat + *radial veil*, teks/CTA/statistik terpusat, maskot Pipit (kiri bawah) & Bero (kanan bawah) beroutline stiker seragam, caption *Sebelum & Sesudah*, dan CTA daftar langsung ke `/login?mode=register`.
 
 ## Branch & Status Tim
 - `main` / `origin/main` / `arya` / `origin/arya`: sinkron di commit hardening + audit UX terbaru.

@@ -76,7 +76,7 @@ function ProfilTamu() {
         {/* Tombol utama daftar akun & tombol masuk */}
         <div className="flex flex-col sm:flex-row gap-3">
           <Link
-            to="/login"
+            to="/login?mode=register"
             state={{ initialMode: "register", from: "/" }}
             className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand text-brand-fg min-h-12 px-6 text-base font-head font-semibold shadow-elevated hover:brightness-110 active:brightness-95 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
           >
