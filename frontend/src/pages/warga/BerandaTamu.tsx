@@ -427,7 +427,6 @@ export function BerandaTamu() {
                 <img
                   src={activeSample.after}
                   alt={`Kondisi ${activeCategory.label} setelah diperbaiki dinas dan lolos uji warga`}
-                  loading="lazy"
                   decoding="async"
                   className="absolute inset-0 size-full object-cover"
                 />
@@ -435,7 +434,6 @@ export function BerandaTamu() {
                 <img
                   src={activeSample.before}
                   alt={`Kondisi ${activeCategory.label} saat pertama kali dilaporkan warga`}
-                  loading="lazy"
                   decoding="async"
                   className="absolute inset-0 size-full object-cover"
                   style={{ clipPath: `inset(0 ${100 - comparePos}% 0 0)` }}
@@ -657,42 +655,108 @@ export function BerandaTamu() {
       </main>
 
       {/* 6. FOOTER PENUTUP BERSIH */}
-      <footer className="w-full bg-[#F6EAD7] py-10 md:py-12">
-        <div className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <img
-              src="/mascots/logo.webp"
-              alt="Logo LaporPAK!"
-              width={328}
-              height={166}
-              className="h-9 w-auto object-contain shrink-0"
-            />
-            <p className="font-sans text-sm text-fg/80 max-w-md">
-              Platform pengawasan perbaikan fasilitas publik dua arah untuk warga
-              Surabaya dan Sidoarjo.
-            </p>
+      <footer className="w-full bg-[#F6EAD7] pt-12 pb-10 md:pt-14 md:pb-12">
+        <div className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 flex flex-col gap-10">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-start">
+            <div className="md:col-span-5 flex flex-col items-start gap-3">
+              <img
+                src="/mascots/logo.webp"
+                alt="Logo LaporPAK!"
+                width={328}
+                height={166}
+                className="h-10 w-auto object-contain shrink-0"
+              />
+              <p className="font-sans text-sm leading-relaxed text-fg/80 max-w-sm">
+                Platform pengawasan perbaikan fasilitas publik dua arah untuk
+                warga Surabaya dan Sidoarjo.
+              </p>
+              <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3.5 py-1.5 font-head text-xs font-semibold text-fg">
+                <MapPin className="size-3.5 text-brand shrink-0" aria-hidden="true" />
+                <span>Surabaya &amp; Sidoarjo</span>
+              </span>
+            </div>
+
+            <nav
+              aria-label="Navigasi footer LaporPAK!"
+              className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8"
+            >
+              <div className="flex flex-col gap-3">
+                <h3 className="font-head text-xs font-bold text-fg-muted">
+                  Untuk Warga
+                </h3>
+                <ul className="flex flex-col gap-2 font-sans text-sm font-medium text-fg">
+                  <li>
+                    <Link to="/lapor" className="hover:text-brand transition-colors">
+                      Buat Laporan
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/peta" className="hover:text-brand transition-colors">
+                      Peta Laporan
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/catatan" className="hover:text-brand transition-colors">
+                      Catatan Dinas
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="flex flex-col gap-3">
+                <h3 className="font-head text-xs font-bold text-fg-muted">
+                  Akun Warga
+                </h3>
+                <ul className="flex flex-col gap-2 font-sans text-sm font-medium text-fg">
+                  <li>
+                    <Link
+                      to="/login?mode=register"
+                      state={{ initialMode: "register", from: "/" }}
+                      className="hover:text-brand transition-colors"
+                    >
+                      Buat Akun Warga
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/login" className="hover:text-brand transition-colors">
+                      Masuk Akun
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/profil" className="hover:text-brand transition-colors">
+                      Profil Saya
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="flex flex-col gap-3">
+                <h3 className="font-head text-xs font-bold text-fg-muted">
+                  Instansi Mitra
+                </h3>
+                <ul className="flex flex-col gap-2 font-sans text-sm font-medium text-fg">
+                  <li>
+                    <Link
+                      to="/aktivasi-mitra"
+                      className="hover:text-brand transition-colors"
+                    >
+                      Aktivasi Dinas
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/dinas" className="hover:text-brand transition-colors">
+                      Portal Dinas
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            </nav>
           </div>
 
-          <nav
-            aria-label="Tautan cepat LaporPAK!"
-            className="flex flex-wrap items-center gap-x-6 gap-y-2 font-head text-sm font-semibold text-fg"
-          >
-            <Link to="/peta" className="hover:text-brand transition-colors">
-              Peta Laporan
-            </Link>
-            <Link to="/catatan" className="hover:text-brand transition-colors">
-              Catatan Dinas
-            </Link>
-            <Link to="/lapor" className="hover:text-brand transition-colors">
-              Buat Laporan
-            </Link>
-            <Link
-              to="/aktivasi-mitra"
-              className="hover:text-brand transition-colors"
-            >
-              Aktivasi Dinas
-            </Link>
-          </nav>
+          <div className="rounded-2xl bg-surface/75 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-fg-muted">
+            <span>LaporPAK! · Transparansi perbaikan fasilitas publik</span>
+            <span>Identitas pelapor disamarkan otomatis</span>
+          </div>
         </div>
       </footer>
     </div>
