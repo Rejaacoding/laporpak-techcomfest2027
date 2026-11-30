@@ -54,7 +54,7 @@ function renderDinasBadges(dinas: RaporDinasCardView) {
       key: "scope",
       variant: "warning",
       icon: "warn",
-      label: `Sering Lempar Laporan > 25% (${dinas.outOfScopePct.toFixed(1)}%)`,
+      label: `Sering Dialihkan > 25% (${dinas.outOfScopePct.toFixed(1)}%)`,
     });
   }
   if (dinas.isChronicOverdue) {
@@ -73,7 +73,7 @@ function renderDinasBadges(dinas: RaporDinasCardView) {
         size="sm"
         icon={<ShieldCheck className="size-3" aria-hidden="true" />}
       >
-        Rasio Lempar &amp; Tolak Sehat
+        Rasio Pengalihan &amp; Penolakan Sehat
       </Badge>
     );
   }
@@ -161,7 +161,6 @@ export function WargaCatatanPage() {
       })),
     [clusters]
   );
-  const pendingValidationCount = data?.pendingValidationCount ?? 0;
   const activeCluster =
     clusters.find((cluster) => cluster.id === activeClusterId) || clusters[0] || null;
 
@@ -185,7 +184,7 @@ export function WargaCatatanPage() {
               Catatan Kerja Dinas
             </h1>
             <p className="font-sans text-[13px] leading-[18px] md:text-sm md:leading-5 text-fg-muted">
-              Transparansi penyelesaian laporan, rasio lempar/tolak, rating warga, dan nilai
+              Transparansi penyelesaian laporan, rasio pengalihan/penolakan, rating warga, dan nilai
               kerja layanan Surabaya dan Sidoarjo.
             </p>
           </div>
@@ -264,14 +263,14 @@ export function WargaCatatanPage() {
                 {departments.map((dinas, index) => {
                   const isAmber = dinas.score < 75;
                   const metrics = [
-                    { key: "Selesai Tepat", val: dinas.slaCompliance },
+                    { key: "Selesai", val: dinas.slaCompliance },
                     {
-                      key: "Terlambat Parah",
+                      key: "Terlambat",
                       val: dinas.chronicCount ? `${dinas.chronicCount} Kronis` : "0",
                     },
                     { key: "Dibantah", val: String(dinas.disputedCount ?? 0) },
-                    { key: "Lempar Lain", val: `${dinas.outOfScopePct.toFixed(1)}%` },
-                    { key: "Tolak Laporan", val: `${dinas.rejectedSpamPct.toFixed(1)}%` },
+                    { key: "Dialihkan", val: `${dinas.outOfScopePct.toFixed(1)}%` },
+                    { key: "Laporan Ditolak", val: `${dinas.rejectedSpamPct.toFixed(1)}%` },
                   ];
 
                   return (
@@ -326,7 +325,7 @@ export function WargaCatatanPage() {
                         />
                       </div>
 
-                      <div className="rounded-[10px] bg-bg border border-line px-2.5 py-2 grid grid-cols-5 gap-1.5">
+                      <div className="rounded-[10px] bg-bg border border-line px-2.5 py-2 grid grid-cols-3 xl:grid-cols-5 gap-1.5">
                         {metrics.map((metric) => (
                           <div key={metric.key} className="flex flex-col gap-px min-w-0">
                             <span className="font-sans text-[10px] leading-[13px] text-fg-muted truncate">
@@ -387,85 +386,55 @@ export function WargaCatatanPage() {
               </div>
             </section>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-              <section
-                aria-label="Peta klaster rawan Sidoarjo Surabaya"
-                className="lg:col-span-7 flex flex-col gap-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-head font-semibold text-base leading-[22px] md:text-lg text-fg">
-                    Peta Klaster Rawan Sidoarjo–Surabaya
-                  </h2>
-                  <span className="font-sans text-xs font-semibold text-brand">
-                    {activeCluster
-                      ? `${activeCluster.label}`
-                      : "Belum ada titik pada filter ini"}
-                  </span>
-                </div>
+            <section
+              aria-label="Peta klaster rawan Sidoarjo Surabaya"
+              className="flex flex-col gap-2"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-head font-semibold text-base leading-[22px] md:text-lg text-fg">
+                  Peta Klaster Rawan Sidoarjo–Surabaya
+                </h2>
+                <span className="font-sans text-xs font-semibold text-brand">
+                  {activeCluster
+                    ? `${activeCluster.label}`
+                    : "Belum ada titik pada filter ini"}
+                </span>
+              </div>
 
-                <div className="relative h-[250px] md:h-[300px] rounded-2xl border border-line overflow-hidden shadow-card">
-                  <CivicLeafletMap
-                    clusters={mapClusters}
-                    selectedClusterId={activeCluster?.id ?? null}
-                    onSelectCluster={setActiveClusterId}
-                    ariaLabel="Peta klaster titik rawan Surabaya dan Sidoarjo"
-                  />
+              <div className="relative h-[250px] md:h-[300px] rounded-2xl border border-line overflow-hidden shadow-card">
+                <CivicLeafletMap
+                  clusters={mapClusters}
+                  selectedClusterId={activeCluster?.id ?? null}
+                  onSelectCluster={setActiveClusterId}
+                  ariaLabel="Peta klaster titik rawan Surabaya dan Sidoarjo"
+                />
 
-                  {clusters.length === 0 && (
-                    <div className="absolute inset-0 z-[400] flex items-center justify-center p-4 pointer-events-none">
-                      <p className="rounded-xl bg-surface/95 border border-line px-3 py-2 text-xs font-medium text-fg-muted text-center shadow-card">
-                        Belum ada titik kerusakan pada filter ini.
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="absolute left-2.5 bottom-2.5 z-[400] rounded-[10px] bg-surface/95 border border-line px-2.5 py-1.5 flex items-center gap-1.5 shadow-card">
-                    <span className="font-sans font-medium text-[9px] leading-3 text-fg-muted">
-                      Rendah
-                    </span>
-                    <span
-                      className="w-[72px] h-2 rounded-full"
-                      style={{
-                        background:
-                          "linear-gradient(90deg, #14B8A6 0%, #FACC15 55%, #DC2626 100%)",
-                      }}
-                      aria-hidden="true"
-                    />
-                    <span className="font-sans font-bold text-[9px] leading-3 text-semantic-error">
-                      Rawan Tinggi
-                    </span>
-                  </div>
-                </div>
-              </section>
-
-              <div className="lg:col-span-5 flex flex-col justify-end">
-                <Card
-                  tone="secondary"
-                  density="none"
-                  className="p-4 md:p-5 flex flex-col gap-2.5 h-full justify-between"
-                >
-                  <div className="flex flex-col gap-2">
-                    <h2 className="font-head font-bold text-base leading-[22px] md:text-lg text-fg">
-                      {pendingValidationCount} Tiket Menunggu Cek Warga
-                    </h2>
-                    <p className="font-sans text-[13px] leading-[18px] md:text-sm text-fg-muted">
-                      Bantu verifikasi foto perbaikan dinas di sekitarmu agar
-                      klaim selesai tidak palsu dan naikkan Trust Score (+0.1).
+                {clusters.length === 0 && (
+                  <div className="absolute inset-0 z-[400] flex items-center justify-center p-4 pointer-events-none">
+                    <p className="rounded-xl bg-surface/95 border border-line px-3 py-2 text-xs font-medium text-fg-muted text-center shadow-card">
+                      Belum ada titik kerusakan pada filter ini.
                     </p>
                   </div>
+                )}
 
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="lg"
-                    onClick={() => navigate("/peta")}
-                    className="w-full"
-                  >
-                    Kawal di Peta Utama
-                  </Button>
-                </Card>
+                <div className="absolute left-2.5 bottom-2.5 z-[400] rounded-[10px] bg-surface/95 border border-line px-2.5 py-1.5 flex items-center gap-1.5 shadow-card">
+                  <span className="font-sans font-medium text-[9px] leading-3 text-fg-muted">
+                    Rendah
+                  </span>
+                  <span
+                    className="w-[72px] h-2 rounded-full"
+                    style={{
+                      background:
+                        "linear-gradient(90deg, #14B8A6 0%, #FACC15 55%, #DC2626 100%)",
+                    }}
+                    aria-hidden="true"
+                  />
+                  <span className="font-sans font-bold text-[9px] leading-3 text-semantic-error">
+                    Rawan Tinggi
+                  </span>
+                </div>
               </div>
-            </div>
+            </section>
           </>
         )}
       </main>

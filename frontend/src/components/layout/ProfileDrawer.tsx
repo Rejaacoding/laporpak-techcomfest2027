@@ -12,6 +12,13 @@ import {
 import { useAuth } from "../../context/AuthContext.tsx";
 import { Button, Badge } from "../ui/index.js";
 import { loadLaporDraft } from "../../utils/laporDraft.ts";
+import {
+  listOfflineReports,
+  removeOfflineReport,
+  type OfflineQueuedReport,
+} from "../../utils/offlineQueue.ts";
+import { createTicket, issueCaptureNonce } from "../../services/api.js";
+import { useToast } from "../ui/index.js";
 
 export const PROFILE_DRAWER_EVENT = "laporpak:open-profile";
 
@@ -38,8 +45,11 @@ function formatWibDate(iso?: string | null): string | null {
  */
 export function ProfileDrawer() {
   const navigate = useNavigate();
-  const { user, signOut, isJuryMode } = useAuth();
+  const { user, signOut, isJuryMode, accessToken } = useAuth();
+  const { showToast } = useToast();
   const [open, setOpen] = useState(false);
+  const [offlineItems, setOfflineItems] = useState<OfflineQueuedReport[]>([]);
+  const [syncingOffline, setSyncingOffline] = useState(false);
 
   useEffect(() => {
     const handleOpen = () => setOpen(true);
@@ -53,6 +63,46 @@ export function ProfileDrawer() {
       window.removeEventListener("keydown", handleKey);
     };
   }, []);
+
+  useEffect(() => {
+    if (!open || user?.role !== "WARGA") return;
+    listOfflineReports().then(setOfflineItems).catch(() => setOfflineItems([]));
+  }, [open, user?.role]);
+
+  const handleSyncOffline = async () => {
+    if (syncingOffline || offlineItems.length === 0) return;
+    setSyncingOffline(true);
+    let syncedCount = 0;
+    try {
+      for (const item of offlineItems) {
+        const nonceRes = await issueCaptureNonce(
+          { actionType: "CREATE_TICKET" },
+          accessToken
+        );
+        const captureNonce = nonceRes?.captureNonce || nonceRes?.nonce;
+        if (!captureNonce) throw new Error("Kupon foto tidak diterima.");
+        await createTicket(
+          { ...item.payload, captureNonce },
+          { token: accessToken, idempotencyKey: item.idempotencyKey }
+        );
+        await removeOfflineReport(item.idempotencyKey);
+        syncedCount += 1;
+      }
+      const remaining = await listOfflineReports();
+      setOfflineItems(remaining);
+      showToast({
+        type: "success",
+        title: "Sinkronisasi selesai",
+        message: `${syncedCount} laporan offline berhasil dikirim ke server.`,
+      });
+    } catch (err) {
+      const remaining = await listOfflineReports().catch(() => offlineItems);
+      setOfflineItems(remaining);
+      showToast({ type: "error", error: err });
+    } finally {
+      setSyncingOffline(false);
+    }
+  };
 
   if (!open || !user) return null;
 
@@ -211,6 +261,25 @@ export function ProfileDrawer() {
                     }}
                   >
                     Lanjutkan Draf Laporan
+                  </Button>
+                </div>
+              )}
+
+              {offlineItems.length > 0 && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 flex flex-col gap-2 text-amber-950">
+                  <div className="flex items-center justify-between gap-2 text-xs font-head font-semibold">
+                    <span>Antrean Offline ({offlineItems.length} laporan)</span>
+                  </div>
+                  <p className="font-sans text-xs leading-relaxed">
+                    Foto dan koordinat tersimpan aman di perangkat. Tekan tombol di bawah saat sinyal kembali.
+                  </p>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={syncingOffline}
+                    onClick={handleSyncOffline}
+                  >
+                    {syncingOffline ? "Menyinkronkan..." : "Sinkronkan Sekarang"}
                   </Button>
                 </div>
               )}

@@ -1,0 +1,702 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { MapPin, MoveHorizontal, UserPlus } from "lucide-react";
+import { CATEGORIES } from "../../constants/designTokens.js";
+
+interface LangkahAlur {
+  judul: string;
+  deskripsi: string;
+}
+
+interface PoinPrivasi {
+  judul: string;
+  deskripsi: string;
+}
+
+interface FaktaLayanan {
+  angka: string;
+  label: string;
+}
+
+const FAKTA_LAYANAN: FaktaLayanan[] = [
+  { angka: "24 Jam", label: "Batas respon darurat" },
+  { angka: "4 Dinas", label: "Terhubung langsung" },
+  { angka: "100%", label: "Nama asli dirahasiakan" },
+];
+
+const LANGKAH_ALUR: LangkahAlur[] = [
+  {
+    judul: "Foto langsung di lokasi",
+    deskripsi:
+      "Buka kamera di tempat kejadian. Koordinat GPS terkunci otomatis supaya dinas tahu titik kerusakannya.",
+  },
+  {
+    judul: "Dinas kejar tenggat",
+    deskripsi:
+      "Laporan langsung masuk ke instansi terkait dengan hitung mundur: 24 jam darurat, 72 jam menengah, atau 7 hari standar.",
+  },
+  {
+    judul: "Warga sekitar ikut cek",
+    deskripsi:
+      "Begitu dinas mengunggah foto selesai, warga di sekitar lokasi bisa memastikan hasilnya beres atau membantah.",
+  },
+  {
+    judul: "Kinerja tercatat terbuka",
+    deskripsi:
+      "Ketepatan waktu dan penilaian warga dirangkum terbuka di halaman Catatan supaya semua orang bisa memantau.",
+  },
+];
+
+const POIN_PRIVASI: PoinPrivasi[] = [
+  {
+    judul: "Nama asli tidak pernah tampil",
+    deskripsi:
+      "Publik dan petugas dinas hanya melihat nama samaran acak buatan sistem, misalnya Warga-Delta-402.",
+  },
+  {
+    judul: "Titik sekitar rumah tetap aman",
+    deskripsi:
+      "Koordinat yang tampil di peta publik dibulatkan sekitar 11 meter dan data bawaan kamera dihapus saat foto diambil.",
+  },
+  {
+    judul: "Riwayat tidak bisa diubah diam-diam",
+    deskripsi:
+      "Setiap perubahan status laporan dan foto perbaikan dikunci berurutan dengan segel digital anti rekayasa.",
+  },
+];
+
+const KELOMPOK_TENGGAT: Array<{
+  tier: "DARURAT" | "MENENGAH" | "STANDAR";
+  label: string;
+  waktu: string;
+  accentClass: string;
+}> = [
+  {
+    tier: "DARURAT",
+    label: "Darurat",
+    waktu: "Tenggat 24 jam",
+    accentClass: "bg-red-100 text-red-900",
+  },
+  {
+    tier: "MENENGAH",
+    label: "Menengah",
+    waktu: "Tenggat 72 jam",
+    accentClass: "bg-amber-100 text-amber-900",
+  },
+  {
+    tier: "STANDAR",
+    label: "Standar",
+    waktu: "Tenggat 7 hari",
+    accentClass: "bg-teal-100 text-teal-900",
+  },
+];
+
+const SAMPEL_KASUS: Record<string, { before: string; after: string }> = {
+  JALAN_AMBLES: {
+    before: "/samples/jalan_ambles.webp",
+    after: "/samples/jalan_ambles-fixed.webp",
+  },
+  KABEL_MENJUNTAI: {
+    before: "/samples/kabel_menjuntai.webp",
+    after: "/samples/kabel_menjuntai-fixed.webp",
+  },
+  POHON_TUMBANG: {
+    before: "/samples/pohon_tumbang.webp",
+    after: "/samples/pohon_tumbang-fixed.webp",
+  },
+  PJU_MATI: {
+    before: "/samples/pju_mati.webp",
+    after: "/samples/pju_mati-fixed.webp",
+  },
+  SAMPAH_LIAR: {
+    before: "/samples/sampah_liar.webp",
+    after: "/samples/sampah_liar-fixed.webp",
+  },
+  SALURAN_TERSUMBAT: {
+    before: "/samples/saluran_tersumbat.webp",
+    after: "/samples/saluran_tersumbat-fixed.webp",
+  },
+  REKLAME_LIAR: {
+    before: "/samples/reklame_liar.webp",
+    after: "/samples/reklame_liar-fixed.webp",
+  },
+  JALAN_BERLUBANG: {
+    before: "/samples/jalan_berlubang.webp",
+    after: "/samples/jalan_berlubang-fixed.webp",
+  },
+};
+
+/**
+ * Progressive scroll-reveal hook (MOTION 2): content stays visible without JS
+ * and honors prefers-reduced-motion.
+ */
+function useScrollReveal() {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [shown, setShown] = useState(true);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.92) {
+      setShown(true);
+      return;
+    }
+
+    setShown(false);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShown(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "0px 0px -48px 0px", threshold: 0.08 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return { ref, shown };
+}
+
+function RevealBlock({
+  children,
+  className = "",
+  delayMs = 0,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  delayMs?: number;
+}) {
+  const { ref, shown } = useScrollReveal();
+  return (
+    <div
+      ref={ref}
+      style={delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
+      className={[
+        "transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+        shown ? "opacity-100 translate-y-0" : "opacity-0 translate-y-5",
+        className,
+      ].join(" ")}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Halaman Beranda pengunjung yang belum login.
+ * Dial: ENERGY 2 / RHYTHM 3 / MOTION 2.
+ * Mengalir dari Hero panoramic Surabaya & Sidoarjo -> Alur 1 jalur -> Slider bukti interaktif 8 kasus -> Privasi deep-teal -> Penutup & Footer.
+ */
+export function BerandaTamu() {
+  const [comparePos, setComparePos] = useState(52);
+  const [selectedCode, setSelectedCode] = useState("JALAN_BERLUBANG");
+
+  const activeCategory =
+    CATEGORIES.find((cat) => cat.code === selectedCode) ?? CATEGORIES[7];
+  const activeSample =
+    SAMPEL_KASUS[activeCategory.code] ?? SAMPEL_KASUS.JALAN_BERLUBANG;
+  const activeDeadline =
+    KELOMPOK_TENGGAT.find((k) => k.tier === activeCategory.tier)?.waktu ??
+    "Tenggat 7 hari";
+
+  return (
+    <div className="w-full flex flex-col">
+      {/* 1. HERO PANORAMIC: Surabaya & Sidoarjo + Cahaya Hangat + Pipit (Kiri) & Bero (Kanan) */}
+      <section
+        aria-label="Pengenalan LaporPAK!"
+        className="relative w-full md:min-h-[540px] flex items-center overflow-hidden bg-[#FFFBF5]"
+      >
+        <img
+          src="/mascots/skyline-sby-sda.svg"
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          className="pointer-events-none select-none absolute inset-x-0 bottom-0 w-full h-full object-cover object-bottom opacity-95"
+        />
+
+        {/* Scrim cahaya hangat agar headline pusat punya kontras tinggi di atas skyline */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 72% 64% at 50% 36%, rgba(255, 251, 245, 0.94) 0%, rgba(254, 246, 232, 0.78) 52%, rgba(255, 251, 245, 0.08) 100%)", // taste-skill-ignore: neutral warm scrim over skyline for WCAG text contrast
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[min(92vw,760px)] h-64 rounded-full blur-3xl opacity-50"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(253, 224, 71, 0.42) 0%, rgba(251, 191, 36, 0.14) 58%, rgba(255, 251, 245, 0) 100%)", // taste-skill-ignore: warm morning sun accent requested by owner
+          }}
+        />
+
+        <div className="relative z-10 max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-10 md:pt-16 pb-8 md:pb-12">
+          {/* Maskot Kiri (Pipit) - desktop berdiri di pojok kiri bawah */}
+          <div className="hidden md:flex flex-col items-center pointer-events-none select-none absolute left-3 lg:left-6 bottom-0 z-10 w-36 lg:w-48 xl:w-52">
+            <img
+              src="/mascots/pipit.webp"
+              alt="Ilustrasi Pipit, maskot warga pelapor dan pengawas uji publik"
+              width={208}
+              height={208}
+              decoding="async"
+              className="w-full h-auto object-contain"
+            />
+            <span className="-mt-2 mb-2.5 rounded-full bg-surface/95 px-2.5 py-0.5 font-head text-[11px] font-semibold text-fg">
+              Pipit · Warga
+            </span>
+          </div>
+
+          {/* Maskot Kanan (Bero) - desktop berdiri di pojok kanan bawah */}
+          <div className="hidden md:flex flex-col items-center pointer-events-none select-none absolute right-3 lg:right-6 bottom-0 z-10 w-36 lg:w-48 xl:w-52">
+            <img
+              src="/mascots/bero.webp"
+              alt="Ilustrasi Bero, maskot petugas dinas penindak laporan"
+              width={208}
+              height={208}
+              decoding="async"
+              className="w-full h-auto object-contain"
+            />
+            <span className="-mt-2 mb-2.5 rounded-full bg-surface/95 px-2.5 py-0.5 font-head text-[11px] font-semibold text-fg">
+              Bero · Dinas
+            </span>
+          </div>
+
+          {/* Konten Tengah */}
+          <div className="max-w-2xl mx-auto flex flex-col items-center text-center gap-5 relative z-20">
+            <h1 className="font-head font-bold text-3xl sm:text-4xl md:text-[44px] md:leading-[1.12] tracking-tight text-fg">
+              Laporkan fasilitas rusak, awasi tenggat dinas sampai beres.
+            </h1>
+
+            <p className="font-sans text-base md:text-lg leading-relaxed text-fg/85 max-w-xl">
+              Warga Surabaya dan Sidoarjo cukup memotret kerusakan di lokasi,
+              lalu ikut mengawal batas waktu perbaikan dinas sampai benar-benar
+              selesai di lapangan.
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 w-full sm:w-auto pt-1">
+              <Link
+                to="/login?mode=register"
+                state={{ initialMode: "register", from: "/" }}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-brand text-brand-fg min-h-12 px-7 text-base font-head font-semibold hover:brightness-110 active:brightness-95 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+              >
+                <UserPlus className="size-4 shrink-0" aria-hidden="true" />
+                <span>Buat Akun Warga</span>
+              </Link>
+
+              <Link
+                to="/login"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-surface text-fg min-h-12 px-7 text-base font-head font-semibold hover:bg-surface-2 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+              >
+                <span>Sudah punya akun? Masuk</span>
+              </Link>
+            </div>
+
+            {/* Maskot Mobile */}
+            <div className="md:hidden w-full flex items-end justify-between px-2 pt-2 pointer-events-none select-none">
+              <div className="flex flex-col items-center w-28 sm:w-32">
+                <img
+                  src="/mascots/pipit.webp"
+                  alt="Ilustrasi Pipit, maskot warga pelapor"
+                  width={128}
+                  height={128}
+                  decoding="async"
+                  className="w-full h-auto object-contain"
+                />
+                <span className="-mt-1.5 rounded-full bg-surface/95 px-2 py-0.5 font-head text-[10px] font-semibold text-fg">
+                  Pipit · Warga
+                </span>
+              </div>
+              <div className="flex flex-col items-center w-28 sm:w-32">
+                <img
+                  src="/mascots/bero.webp"
+                  alt="Ilustrasi Bero, maskot petugas dinas"
+                  width={128}
+                  height={128}
+                  decoding="async"
+                  className="w-full h-auto object-contain"
+                />
+                <span className="-mt-1.5 rounded-full bg-surface/95 px-2 py-0.5 font-head text-[10px] font-semibold text-fg">
+                  Bero · Dinas
+                </span>
+              </div>
+            </div>
+
+            {/* Kartu 3 Fakta Layanan */}
+            <div className="w-full md:max-w-md lg:max-w-lg mt-1 md:mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-surface px-3 py-4">
+              {FAKTA_LAYANAN.map((fakta) => (
+                <div
+                  key={fakta.label}
+                  className="px-2 flex flex-col items-center text-center gap-0.5"
+                >
+                  <span className="font-head font-bold text-lg sm:text-xl text-brand tabular-nums">
+                    {fakta.angka}
+                  </span>
+                  <span className="font-sans text-[11px] sm:text-xs leading-snug text-fg-muted">
+                    {fakta.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <main className="w-full flex flex-col">
+        {/* 2. ALUR KERJA 1 JALUR: Menyambung langsung dari warna lantai promenade (#F6EAD7) */}
+        <section
+          aria-labelledby="judul-cara-kerja"
+          className="w-full bg-[#F6EAD7] py-16 md:py-24"
+        >
+          <div className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 flex flex-col gap-10 md:gap-14">
+            <RevealBlock className="max-w-2xl flex flex-col gap-3">
+              <h2
+                id="judul-cara-kerja"
+                className="font-head font-bold text-2xl sm:text-3xl md:text-4xl text-fg tracking-tight"
+              >
+                Begini jalannya laporan sampai tuntas
+              </h2>
+              <p className="font-sans text-base md:text-lg text-fg/80 leading-relaxed">
+                Laporan warga tidak berhenti di kotak masuk. Setiap tahap punya
+                batas waktu dan pengecekan langsung di lapangan.
+              </p>
+            </RevealBlock>
+
+            {/* Jalur terhubung tanpa kartu seragam & tanpa nomor dekoratif */}
+            <ol className="relative grid grid-cols-1 md:grid-cols-4 gap-8 md:gap-6">
+              <div
+                aria-hidden="true"
+                className="hidden md:block absolute top-[11px] left-3 right-3 h-[2px] bg-brand/25"
+              />
+              {LANGKAH_ALUR.map((langkah, idx) => (
+                <li key={langkah.judul} className="relative">
+                  <RevealBlock
+                    delayMs={idx * 70}
+                    className="flex md:flex-col gap-4 md:gap-5 items-start"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="relative z-10 mt-1.5 md:mt-0 size-6 rounded-full bg-[#F6EAD7] flex items-center justify-center shrink-0"
+                    >
+                      <span className="size-3 rounded-full bg-brand" />
+                    </span>
+                    <div className="flex flex-col gap-1.5">
+                      <h3 className="font-head font-semibold text-lg text-fg leading-snug">
+                        {langkah.judul}
+                      </h3>
+                      <p className="font-sans text-sm md:text-[15px] leading-relaxed text-fg/80">
+                        {langkah.deskripsi}
+                      </p>
+                    </div>
+                  </RevealBlock>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* 3. BUKTI INTERAKTIF SEBELUM-SESUDAH + MASALAH PER TENGGAT (Split Asimetris 7/5) */}
+        <section
+          aria-labelledby="judul-bukti-nyata"
+          className="w-full bg-bg py-16 md:py-24"
+        >
+          <div className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
+            {/* Kiri (7 kolom): Slider interaktif Sebelum & Sesudah */}
+            <RevealBlock className="lg:col-span-7 flex flex-col gap-5">
+              <div className="flex flex-col gap-2 max-w-xl">
+                <h2
+                  id="judul-bukti-nyata"
+                  className="font-head font-bold text-2xl sm:text-3xl text-fg tracking-tight"
+                >
+                  Bandingkan foto sebelum dan sesudah
+                </h2>
+                <p className="font-sans text-base text-fg/80 leading-relaxed">
+                  Dinas wajib mengunggah foto perbaikan langsung di lokasi.
+                  Geser pembatas di bawah untuk melihat bagaimana warga
+                  membandingkan hasil kerjanya.
+                </p>
+              </div>
+
+              <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-surface-2 select-none">
+                <img
+                  src={activeSample.after}
+                  alt={`Kondisi ${activeCategory.label} setelah diperbaiki dinas dan lolos uji warga`}
+                  loading="lazy"
+                  decoding="async"
+                  className="absolute inset-0 size-full object-cover"
+                />
+
+                <img
+                  src={activeSample.before}
+                  alt={`Kondisi ${activeCategory.label} saat pertama kali dilaporkan warga`}
+                  loading="lazy"
+                  decoding="async"
+                  className="absolute inset-0 size-full object-cover"
+                  style={{ clipPath: `inset(0 ${100 - comparePos}% 0 0)` }}
+                />
+
+                <span className="pointer-events-none absolute top-3 left-3 rounded-lg bg-[#1C1917]/85 px-3 py-1 font-head text-xs font-semibold text-white">
+                  Sebelum · Foto warga
+                </span>
+                <span className="pointer-events-none absolute top-3 right-3 rounded-lg bg-brand px-3 py-1 font-head text-xs font-semibold text-white">
+                  Sesudah · Lolos uji warga
+                </span>
+
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 w-0.5 bg-white"
+                  style={{ left: `${comparePos}%` }}
+                >
+                  <span className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-10 rounded-full bg-surface text-fg flex items-center justify-center">
+                    <MoveHorizontal className="size-4 text-brand" />
+                  </span>
+                </div>
+
+                <input
+                  type="range"
+                  min={5}
+                  max={95}
+                  value={comparePos}
+                  onChange={(e) => setComparePos(Number(e.target.value))}
+                  aria-label={`Geser untuk membandingkan foto sebelum dan sesudah perbaikan kasus ${activeCategory.label}`}
+                  className="absolute inset-0 z-10 size-full opacity-0 cursor-ew-resize focus-visible:opacity-100 focus-visible:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="font-sans text-sm text-fg-muted">
+                  Contoh kasus:{" "}
+                  <strong className="font-semibold text-fg">
+                    {activeCategory.label}
+                  </strong>{" "}
+                  ({activeDeadline}). Pilih jenis masalah di kanan untuk melihat
+                  foto kasus lainnya.
+                </p>
+                <div className="inline-flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setComparePos(88)}
+                    className={[
+                      "min-h-10 px-3.5 rounded-lg font-head text-xs font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                      comparePos >= 70
+                        ? "bg-fg text-bg"
+                        : "bg-surface-2 text-fg hover:bg-[#F3E5CE]",
+                    ].join(" ")}
+                  >
+                    Fokus Sebelum
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setComparePos(12)}
+                    className={[
+                      "min-h-10 px-3.5 rounded-lg font-head text-xs font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                      comparePos <= 30
+                        ? "bg-brand text-brand-fg"
+                        : "bg-surface-2 text-fg hover:bg-[#F3E5CE]",
+                    ].join(" ")}
+                  >
+                    Fokus Sesudah
+                  </button>
+                </div>
+              </div>
+            </RevealBlock>
+
+            {/* Kanan (5 kolom): 8 Jenis Masalah interaktif per tenggat */}
+            <RevealBlock delayMs={100} className="lg:col-span-5 flex flex-col gap-6">
+              <div className="flex flex-col gap-2">
+                <h3 className="font-head font-bold text-xl sm:text-2xl text-fg tracking-tight">
+                  Delapan jenis masalah dan tenggat kerjanya
+                </h3>
+                <p className="font-sans text-sm md:text-base text-fg/80 leading-relaxed">
+                  Klik salah satu jenis masalah di bawah untuk melihat contoh
+                  foto sebelum dan sesudah perbaikannya.
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-5">
+                {KELOMPOK_TENGGAT.map((kelompok) => {
+                  const items = CATEGORIES.filter(
+                    (cat) => cat.tier === kelompok.tier
+                  );
+                  return (
+                    <div key={kelompok.tier} className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center rounded-md px-2.5 py-1 font-head text-xs font-semibold ${kelompok.accentClass}`}
+                        >
+                          {kelompok.label}
+                        </span>
+                        <span className="font-head text-xs font-semibold text-fg-muted tabular-nums">
+                          {kelompok.waktu}
+                        </span>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        {items.map((kategori) => {
+                          const selected = kategori.code === activeCategory.code;
+                          return (
+                            <button
+                              key={kategori.code}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => setSelectedCode(kategori.code)}
+                              className={[
+                                "w-full text-left rounded-xl px-3.5 py-2.5 font-sans text-[15px] flex items-center justify-between gap-3 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                                selected
+                                  ? "bg-surface-2 font-semibold text-fg"
+                                  : "font-medium text-fg/80 hover:bg-surface-2/60 hover:text-fg",
+                              ].join(" ")}
+                            >
+                              <span className="flex items-center gap-2.5 min-w-0">
+                                <span
+                                  aria-hidden="true"
+                                  className={[
+                                    "size-2 rounded-full shrink-0 transition-colors",
+                                    selected ? "bg-brand" : "bg-brand/30",
+                                  ].join(" ")}
+                                />
+                                <span className="truncate">{kategori.label}</span>
+                              </span>
+                              {selected && (
+                                <span className="font-head text-xs font-semibold text-brand shrink-0">
+                                  Ditampilkan
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </RevealBlock>
+          </div>
+        </section>
+
+        {/* 4. JAMINAN PRIVASI: Bidang Penuh Deep-Teal (#0B3B37) pemecah ritme */}
+        <section
+          aria-labelledby="judul-jaminan-warga"
+          className="w-full bg-[#0B3B37] text-[#FFFBF5] py-16 md:py-24"
+        >
+          <div className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+            <RevealBlock className="lg:col-span-5 flex flex-col gap-4">
+              <h2
+                id="judul-jaminan-warga"
+                className="font-head font-bold text-3xl sm:text-4xl leading-tight tracking-tight text-[#FFFBF5]"
+              >
+                Melapor tanpa takut identitas bocor
+              </h2>
+              <p className="font-sans text-base md:text-lg leading-relaxed text-[#D6EDE9]">
+                Kami merancang perlindungan privasi pelapor dan segel data sejak
+                awal agar warga berani melapor dengan tenang dan jujur.
+              </p>
+            </RevealBlock>
+
+            <div className="lg:col-span-7 flex flex-col gap-8">
+              {POIN_PRIVASI.map((poin, idx) => (
+                <RevealBlock
+                  key={poin.judul}
+                  delayMs={idx * 80}
+                  className="flex flex-col gap-2"
+                >
+                  <h3 className="font-head font-semibold text-xl text-[#FFFBF5]">
+                    {poin.judul}
+                  </h3>
+                  <p className="font-sans text-base leading-relaxed text-[#D6EDE9]">
+                    {poin.deskripsi}
+                  </p>
+                </RevealBlock>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 5. PENUTUP TERBUKA */}
+        <section
+          aria-label="Mulai menggunakan LaporPAK!"
+          className="w-full bg-bg py-16 md:py-24"
+        >
+          <RevealBlock className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 flex flex-col md:flex-row md:items-end justify-between gap-8">
+            <div className="flex flex-col gap-3 max-w-xl">
+              <h2 className="font-head font-bold text-3xl sm:text-4xl text-fg tracking-tight leading-tight">
+                Ikut kawal fasilitas di sekitarmu
+              </h2>
+              <p className="font-sans text-base md:text-lg text-fg/80 leading-relaxed">
+                Buat akun warga gratis untuk mengirim laporan kerusakan,
+                memantau tenggat dinas, dan ikut mengecek hasil perbaikan di
+                Surabaya serta Sidoarjo.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+              <Link
+                to="/login?mode=register"
+                state={{ initialMode: "register", from: "/" }}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-brand text-brand-fg min-h-12 px-7 text-base font-head font-semibold hover:brightness-110 active:brightness-95 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+              >
+                <UserPlus className="size-4 shrink-0" aria-hidden="true" />
+                <span>Buat Akun Warga</span>
+              </Link>
+
+              <Link
+                to="/peta"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-surface-2 text-fg min-h-12 px-7 text-base font-head font-semibold hover:bg-[#F3E5CE] transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+              >
+                <MapPin className="size-4 text-brand shrink-0" aria-hidden="true" />
+                <span>Lihat Peta Laporan</span>
+              </Link>
+            </div>
+          </RevealBlock>
+        </section>
+      </main>
+
+      {/* 6. FOOTER PENUTUP BERSIH */}
+      <footer className="w-full bg-[#F6EAD7] py-10 md:py-12">
+        <div className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex items-center gap-3">
+            <img
+              src="/mascots/logo.webp"
+              alt="Logo LaporPAK!"
+              width={328}
+              height={166}
+              className="h-9 w-auto object-contain shrink-0"
+            />
+            <p className="font-sans text-sm text-fg/80 max-w-md">
+              Platform pengawasan perbaikan fasilitas publik dua arah untuk warga
+              Surabaya dan Sidoarjo.
+            </p>
+          </div>
+
+          <nav
+            aria-label="Tautan cepat LaporPAK!"
+            className="flex flex-wrap items-center gap-x-6 gap-y-2 font-head text-sm font-semibold text-fg"
+          >
+            <Link to="/peta" className="hover:text-brand transition-colors">
+              Peta Laporan
+            </Link>
+            <Link to="/catatan" className="hover:text-brand transition-colors">
+              Catatan Dinas
+            </Link>
+            <Link to="/lapor" className="hover:text-brand transition-colors">
+              Buat Laporan
+            </Link>
+            <Link
+              to="/aktivasi-mitra"
+              className="hover:text-brand transition-colors"
+            >
+              Aktivasi Dinas
+            </Link>
+          </nav>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+export default BerandaTamu;

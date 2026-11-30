@@ -44,6 +44,42 @@ async function getNonce(userId, fp, actionType, ticketId) {
   return r.json.data.captureNonce;
 }
 
+const FORBIDDEN_PUBLIC_KEYS = new Set([
+  "email",
+  "userId",
+  "reporterId",
+  "validatorId",
+  "resolvedByUserId",
+  "deviceFingerprint",
+  "ipSubnetHash",
+  "resolvedIpSubnet",
+  "location",
+  "beforePhotoKey",
+  "afterPhotoKey",
+  "beritaAcaraKey",
+  "hardDeleteKey",
+  "quarantineKey",
+]);
+
+function assertNoPublicPrivacyLeak(payload, label) {
+  const visit = (node, path = "$") => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      node.forEach((item, idx) => visit(item, `${path}[${idx}]`));
+      return;
+    }
+    for (const [k, v] of Object.entries(node)) {
+      assert.equal(FORBIDDEN_PUBLIC_KEYS.has(k), false, `${label} leaked forbidden key "${k}" at ${path}`);
+      visit(v, `${path}.${k}`);
+    }
+  };
+  visit(payload);
+  const serialized = JSON.stringify(payload);
+  for (const token of ["@laporpak.id", "demo-warga-", "demo-admin-"]) {
+    assert.equal(serialized.includes(token), false, `${label} leaked private value "${token}"`);
+  }
+}
+
 async function runTests() {
   // Bersihkan sisa rate-limit & cache test di Upstash Redis agar rerun 100% idempoten
   await Promise.all([
@@ -70,7 +106,7 @@ async function runTests() {
   assert.equal(list.status, 200);
   assert.ok(list.json.data.length >= 25, "Expected >= 25 public tickets");
   assert.ok(list.json.data.every((t) => t.status !== "REJECTED_SPAM"), "REJECTED_SPAM must be hidden");
-  assert.equal(JSON.stringify(list.json.data).includes("email"), false, "Public tickets must not leak email");
+  assertNoPublicPrivacyLeak(list.json.data, "GET /api/tickets");
   console.log("PASS [1/15] Health & Public Map Pin Sanitization");
 
   // 2. Auth /me & Check-Radius Pre-Camera (Geofencing + PostGIS meters)
@@ -405,6 +441,7 @@ async function runTests() {
   assert.equal(auditTampered.status, 200);
   assert.equal(auditTampered.json.data.verifiedChain, false);
   assert.equal(auditTampered.json.data.tamperedAtIndex, 0);
+  assertNoPublicPrivacyLeak(auditTampered.json.data, "GET /api/tickets/:id/audit-verify");
   console.log("PASS [9/15] HMAC-SHA256 Audit Chain Verification & Tamper Detection (#22, #31)");
 
   // 10. Jury Session, Simulate-Time Lazy Eval (+25h OVERDUE, +25h DISPUTED Auto-Rework #14), Isolation & Clean Reset (#5, #13)
@@ -455,6 +492,7 @@ async function runTests() {
   assert.equal(rapor.status, 200);
   assert.equal(rapor.json.data.departments.length, 4);
   assert.ok(rapor.json.data.departments.every((d) => d.integrityScore === 80), "All 4 depts must reset cleanly to 80.0");
+  assertNoPublicPrivacyLeak(rapor.json.data, "GET /api/rapor");
   console.log("PASS [10/15] Jury Session, Simulate-Time Lazy Eval, Real-User Preservation & Rapor");
 
   // 11. All Remaining Dinas Actions (queue, transfer 1x, out-of-scope, reject-spam, reprocess-disputed) & media-signed-url
@@ -489,6 +527,8 @@ async function runTests() {
   });
   assert.equal(spam.status, 200);
   assert.equal(spam.json.data.status, "REJECTED_SPAM");
+  assert.equal("hardDeleteKey" in spam.json.data, false, "reject-spam must not expose hardDeleteKey");
+  assert.equal("quarantineKey" in spam.json.data, false, "reject-spam must not expose quarantineKey");
   const spammedUser = await prisma.user.findUnique({ where: { id: "demo-warga-2" } });
   assert.ok(spammedUser.cooldownUntil, "REJECTED_SPAM must trigger 24h cooldown on reporter");
 
@@ -714,17 +754,15 @@ async function runTests() {
     if (prevCronEnv !== undefined) process.env.CRON_SECRET = prevCronEnv;
   }
 
-  let mutRateLimited = false;
-  for (let i = 0; i < 35; i++) {
-    const mutAttempt = await req("POST", "/api/tickets", {
-      headers: { "X-Dev-User-Id": "demo-warga-pelapor" },
-      body: {},
-    });
-    if (mutAttempt.status === 429) {
-      mutRateLimited = true;
-      break;
-    }
-  }
+  const mutBatch = await Promise.all(
+    Array.from({ length: 35 }, () =>
+      req("POST", "/api/tickets", {
+        headers: { "X-Dev-User-Id": "demo-warga-pelapor" },
+        body: {},
+      })
+    )
+  );
+  const mutRateLimited = mutBatch.some((mutAttempt) => mutAttempt.status === 429);
   assert.equal(mutRateLimited, true, "Mutation rate limiter must trigger 429 after 30 requests/min");
   await redis.deleteByPrefix("rl:mut:");
   await redis.deleteByPrefix("rl:ip:cron_sla:");
@@ -762,15 +800,16 @@ async function runTests() {
   const mitra1 = await req("POST", "/api/aktivasi-mitra", {
     body: {
       email: "mitra.baru.pu@laporpak.id",
-      displayName: "Budi Santoso (Dinas PU)",
+      aliasName: "Budi Santoso (Dinas PU)",
       activationCode: "MITRA-PU-2027",
     },
   });
   assert.equal(mitra1.status, 201);
+  assert.equal(mitra1.json.data.activated, true);
   assert.equal(mitra1.json.data.role, "ADMIN_DINAS");
   assert.equal(mitra1.json.data.departmentId, "DPU");
+  assert.ok(mitra1.json.data.departmentName);
   assert.equal(mitra1.json.data.isVerifiedPartner, true);
-
   const mitra2 = await req("POST", "/api/aktivasi-mitra", {
     body: {
       email: "mitra.duplikat.pu@laporpak.id",
@@ -879,6 +918,7 @@ async function runTests() {
   assert.equal(detailAfter6h.status, 200);
   assert.equal(detailAfter6h.json.data.status, "CLOSED", "Lazy eval must auto-close held quorum after 6h (#33)");
   assert.equal(detailAfter6h.json.data.isFastResolveAnomaly, true);
+  assertNoPublicPrivacyLeak(detailAfter6h.json.data, "GET /api/tickets/:id (CLOSED + validations)");
 
   // #37: Rating Bintang Warga on CLOSED ticket + duplicate block + OPEN block + /api/rapor aggregation
   const rateOpen = await req("POST", "/api/tickets/seed-tkt-01/rate", {
@@ -893,6 +933,9 @@ async function runTests() {
   });
   assert.equal(rateOk.status, 201);
   assert.equal(rateOk.json.data.stars, 5);
+  const detailWithRating = await req("GET", `/api/tickets/${v35Id}`);
+  assert.equal(detailWithRating.status, 200);
+  assertNoPublicPrivacyLeak(detailWithRating.json.data, "GET /api/tickets/:id (with rating)");
 
   const rateDup = await req("POST", `/api/tickets/${v35Id}/rate`, {
     headers: { "X-Dev-User-Id": "demo-warga-pelapor" },
@@ -905,6 +948,7 @@ async function runTests() {
   const dpuCard = raporV35.json.data.departments.find((d) => d.id === "DPU");
   assert.ok(dpuCard && dpuCard.ratingCount >= 1 && dpuCard.averageRating >= 4, "GET /api/rapor must aggregate real citizen ratings (#37)");
   assert.ok(Array.isArray(dpuCard.recentRatings) && dpuCard.recentRatings.length >= 1);
+  assertNoPublicPrivacyLeak(raporV35.json.data, "GET /api/rapor (with ratings)");
 
   // Reset demo data cleanly back to seeded state at the end
   await seedDemoData(prisma, { resetOnlyDemo: true });

@@ -28,15 +28,17 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            if (!id.includes("node_modules")) return undefined;
-            if (id.includes("/leaflet/")) return "vendor-leaflet";
-            if (id.includes("/@supabase/")) return "vendor-supabase";
-            if (id.includes("/lucide-react/")) return "vendor-icons";
+            const normalized = id.replace(/\\/g, "/");
+            if (!normalized.includes("node_modules")) return undefined;
+            if (normalized.includes("/@tensorflow/")) return "vendor-tfjs";
+            if (normalized.includes("/leaflet/")) return "vendor-leaflet";
+            if (normalized.includes("/@supabase/")) return "vendor-supabase";
+            if (normalized.includes("/lucide-react/")) return "vendor-icons";
             if (
-              id.includes("/react/") ||
-              id.includes("/react-dom/") ||
-              id.includes("/react-router") ||
-              id.includes("/scheduler/")
+              normalized.includes("/react/") ||
+              normalized.includes("/react-dom/") ||
+              normalized.includes("/react-router") ||
+              normalized.includes("/scheduler/")
             ) {
               return "vendor-react";
             }
@@ -57,6 +59,10 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
         },
         "/geo": {
+          target: "http://localhost:5050",
+          changeOrigin: true,
+        },
+        "/mascots": {
           target: "http://localhost:5050",
           changeOrigin: true,
         },

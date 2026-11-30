@@ -44,7 +44,7 @@ export const DEPARTMENT_IDS = Object.keys(DEPARTMENTS);
 export const CATEGORIES = {
   JALAN_AMBLES: {
     code: "JALAN_AMBLES",
-    label: "Jalan Ambles Parah",
+    label: "Jalan Ambles Berat",
     defaultDepartmentId: "DPU",
     tier: "DARURAT",
     slaHours: 24,
@@ -52,7 +52,7 @@ export const CATEGORIES = {
   },
   KABEL_MENJUNTAI: {
     code: "KABEL_MENJUNTAI",
-    label: "Kabel / Tiang Bahaya",
+    label: "Kabel atau Tiang Berbahaya",
     defaultDepartmentId: "DISHUB",
     tier: "DARURAT",
     slaHours: 24,
@@ -60,7 +60,7 @@ export const CATEGORIES = {
   },
   POHON_TUMBANG: {
     code: "POHON_TUMBANG",
-    label: "Pohon Tumbang / Halang Jalan",
+    label: "Pohon Tumbang Menghalangi Jalan",
     defaultDepartmentId: "DLH",
     tier: "DARURAT",
     slaHours: 24,
@@ -68,7 +68,7 @@ export const CATEGORIES = {
   },
   PJU_MATI: {
     code: "PJU_MATI",
-    label: "Lampu PJU Mati",
+    label: "Lampu PJU Padam",
     defaultDepartmentId: "DISHUB",
     tier: "MENENGAH",
     slaHours: 72,
@@ -76,7 +76,7 @@ export const CATEGORIES = {
   },
   SAMPAH_LIAR: {
     code: "SAMPAH_LIAR",
-    label: "Tumpukan Sampah Liar",
+    label: "Penumpukan Sampah Liar",
     defaultDepartmentId: "DLH",
     tier: "MENENGAH",
     slaHours: 72,
@@ -84,7 +84,7 @@ export const CATEGORIES = {
   },
   SALURAN_TERSUMBAT: {
     code: "SALURAN_TERSUMBAT",
-    label: "Saluran Air / Drainase Tersumbat",
+    label: "Saluran Drainase Tersumbat",
     defaultDepartmentId: "DPU",
     tier: "MENENGAH",
     slaHours: 72,
@@ -92,7 +92,7 @@ export const CATEGORIES = {
   },
   REKLAME_LIAR: {
     code: "REKLAME_LIAR",
-    label: "Reklame / Bangunan Liar Bahaya",
+    label: "Reklame atau Bangunan Liar Berbahaya",
     defaultDepartmentId: "SATPOLPP",
     tier: "MENENGAH",
     slaHours: 72,
@@ -100,7 +100,7 @@ export const CATEGORIES = {
   },
   JALAN_BERLUBANG: {
     code: "JALAN_BERLUBANG",
-    label: "Jalan / Aspal Berlubang",
+    label: "Permukaan Jalan Berlubang",
     defaultDepartmentId: "DPU",
     tier: "STANDAR",
     slaHours: 168,

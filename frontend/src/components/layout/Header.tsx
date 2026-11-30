@@ -1,5 +1,4 @@
 import { Link, useNavigate } from "react-router-dom";
-import { MapPin } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.tsx";
 import { Button } from "../ui/index.js";
 import { openProfileDrawer } from "./ProfileDrawer.tsx";
@@ -21,7 +20,6 @@ export interface HeaderProps {
  * Height 56px (h-14), bg-surface (#FFFFFF), border-b border-line (#E7DFD3), px-4.
  */
 export function Header({
-  regionLabel = "Sidoarjo • Surabaya",
   aliasName,
   onLoginClick,
   onProfileClick,
@@ -54,21 +52,13 @@ export function Header({
         to="/"
         className="inline-flex items-center gap-2 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
       >
-        <span
-          className="size-7 rounded-lg bg-brand text-brand-fg flex items-center justify-center shrink-0"
-          aria-hidden="true"
-        >
-          <MapPin className="size-[15px]" strokeWidth={2} />
-        </span>
-
-        <span className="flex flex-col leading-none">
-          <span className="font-head font-bold text-[15px] leading-[18px] text-fg tracking-tight">
-            LaporPAK!
-          </span>
-          <span className="font-mono font-medium text-[9px] leading-3 text-brand">
-            {regionLabel}
-          </span>
-        </span>
+        <img
+          src="/mascots/logo.webp"
+          alt="Logo LaporPAK!"
+          width={328}
+          height={166}
+          className="h-11 w-auto object-contain shrink-0"
+        />
       </Link>
 
       {/* Right: Guest "Masuk" Button OR Logged-in Citizen Alias Pill */}

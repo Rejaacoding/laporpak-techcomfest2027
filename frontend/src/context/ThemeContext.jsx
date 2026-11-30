@@ -3,17 +3,9 @@ import { createContext, useContext, useEffect, useState } from "react";
 export const VALID_THEMES = ["warm", "blueprint", "slate"];
 
 /**
- * Progressive Depth mapping per docs/design.md §1:
- * - /          -> warm
- * - /lapor     -> blueprint
- * - /tiket/:id -> blueprint
- * - /dinas     -> warm
- * - /catatan  -> warm (light Catatan page)
+ * All citizen pages share the warm theme for visual consistency.
  */
-export function getThemeForPath(pathname = "/") {
-  if (pathname.startsWith("/lapor") || pathname.startsWith("/tiket")) {
-    return "blueprint";
-  }
+export function getThemeForPath() {
   return "warm";
 }
 

@@ -1,10 +1,20 @@
-﻿const API_BASE = '/api';
+﻿import { humanizeError } from '../../utils/humanize.js';
 
-function extractApiError(json, fallback) {
-  if (typeof json?.error?.message === 'string') return json.error.message;
-  if (typeof json?.message === 'string') return json.message;
-  if (typeof json?.error === 'string') return json.error;
-  return fallback;
+const API_BASE = '/api';
+
+function buildSafeError(res, json, fallback) {
+  const rawMessage =
+    (typeof json?.error?.message === 'string' && json.error.message) ||
+    (typeof json?.message === 'string' && json.message) ||
+    (typeof json?.error === 'string' && json.error) ||
+    undefined;
+  const code = json?.error?.code || json?.code;
+  const err = new Error(
+    humanizeError({ status: res.status, code, data: json, message: rawMessage }, fallback)
+  );
+  err.status = res.status;
+  err.code = code;
+  return err;
 }
 
 export async function initJurySession(juryToken) {
@@ -15,7 +25,7 @@ export async function initJurySession(juryToken) {
   });
   const json = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(extractApiError(json, 'Gagal memulai sesi juri'));
+    throw buildSafeError(res, json, 'Gagal memulai sesi juri. Periksa token dan coba lagi.');
   }
   return json?.data || json;
 }
@@ -31,7 +41,7 @@ export async function simulateTicketTime({ ticketId, shiftHours, sessionToken })
   });
   const json = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(extractApiError(json, 'Gagal mempercepat waktu tiket'));
+    throw buildSafeError(res, json, 'Gagal mempercepat waktu tiket simulasi.');
   }
   return json?.data || json;
 }
@@ -46,7 +56,7 @@ export async function resetDemoDatabase(sessionToken) {
   });
   const json = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(extractApiError(json, 'Gagal mereset data demo'));
+    throw buildSafeError(res, json, 'Gagal mereset data simulasi demo.');
   }
   return json?.data || json;
 }

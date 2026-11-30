@@ -410,7 +410,7 @@ export function DinasCatatanPage({ showSidebar = true }: DinasCatatanPageProps) 
                               icon={<AlertTriangle className="size-3" />}
                               className="!bg-amber-100 !text-amber-800 !border-amber-200 font-mono text-[10px]"
                             >
-                              Lempar Instansi &gt;25% ({dinas.outOfScopePct.toFixed(1)}%)
+                              Dialihkan &gt;25% ({dinas.outOfScopePct.toFixed(1)}%)
                             </Badge>
                           )}
 
@@ -472,7 +472,7 @@ export function DinasCatatanPage({ showSidebar = true }: DinasCatatanPageProps) 
                             TERLAMBAT PARAH
                           </th>
                           <th className="py-3 px-4 w-[165px] font-mono font-bold text-[11px] leading-4 text-fg-muted">
-                            LEMPAR INSTANSI LAIN %
+                            DIALIHKAN %
                           </th>
                           <th className="py-3 pl-4 pr-5 w-[165px] font-mono font-bold text-[11px] leading-4 text-fg-muted">
                             TOLAK LAPORAN %
@@ -591,7 +591,7 @@ export function DinasCatatanPage({ showSidebar = true }: DinasCatatanPageProps) 
                           <span className="font-semibold text-fg">{row.overdueEscalated}</span>
                         </div>
                         <div>
-                          <span className="text-fg-muted block font-sans">Lempar Instansi Lain</span>
+                          <span className="text-fg-muted block font-sans">Dialihkan</span>
                           <span className={row.outOfScopePct > 25 ? "font-bold text-amber-800" : "text-fg"}>
                             {row.outOfScopePct.toFixed(1)}%
                           </span>

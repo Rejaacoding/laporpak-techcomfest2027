@@ -68,6 +68,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/profil",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/aktivasi-mitra",
+      "destination": "/index.html"
+    },
+    {
       "source": "/tiket/:id",
       "destination": "/index.html"
     },

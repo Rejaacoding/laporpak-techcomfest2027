@@ -99,7 +99,7 @@ app.use(errorHandler);
 const PORT = process.env.PORT || 5050;
 if (!process.env.VERCEL && process.env.NODE_ENV !== "test") {
   app.listen(PORT, () => {
-    console.log(`LaporPAK! API v3.4 running on http://localhost:${PORT}`);
+    console.log(`LaporPAK! API v3.5 running on http://localhost:${PORT}`);
   });
 }
 

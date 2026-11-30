@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 480" fill="none" preserveAspectRatio="xMidYMax slice">
+  <defs>
+    <linearGradient id="skyGrad" x1="720" y1="0" x2="720" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFBF5"/>
+      <stop offset="56%" stop-color="#FEF5E6"/>
+      <stop offset="100%" stop-color="#FBE9CE"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="50%" cy="30%" r="52%">
+      <stop offset="0%" stop-color="#FFFBEB" stop-opacity="0.96"/>
+      <stop offset="32%" stop-color="#FDE68A" stop-opacity="0.52"/>
+      <stop offset="68%" stop-color="#FCD34D" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FFFBF5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rayGrad" x1="720" y1="20" x2="720" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.28"/>
+      <stop offset="65%" stop-color="#FEF3C7" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#FFFBF5" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="waterGrad" x1="720" y1="392" x2="720" y2="446" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A7E8DF" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#5EC6BA" stop-opacity="0.62"/>
+    </linearGradient>
+    <linearGradient id="cityFade" x1="720" y1="220" x2="720" y2="405" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EFE1CC"/>
+      <stop offset="100%" stop-color="#E4CFAF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Warm Golden-Hour Sky & Radiant Sunlight Halo -->
+  <rect width="1440" height="480" fill="url(#skyGrad)"/>
+  <ellipse cx="720" cy="145" rx="680" ry="260" fill="url(#sunGlow)"/>
+  <g fill="url(#rayGrad)">
+    <polygon points="620,120 340,0 480,0 680,140"/>
+    <polygon points="720,115 580,0 860,0"/>
+    <polygon points="760,140 960,0 1100,0 820,120"/>
+  </g>
+
+  <!-- Soft Cartoon Clouds -->
+  <g fill="#FFFFFF" fill-opacity="0.76">
+    <path d="M95 104c0-13 11-24 24-24 4-15 17-26 34-26 18 0 32 13 35 30 11 2 20 11 20 22 0 12-10 22-22 22H117c-12 0-22-10-22-24Z"/>
+    <path d="M1200 96c0-12 10-22 22-22 5-14 18-24 33-24 17 0 30 12 33 28 10 2 17 10 17 21 0 11-9 20-21 20h-64c-11 0-20-9-20-23Z"/>
+    <path d="M368 68c0-8 7-15 15-15 3-10 12-17 22-17 12 0 21 9 23 20 7 1 13 7 13 14 0 8-7 15-15 15h-44c-8 0-14-7-14-17Z" fill-opacity="0.54"/>
+    <path d="M1018 64c0-8 7-15 15-15 3-10 12-17 22-17 12 0 21 9 23 20 7 1 13 7 13 14 0 8-7 15-15 15h-44c-8 0-14-7-14-17Z" fill-opacity="0.54"/>
+  </g>
+
+  <!-- Distant Rolling Terrain & Soft City Silhouettes -->
+  <path d="M0 362 Q200 326 400 356 T720 378 T1060 350 T1440 358 L1440 420 L0 420 Z" fill="#F2E3CB" opacity="0.9"/>
+  <g fill="url(#cityFade)" opacity="0.68">
+    <rect x="44" y="294" width="36" height="106" rx="4"/>
+    <rect x="88" y="272" width="42" height="128" rx="4"/>
+    <rect x="242" y="284" width="40" height="116" rx="4"/>
+    <rect x="290" y="254" width="46" height="146" rx="4"/>
+    <rect x="458" y="312" width="44" height="88" rx="4"/>
+    <rect x="938" y="314" width="42" height="86" rx="4"/>
+    <rect x="1124" y="288" width="44" height="112" rx="4"/>
+    <rect x="1178" y="268" width="44" height="132" rx="4"/>
+    <rect x="1232" y="300" width="38" height="100" rx="4"/>
+  </g>
+
+  <!-- ================= SURABAYA LANDMARKS (LEFT) ================= -->
+
+  <!-- Jembatan Suramadu (Tall Twin Pylons + Anchored Approach Ramps) -->
+  <g stroke="#182B3A" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Support Piers -->
+    <rect x="48" y="348" width="12" height="48" fill="#E6D5BD"/>
+    <rect x="412" y="348" width="12" height="48" fill="#E6D5BD"/>
+    <!-- Stay cables Pylon 1 -->
+    <g stroke="#0F766E" stroke-width="1.4" opacity="0.58">
+      <line x1="146" y1="138" x2="26" y2="338"/>
+      <line x1="146" y1="158" x2="62" y2="338"/>
+      <line x1="146" y1="178" x2="98" y2="338"/>
+      <line x1="146" y1="138" x2="246" y2="336"/>
+      <line x1="146" y1="158" x2="214" y2="336"/>
+      <line x1="146" y1="178" x2="184" y2="336"/>
+      <!-- Stay cables Pylon 2 -->
+      <line x1="322" y1="138" x2="220" y2="336"/>
+      <line x1="322" y1="158" x2="254" y2="336"/>
+      <line x1="322" y1="178" x2="286" y2="336"/>
+      <line x1="322" y1="138" x2="388" y2="385"/>
+      <line x1="322" y1="158" x2="370" y2="374"/>
+      <line x1="322" y1="178" x2="352" y2="363"/>
+    </g>
+    <!-- Pylon 1 -->
+    <path d="M135 395 L141 124 L151 124 L157 395 Z" fill="#FFFDF9"/>
+    <rect x="135" y="186" width="22" height="8" rx="2" fill="#14B8A6"/>
+    <rect x="133" y="276" width="26" height="9" rx="2" fill="#0F766E"/>
+    <!-- Pylon 2 -->
+    <path d="M311 395 L317 124 L327 124 L333 395 Z" fill="#FFFDF9"/>
+    <rect x="311" y="186" width="22" height="8" rx="2" fill="#14B8A6"/>
+    <rect x="309" y="276" width="26" height="9" rx="2" fill="#0F766E"/>
+    <!-- Sweeping Bridge Deck anchored at left edge and sloping down cleanly behind Tugu Pahlawan & bushes -->
+    <path d="M0 342 Q220 322 394 388 L394 396 Q220 333 0 353 Z" fill="#F8F1E5"/>
+    <path d="M0 342 Q220 322 394 388" stroke="#0F766E" stroke-width="2.8" fill="none"/>
+  </g>
+
+  <!-- Tugu Pahlawan (Surabaya Monument) -->
+  <g stroke="#182B3A" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="380" y="376" width="60" height="22" rx="3" fill="#E8D8C3"/>
+    <rect x="389" y="362" width="42" height="14" rx="2" fill="#F5E9D6"/>
+    <path d="M399 362 L405 178 L410 158 L415 178 L421 362 Z" fill="#FFFDF9"/>
+    <line x1="410" y1="168" x2="410" y2="362" stroke="#182B3A" stroke-width="1.6" opacity="0.4"/>
+    <rect x="396" y="355" width="28" height="7" rx="2" fill="#0F766E"/>
+  </g>
+
+  <!-- Monumen Sura & Baya (Clear Shark + Crocodile Sculpture on Pedestal) -->
+  <g stroke="#182B3A" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="468" y="370" width="68" height="28" rx="4" fill="#F5E9D6"/>
+    <rect x="476" y="357" width="52" height="13" rx="3" fill="#0F766E"/>
+    <!-- Sura (Left-arching Shark with clear snout, dorsal fin & tail) -->
+    <path d="M494 357 C478 338 478 308 498 292 L505 280 L507 294 C515 299 514 313 503 324 C497 332 502 346 512 356 Z" fill="#475569"/>
+    <!-- Baya (Right-arching Crocodile with jagged back ridge & open jaw) -->
+    <path d="M510 357 C526 340 526 312 508 298 L516 289 L523 296 L530 290 C538 304 532 332 518 356 Z" fill="#14B8A6"/>
+    <!-- Water splash collar -->
+    <path d="M482 357 Q494 348 504 356 Q516 348 526 357 Z" fill="#99F6E4"/>
+  </g>
+
+  <!-- ================= SIDOARJO LANDMARKS (RIGHT) ================= -->
+
+  <!-- Monumen Jayandaru (Golden Bundled Spires of Alun-Alun Sidoarjo) -->
+  <g stroke="#182B3A" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="884" y="374" width="84" height="24" rx="4" fill="#F5E9D6"/>
+    <rect x="896" y="359" width="60" height="15" rx="3" fill="#0F766E"/>
+    <circle cx="926" cy="366.5" r="4.5" fill="#F59E0B"/>
+    <!-- 5 Bold Clustered Golden Spires -->
+    <path d="M904 359 L908 246 L913 359 Z" fill="#F59E0B"/>
+    <path d="M913 359 L918 196 L924 359 Z" fill="#FBBF24"/>
+    <path d="M922 359 L926 150 L930 359 Z" fill="#F59E0B"/>
+    <path d="M929 359 L934 198 L939 359 Z" fill="#FBBF24"/>
+    <path d="M938 359 L943 248 L947 359 Z" fill="#F59E0B"/>
+    <circle cx="926" cy="178" r="9.5" fill="#FDE68A" stroke="#D97706" stroke-width="2"/>
+  </g>
+
+  <!-- Candi Pari (Terracotta Mojopahit Temple of Sidoarjo) -->
+  <g stroke="#182B3A" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="996" y="370" width="114" height="28" rx="3" fill="#D97757"/>
+    <rect x="1010" y="312" width="86" height="58" rx="3" fill="#C86446"/>
+    <path d="M1016 312 L1026 282 L1080 282 L1090 312 Z" fill="#B8563A"/>
+    <path d="M1026 282 L1036 256 L1070 256 L1080 282 Z" fill="#C86446"/>
+    <path d="M1038 256 L1046 234 L1060 234 L1068 256 Z" fill="#D97757"/>
+    <path d="M1039 370 L1039 330 Q1053 316 1067 330 L1067 370 Z" fill="#2B211E"/>
+    <path d="M1045 370 L1045 336 Q1053 328 1061 336 L1061 370 Z" fill="#F59E0B" opacity="0.48"/>
+  </g>
+
+  <!-- Delta Sidoarjo Udang-Bandeng Monument (Visible cleanly inside right area, before Bero) -->
+  <g stroke="#182B3A" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="1138" y="372" width="58" height="26" rx="4" fill="#F5E9D6"/>
+    <rect x="1146" y="359" width="42" height="13" rx="3" fill="#0F766E"/>
+    <!-- Curved Bandeng & Udang emblem -->
+    <circle cx="1167" cy="336" r="21" fill="#FEF3C7"/>
+    <path d="M1153 337 Q1167 323 1181 336 Q1167 349 1153 337 Z" fill="#14B8A6"/>
+    <path d="M1178 336 L1186 330 L1185 342 Z" fill="#F59E0B"/>
+  </g>
+
+  <!-- Tropical Trees & Greenery Framing Surabaya & Sidoarjo Shoreline -->
+  <g stroke="#182B3A" stroke-width="2.2">
+    <circle cx="56" cy="378" r="24" fill="#14B8A6"/>
+    <circle cx="84" cy="386" r="19" fill="#0F766E"/>
+    <circle cx="358" cy="384" r="19" fill="#14B8A6"/>
+    <circle cx="556" cy="382" r="22" fill="#14B8A6"/>
+    <circle cx="582" cy="388" r="17" fill="#0F766E"/>
+
+    <circle cx="854" cy="386" r="20" fill="#14B8A6"/>
+    <circle cx="978" cy="384" r="21" fill="#0F766E"/>
+    <circle cx="1120" cy="382" r="21" fill="#14B8A6"/>
+    <circle cx="1220" cy="382" r="24" fill="#0F766E"/>
+    <circle cx="1254" cy="388" r="18" fill="#14B8A6"/>
+    <circle cx="1364" cy="380" r="23" fill="#14B8A6"/>
+    <circle cx="1396" cy="386" r="19" fill="#0F766E"/>
+  </g>
+
+  <!-- Gentle Curved River Embankment + Brantas Delta Water -->
+  <path d="M0 392 Q360 402 720 394 T1440 392 L1440 446 L0 446 Z" fill="url(#waterGrad)"/>
+  <path d="M0 392 Q360 402 720 394 T1440 392" stroke="#182B3A" stroke-width="2" fill="none" opacity="0.55"/>
+  <g stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.58">
+    <line x1="128" y1="414" x2="196" y2="414"/>
+    <line x1="418" y1="420" x2="494" y2="420"/>
+    <line x1="680" y1="412" x2="764" y2="412"/>
+    <line x1="955" y1="420" x2="1032" y2="420"/>
+    <line x1="1210" y1="412" x2="1286" y2="412"/>
+  </g>
+
+  <!-- Curved Foreground Civic Promenade where Pipit (Left) & Bero (Right) Stand -->
+  <path d="M0 434 Q240 426 480 438 T960 438 T1440 434 L1440 480 L0 480 Z" fill="#F6EAD7"/>
+  <path d="M0 434 Q240 426 480 438 T960 438 T1440 434" stroke="#182B3A" stroke-width="2.4" fill="none"/>
+</svg>

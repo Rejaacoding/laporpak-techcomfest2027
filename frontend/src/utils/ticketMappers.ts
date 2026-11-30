@@ -237,7 +237,8 @@ export interface ApiRaporClusterPoint {
 export interface ApiRaporResponse {
   scoreExplanation?: string;
   departments: ApiRaporDepartment[];
-  clusterPoints: ApiRaporClusterPoint[];
+  clusterPoints?: ApiRaporClusterPoint[];
+  hotspotPoints?: ApiRaporClusterPoint[];
 }
 
 export interface RaporViewModel {
@@ -702,7 +703,7 @@ export function mapRaporResponse(
   options: { region?: string } = {}
 ): RaporViewModel {
   const departments = apiRapor?.departments || [];
-  const clusterPoints = apiRapor?.clusterPoints || [];
+  const clusterPoints = apiRapor?.clusterPoints || apiRapor?.hotspotPoints || [];
 
   const departmentViews: RaporDinasCardView[] = departments.map((department) => {
     const totalTickets = Number(department.totalTickets || 0);
