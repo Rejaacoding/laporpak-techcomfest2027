@@ -261,6 +261,74 @@
   box-shadow: 0 4px 12px rgba(15, 118, 110, 0.38);
 }
 
+.civic-pin-photo {
+  position: relative;
+  display: block;
+  flex: none;
+  border-radius: 9999px;
+  border: 3px solid;
+  overflow: hidden;
+  background-color: var(--brand);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.28);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease;
+  will-change: transform;
+}
+
+.civic-pin-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 9999px;
+  display: block;
+}
+
+.civic-pin-photo.is-broken .civic-pin-photo-img {
+  display: none;
+}
+
+.civic-pin-wrap:hover .civic-pin-photo,
+.civic-pin-wrap.is-selected .civic-pin-photo {
+  transform: scale(1.08);
+  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.34);
+}
+
+.civic-pin-pointer {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 7px solid var(--brand);
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(15, 23, 42, 0.25));
+}
+
+.civic-tip-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+}
+
+.civic-tip-thumb {
+  width: 48px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex: none;
+  background: var(--surface-2);
+}
+
+.civic-tip-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
 .civic-cluster-badge {
   border-radius: 9999px;
   border: 3px solid #FFFFFF;

@@ -36,6 +36,8 @@ export interface MapTicketPin {
   status: string;
   lat: number | null | undefined;
   lng: number | null | undefined;
+  photoUrl?: string | null;
+  isNsfwPendingReview?: boolean;
 }
 
 export interface MapClusterPoint {
@@ -67,6 +69,7 @@ export interface CivicLeafletMapProps {
   defaultCenter?: [number, number];
   defaultZoom?: number;
   showBoundary?: boolean;
+  showPhotoPins?: boolean;
   interactive?: boolean;
   className?: string;
   ariaLabel?: string;
@@ -78,6 +81,28 @@ function escapeHtml(text: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+/**
+ * Only allow https/http URLs or root-relative paths (never protocol-relative
+ * `//host`) so unsafe schemes such as javascript: or data: can never reach
+ * marker markup or tooltips.
+ */
+function sanitizeImageUrl(url?: string | null): string | null {
+  if (!url) return null;
+  const trimmed = String(url).trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("/")) {
+    return trimmed.startsWith("//") ? null : trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:"
+      ? trimmed
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 function prefersReducedMotion(): boolean {
@@ -105,6 +130,7 @@ export function CivicLeafletMap({
   defaultCenter = DEFAULT_MAP_CENTER,
   defaultZoom = DEFAULT_MAP_ZOOM,
   showBoundary = true,
+  showPhotoPins = false,
   interactive = true,
   className = "h-full w-full",
   ariaLabel = "Peta interaktif wilayah Surabaya dan Sidoarjo",
@@ -208,8 +234,13 @@ export function CivicLeafletMap({
     const map = mapRef.current;
     if (!layer || !map) return;
 
-    const sig = `${selectedPinId || ""}|${pins
-      .map((p) => `${p.id}:${p.status}:${p.lat}:${p.lng}:${p.title}`)
+    const sig = `${selectedPinId || ""}|${showPhotoPins ? 1 : 0}|${pins
+      .map(
+        (p) =>
+          `${p.id}:${p.status}:${p.lat}:${p.lng}:${p.title}:${p.photoUrl || ""}:${
+            p.isNsfwPendingReview ? 1 : 0
+          }`
+      )
       .join(";")}`;
     if (sig === lastPinSigRef.current) return;
     lastPinSigRef.current = sig;
@@ -223,10 +254,13 @@ export function CivicLeafletMap({
       const meta = TICKET_STATUSES[pin.status] || TICKET_STATUSES.OPEN;
       const isSelected = pin.id === selectedPinId;
       const isUrgent = pin.status === "OVERDUE" || pin.status === "ESCALATED";
-      const size = isSelected ? 26 : 18;
-      const ringSize = isSelected ? 40 : isUrgent ? 30 : 0;
+      const safePhotoUrl = sanitizeImageUrl(pin.photoUrl);
+      const showPhoto =
+        showPhotoPins && Boolean(safePhotoUrl) && !pin.isNsfwPendingReview;
+      const size = showPhoto ? (isSelected ? 44 : 36) : isSelected ? 26 : 18;
+      const ringSize = showPhoto ? 0 : isSelected ? 40 : isUrgent ? 30 : 0;
 
-      const html = `
+      const dotHtml = `
         <div class="civic-pin-wrap ${isSelected ? "is-selected" : ""}" style="width:${size}px;height:${size}px;">
           ${
             ringSize > 0
@@ -241,11 +275,22 @@ export function CivicLeafletMap({
         </div>
       `;
 
+      const photoHtml = `
+        <div class="civic-pin-wrap ${isSelected ? "is-selected" : ""}" style="width:${size}px;height:${size}px;">
+          <span class="civic-pin-photo" style="width:${size}px;height:${size}px;border-color:${meta.pinHex};background-color:${meta.pinHex};">
+            <img src="${escapeHtml(safePhotoUrl || "")}" alt="" loading="lazy" decoding="async" class="civic-pin-photo-img" onerror="this.parentElement.classList.add('is-broken')" />
+          </span>
+          <span class="civic-pin-pointer" style="border-top-color:${meta.pinHex};"></span>
+        </div>
+      `;
+
+      const html = showPhoto ? photoHtml : dotHtml;
+
       const icon = L.divIcon({
         html,
         className: "civic-leaflet-divicon",
         iconSize: [size, size],
-        iconAnchor: [size / 2, size / 2],
+        iconAnchor: [size / 2, showPhoto ? size + 5 : size / 2],
       });
 
       const marker = L.marker([lat, lng], {
@@ -254,12 +299,24 @@ export function CivicLeafletMap({
       });
 
       const codeText = pin.displayCode || (pin.code ? `#${pin.code}` : "");
-      marker.bindTooltip(
-        `<div class="civic-tip"><strong>${escapeHtml(pin.title)}</strong><span>${escapeHtml(
-          `${meta.label}${codeText ? ` · ${codeText}` : ""}`
-        )}</span></div>`,
-        { direction: "top", offset: [0, -(size / 2 + 4)], opacity: 0.98 }
+      const metaText = escapeHtml(
+        `${meta.label}${codeText ? ` · ${codeText}` : ""}`
       );
+      const tooltipHtml = showPhoto
+        ? `<div class="civic-tip civic-tip-row"><img class="civic-tip-thumb" src="${escapeHtml(
+            safePhotoUrl || ""
+          )}" alt="" loading="lazy" decoding="async" /><div class="civic-tip-text"><strong>${escapeHtml(
+            pin.title
+          )}</strong><span>${metaText}</span></div></div>`
+        : `<div class="civic-tip"><strong>${escapeHtml(
+            pin.title
+          )}</strong><span>${metaText}</span></div>`;
+
+      marker.bindTooltip(tooltipHtml, {
+        direction: "top",
+        offset: [0, showPhoto ? -(size + 9) : -(size / 2 + 4)],
+        opacity: 0.98,
+      });
 
       marker.on("click", () => {
         onSelectPinRef.current?.(pin.id);
@@ -273,7 +330,7 @@ export function CivicLeafletMap({
 
       marker.addTo(layer);
     }
-  }, [pins, selectedPinId]);
+  }, [pins, selectedPinId, showPhotoPins]);
 
   // Render regional heat clusters only when cluster data or selection changes
   useEffect(() => {

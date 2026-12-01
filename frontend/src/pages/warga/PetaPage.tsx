@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { LocateFixed, Search } from "lucide-react";
+import { Camera, LocateFixed, Search } from "lucide-react";
 import {
   BottomNavbar,
   Header,
@@ -162,6 +162,8 @@ export function WargaPetaPage() {
         status: pin.status,
         lat: pin.publicLat,
         lng: pin.publicLng,
+        photoUrl: pin.beforePhotoUrl,
+        isNsfwPendingReview: pin.isNsfwPendingReview,
       })),
     [visiblePins]
   );
@@ -275,6 +277,7 @@ export function WargaPetaPage() {
           <>
             <CivicLeafletMap
               pins={mapPins}
+              showPhotoPins
               selectedPinId={selectedPin?.id ?? null}
               onSelectPin={setSelectedId}
               userCoords={userCoords}
@@ -317,13 +320,40 @@ export function WargaPetaPage() {
                     </span>
                   </div>
 
-                  <h2 className="font-head font-semibold text-[15px] leading-5 text-fg">
-                    {selectedPin.title} · {selectedPin.displayCode}
-                  </h2>
+                  <div className="flex items-start gap-3">
+                    {selectedPin.isNsfwPendingReview ? (
+                      <div className="w-[76px] h-[76px] shrink-0 rounded-xl border border-line overflow-hidden bg-slate-800 flex items-center justify-center p-1.5">
+                        <span className="font-sans text-[11px] font-semibold leading-3 text-slate-200 text-center">
+                          Disamarkan
+                        </span>
+                      </div>
+                    ) : selectedPin.beforePhotoUrl ? (
+                      <img
+                        src={selectedPin.beforePhotoUrl}
+                        alt={`Foto bukti ${selectedPin.title}`}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-[76px] h-[76px] shrink-0 rounded-xl object-cover border border-line"
+                      />
+                    ) : (
+                      <div className="w-[76px] h-[76px] shrink-0 rounded-xl border border-line bg-surface-2 flex items-center justify-center">
+                        <Camera
+                          className="size-5 text-fg-muted/60"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    )}
 
-                  <p className="font-sans text-xs text-fg-muted truncate">
-                    {selectedPin.location} · {selectedPin.departmentLabel}
-                  </p>
+                    <div className="min-w-0 flex flex-col gap-1">
+                      <h2 className="font-head font-semibold text-[15px] leading-5 text-fg">
+                        {selectedPin.title} · {selectedPin.displayCode}
+                      </h2>
+
+                      <p className="font-sans text-xs text-fg-muted truncate">
+                        {selectedPin.location} · {selectedPin.departmentLabel}
+                      </p>
+                    </div>
+                  </div>
 
                   <div className="flex items-center justify-between gap-2 text-xs pt-1 border-t border-line/70">
                     <span className="font-sans text-fg-muted">

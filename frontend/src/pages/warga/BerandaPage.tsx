@@ -214,6 +214,8 @@ function BerandaWargaMasuk() {
         status: pin.status,
         lat: pin.publicLat,
         lng: pin.publicLng,
+        photoUrl: pin.beforePhotoUrl,
+        isNsfwPendingReview: pin.isNsfwPendingReview,
       })),
     [visiblePins]
   );
@@ -423,6 +425,7 @@ function BerandaWargaMasuk() {
             <div className="relative h-[300px] md:h-[420px] w-full rounded-2xl border border-line overflow-hidden shadow-card">
               <CivicLeafletMap
                 pins={mapPins}
+                showPhotoPins
                 userCoords={userCoords}
                 focusTarget={focusTarget}
                 onSelectPin={(pinId) => navigate(`/tiket/${pinId}`)}
