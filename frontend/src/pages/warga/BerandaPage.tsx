@@ -100,7 +100,7 @@ export function WargaBerandaPage() {
  */
 function BerandaWargaMasuk() {
   const navigate = useNavigate();
-  const { user, accessToken } = useAuth();
+  const { accessToken } = useAuth();
   const { showToast } = useToast();
 
   const [rawTickets, setRawTickets] = useState<ApiPublicTicket[]>([]);
@@ -280,99 +280,118 @@ function BerandaWargaMasuk() {
 
   return (
     <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
-      <div className="hidden md:contents">
-        <TopNavbar />
+      <div className="hidden md:block">
+        <TopNavbar transparentAtTop />
       </div>
-      <div className="contents md:hidden">
-        <Header />
+      <div className="md:hidden">
+        <Header transparentAtTop />
       </div>
 
-      <main className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-7 flex flex-col gap-5 md:gap-7">
-        {/* Header Ringkas Mobile-First: langsung fokus ke Peta & aksi cepat */}
+      <main className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-20 md:pt-24 flex flex-col gap-6 md:gap-9">
+        {/* Editorial Civic Hero: open ground plane, clear primary CTA */}
         <section
-          aria-label="Ringkasan Peta Laporan"
-          className="flex flex-col gap-3.5"
+          aria-label="Ringkasan LaporPAK!"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-end pb-2 md:pb-4"
         >
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5">
-            <div className="flex items-center gap-3 min-w-0">
-              <img
-                src="/mascots/pipit.webp"
-                alt="Pipit, maskot warga"
-                width={44}
-                height={44}
-                decoding="async"
-                className="size-11 rounded-full border border-line bg-surface object-contain p-0.5 shrink-0 shadow-card"
-              />
-              <div className="min-w-0 flex flex-col gap-0.5">
-                <h1 className="font-head font-bold text-xl sm:text-2xl tracking-tight text-fg leading-snug truncate">
-                  Peta Laporan Warga
-                </h1>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-muted">
-                  <span className="truncate">
-                    {user?.aliasName ? `Halo, ${user.aliasName}` : "Surabaya & Sidoarjo"}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1.5 font-head font-medium">
-                    <span
-                      className="size-1.5 rounded-full bg-green-600 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span>Sinkron {syncLabel}</span>
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
+          <div className="lg:col-span-7 flex flex-col gap-3">
+            <h1 className="font-head font-bold text-2xl sm:text-3xl md:text-[38px] md:leading-[1.15] tracking-tight text-fg">
+              Foto Masalahnya, Pantau Tenggat Dinasnya, Kawal Sampai Beres.
+            </h1>
+            <p className="font-sans text-sm md:text-base leading-relaxed text-fg-muted max-w-2xl">
+              Peta terbuka pengaduan fasilitas publik Kota Surabaya dan Kab. Sidoarjo.
+              Identitas pelapor disamarkan otomatis, setiap tenggat kerja dinas diawasi bersama.
+            </p>
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <CitizenOnly>
                 <Link
                   to="/lapor"
-                  className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-brand text-brand-fg min-h-11 px-4 sm:px-5 text-sm font-head font-semibold shadow-card hover:brightness-110 active:brightness-95 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand text-brand-fg min-h-11 px-5 text-sm font-head font-semibold shadow-elevated hover:brightness-110 active:brightness-95 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 >
-                  <Camera className="size-4 shrink-0" aria-hidden="true" />
+                  <Camera className="size-4" aria-hidden="true" />
                   <span>Lapor Kerusakan</span>
                 </Link>
               </CitizenOnly>
               <Link
                 to="/peta"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface text-fg min-h-11 px-3.5 sm:px-4 text-sm font-head font-semibold hover:bg-surface-2 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg shrink-0"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface text-fg min-h-11 px-4 text-sm font-head font-semibold hover:bg-surface-2 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
               >
-                <MapIcon className="size-4 text-brand shrink-0" aria-hidden="true" />
-                <span className="hidden sm:inline">Peta Penuh</span>
-                <span className="sm:hidden">Layar Penuh</span>
+                <MapIcon className="size-4 text-brand" aria-hidden="true" />
+                <span>Buka Peta Penuh</span>
               </Link>
             </div>
           </div>
 
-          {/* Strip 3 Metrik Ringkas */}
-          <div className="grid grid-cols-3 rounded-2xl border border-line bg-surface divide-x divide-line shadow-card">
-            {[
-              { id: "aktif", value: counters.active, label: "Aktif", toneClass: "text-brand" },
-              { id: "uji", value: counters.pending, label: "Uji Publik", toneClass: "text-orange-700" },
-              { id: "tuntas", value: counters.resolved, label: "Tuntas", toneClass: "text-green-700" },
-            ].map((counter) => (
-              <div
-                key={counter.id}
-                className="px-3 py-2.5 flex flex-col sm:flex-row sm:items-baseline sm:justify-center items-center text-center gap-0.5 sm:gap-2"
-              >
-                <span
-                  className={[
-                    "font-head font-bold text-lg sm:text-xl leading-tight tabular-nums",
-                    counter.toneClass,
-                  ].join(" ")}
-                >
-                  {counter.value}
-                </span>
-                <span className="font-sans font-medium text-[11px] sm:text-xs text-fg-muted">
-                  {counter.label}
-                </span>
+          <div className="lg:col-span-5 flex flex-col gap-2.5 lg:items-end">
+            <div className="grid grid-cols-2 gap-2.5 w-full">
+              <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface p-2.5">
+                <img
+                  src="/mascots/pipit.webp"
+                  alt="Pipit, maskot warga pelapor dan pengawal uji publik"
+                  width={52}
+                  height={52}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-12 sm:size-[52px] shrink-0 rounded-xl"
+                />
+                <div className="min-w-0">
+                  <p className="font-head font-semibold text-xs sm:text-sm text-fg truncate">
+                    Pipit
+                  </p>
+                  <p className="font-sans text-[11px] leading-snug text-fg-muted">
+                    Foto bukti &amp; uji publik warga
+                  </p>
+                </div>
               </div>
-            ))}
+              <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface p-2.5">
+                <img
+                  src="/mascots/bero.webp"
+                  alt="Bero, maskot petugas dinas respons cepat sesuai SLA"
+                  width={52}
+                  height={52}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-12 sm:size-[52px] shrink-0 rounded-xl"
+                />
+                <div className="min-w-0">
+                  <p className="font-head font-semibold text-xs sm:text-sm text-fg truncate">
+                    Bero
+                  </p>
+                  <p className="font-sans text-[11px] leading-snug text-fg-muted">
+                    Tindak lapangan &amp; bukti SLA
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 w-full gap-2 rounded-2xl border border-line bg-surface px-2 py-3">
+              {[
+                { id: "aktif", value: counters.active, label: "Aktif", toneClass: "text-brand" },
+                { id: "uji", value: counters.pending, label: "Uji Publik", toneClass: "text-orange-700" },
+                { id: "tuntas", value: counters.resolved, label: "Tuntas", toneClass: "text-green-700" },
+              ].map((counter) => (
+                <div key={counter.id} className="px-3 flex flex-col items-center text-center gap-0.5">
+                  <span
+                    className={[
+                      "font-head font-bold text-xl md:text-2xl leading-tight tabular-nums",
+                      counter.toneClass,
+                    ].join(" ")}
+                  >
+                    {counter.value}
+                  </span>
+                  <span className="font-sans font-medium text-[11px] md:text-xs text-fg-muted">
+                    {counter.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="inline-flex items-center gap-2 text-[11px] font-head font-medium text-fg-muted">
+              <span className="size-2 rounded-full bg-green-600 shrink-0" aria-hidden="true" />
+              <span>Data langsung Supabase · Sinkron {syncLabel}</span>
+            </div>
           </div>
         </section>
 
         <section aria-label="Filter dan peta laporan" className="flex flex-col gap-3">
-          <div className="-mx-4 px-4 md:mx-0 md:px-0 flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
             {categoryOptions.map((cat) => {
               const active = activeCategory === cat.code;
               return (
@@ -404,7 +423,7 @@ function BerandaWargaMasuk() {
               </Button>
             </Card>
           ) : (
-            <div className="relative h-[340px] sm:h-[380px] md:h-[440px] w-full rounded-2xl border border-line overflow-hidden shadow-card">
+            <div className="relative h-[300px] md:h-[420px] w-full rounded-2xl border border-line overflow-hidden shadow-card">
               <CivicLeafletMap
                 pins={mapPins}
                 showPhotoPins
