@@ -154,15 +154,15 @@ export function TopNavbar({
             ? "bg-transparent border-b border-transparent shadow-none"
             : scrolled
               ? "bg-surface/80 backdrop-blur-xl backdrop-saturate-150 shadow-card border-b border-line/80"
-              : "bg-surface/90 backdrop-blur-md border-b border-line/50",
+              : "bg-surface/95 backdrop-blur-md border-b border-line/70",
           className,
         ].join(" ")}
       >
-        <div className="max-w-[1440px] mx-auto h-full flex items-center justify-between gap-4">
+        <div className="max-w-[1440px] mx-auto h-full flex items-center justify-between gap-4 md:grid md:grid-cols-[1fr_auto_1fr]">
           {/* Left: Brand Logo */}
           <Link
             to="/"
-            className="inline-flex items-center gap-2.5 shrink-0 rounded-xl transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+            className="inline-flex items-center gap-2.5 shrink-0 md:justify-self-start rounded-xl transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
           >
             <img
               src="/mascots/logo.webp"
@@ -179,7 +179,7 @@ export function TopNavbar({
             aria-label="Navigasi utama"
             onMouseLeave={() => setHoveredTo(null)}
             className={[
-              "hidden md:inline-flex relative items-center gap-1 rounded-full border p-1 transition-[background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              "hidden md:inline-flex md:justify-self-center relative items-center gap-1 rounded-full border p-1 transition-[background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
               isFloatingTransparent
                 ? "bg-surface/80 backdrop-blur-xl backdrop-saturate-150 border-line/85 shadow-card"
                 : scrolled
@@ -238,7 +238,7 @@ export function TopNavbar({
           </nav>
 
           {/* Right: Profile Pill + Auth Pill Button + Mobile Burger */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 md:justify-self-end">
             {user ? (
               <>
                 <button
