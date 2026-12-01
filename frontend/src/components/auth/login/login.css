@@ -1,0 +1,805 @@
+.lp-root {
+  --lp-ink: #1E2B33;
+  --lp-muted: #4A6560;
+  --lp-primary: #0F766E;
+  --lp-link: #0B5F58;
+  --lp-accent: #F59E0B;
+  --lp-field-border: #CFDCD9;
+  --lp-field-bg: #F4F8F7;
+  --lp-divider: #DCE6E3;
+  --lp-cream-page: #FBF3E6;
+  --lp-cream-panel: #F6EAD7;
+  --lp-wave-fill: #32C1FC;
+  --lp-white: #FFFFFF;
+  --lp-back-bg: rgba(255, 255, 255, 0.85);
+  --lp-error-ink: #991B1B;
+  --lp-error-bg: #FEF2F2;
+  --lp-error-border: #FECACA;
+
+  --lp-font-head: "Bricolage Grotesque", sans-serif;
+  --lp-font-body: "Public Sans", sans-serif;
+
+  --lp-radius-card: 28px;
+  --lp-radius-field: 14px;
+  --lp-radius-pill: 99px;
+  --lp-radius-bubble: 16px;
+  --lp-radius-handle: 2px;
+  --lp-radius-icon-btn: 10px;
+
+  --lp-focus-width: 3px;
+  --lp-focus-offset: 2px;
+  --lp-touch-min: 44px;
+
+  --lp-card-max-w: 1040px;
+  --lp-card-h: 660px;
+  --lp-stage-pad-y: 40px;
+  --lp-stage-pad-x: 24px;
+  --lp-pane-pad-y: 24px;
+  /* Resolves to 56px at >=1280px while preventing horizontal cramping at 768px. */
+  --lp-pane-pad-x: clamp(24px, 4.4vw, 56px);
+  --lp-logo-h-desktop: 52px;
+  --lp-logo-h-mobile: 40px;
+  --lp-field-h-desktop: 52px;
+  --lp-field-h-mobile: 48px;
+  --lp-btn-h-desktop: 54px;
+  --lp-btn-h-mobile: 50px;
+  --lp-overlay-btn-h: 48px;
+  --lp-overlay-pad-top: 56px;
+  --lp-overlay-pad-x: clamp(24px, 3.5vw, 44px);
+  --lp-overlay-text-max: 340px;
+  --lp-overlay-sky-shift: 60px;
+  --lp-overlay-sky-h: 62%;
+  --lp-overlay-mascots-bottom: 104px;
+  --lp-mascot-size-desktop: 150px;
+  --lp-mascot-size-mobile: 112px;
+  --lp-mascot-gap-desktop: 24px;
+  --lp-mobile-sky-y: 104px;
+  --lp-mobile-sky-h: 224px;
+  --lp-mobile-wave-seal-start: 298px;
+  --lp-mobile-wave-seal-end: 332px;
+  --lp-mobile-logo-top: 14px;
+  --lp-mobile-mascots-top: 98px;
+  --lp-sheet-top: 296px;
+  --lp-back-left: 10px;
+  --lp-back-top: 12px;
+  --lp-fs-title-desktop: 30px;
+  --lp-fs-title-mobile: 25px;
+  --lp-fs-sub-desktop: 15px;
+  --lp-fs-sub-mobile: 14px;
+  --lp-fs-overlay-title: 34px;
+  --lp-fs-overlay-body: 16px;
+  --lp-fs-bubble-desktop: 14px;
+  --lp-fs-bubble-mobile: 13px;
+
+  --lp-shadow-card: 0 28px 70px rgba(30, 43, 51, 0.2);
+  --lp-shadow-primary: 0 8px 18px rgba(15, 118, 110, 0.28);
+  --lp-shadow-bubble: 0 8px 20px rgba(30, 43, 51, 0.22);
+  --lp-shadow-pill: 0 2px 6px rgba(30, 43, 51, 0.15);
+  --lp-shadow-sheet: 0 -10px 30px rgba(30, 43, 51, 0.12);
+  --lp-shadow-back: 0 2px 8px rgba(30, 43, 51, 0.15);
+
+  --lp-dur-slide: 0.7s;
+  --lp-ease-slide: cubic-bezier(0.65, 0, 0.35, 1);
+  --lp-dur-bubble: 8s;
+  --lp-delay-bero-bubble: 4s;
+  --lp-dur-float: 4s;
+  --lp-delay-bero-float: -2s;
+  --lp-dur-fast: 0.16s;
+
+  font-family: var(--lp-font-body);
+  color: var(--lp-ink);
+  box-sizing: border-box;
+}
+
+.lp-root *,
+.lp-root *::before,
+.lp-root *::after {
+  box-sizing: border-box;
+}
+
+.lp-root input:focus,
+.lp-root input:focus-visible,
+.lp-root button:focus-visible,
+.lp-root a:focus-visible {
+  outline: var(--lp-focus-width) solid var(--lp-accent);
+  outline-offset: var(--lp-focus-offset);
+}
+
+.lp-root a[href],
+.lp-root button:not(:disabled),
+.lp-root label.lp-remember,
+.lp-root input[type="checkbox"]:not(:disabled) {
+  cursor: pointer;
+}
+
+.lp-root button:disabled,
+.lp-root input:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.lp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.lp-desktop-stage {
+  background:
+    linear-gradient(180deg, var(--lp-cream-page) 0%, rgba(251, 243, 230, 0) 40%),
+    url("/mascots/skyline-sby-sda.webp") no-repeat 50% calc(100% + max(9vw, 14vh)) / cover,
+    var(--lp-cream-page);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  width: 100%;
+  padding: var(--lp-stage-pad-y) var(--lp-stage-pad-x);
+  overflow-x: hidden;
+}
+
+.lp-card {
+  position: relative;
+  width: 100%;
+  max-width: var(--lp-card-max-w);
+  height: var(--lp-card-h);
+  background: var(--lp-white);
+  border-radius: var(--lp-radius-card);
+  overflow: hidden;
+  box-shadow: var(--lp-shadow-card);
+}
+
+.lp-pane {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  padding: var(--lp-pane-pad-y) var(--lp-pane-pad-x);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.lp-pane--left {
+  left: 0;
+}
+
+.lp-pane--right {
+  left: 50%;
+}
+
+.lp-pane-inner {
+  margin: auto 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.lp-overlay {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  overflow: hidden;
+  z-index: 5;
+  background: var(--lp-cream-panel) url("/mascots/skyline-sby-sda.webp") no-repeat 50% calc(100% + var(--lp-overlay-sky-shift)) / auto var(--lp-overlay-sky-h);
+  transform: translateX(0);
+  transition: transform var(--lp-dur-slide) var(--lp-ease-slide);
+}
+
+.lp-overlay--daftar {
+  transform: translateX(-100%);
+}
+
+.lp-overlay-copy {
+  position: relative;
+  z-index: 2;
+  padding: var(--lp-overlay-pad-top) var(--lp-overlay-pad-x) 0;
+  color: var(--lp-ink);
+}
+
+.lp-overlay-title {
+  margin: 0 0 10px;
+  font: 700 var(--lp-fs-overlay-title)/1.1 var(--lp-font-head);
+  color: var(--lp-ink);
+}
+
+.lp-overlay-text {
+  margin: 0;
+  font: 400 var(--lp-fs-overlay-body)/1.55 var(--lp-font-body);
+  max-width: var(--lp-overlay-text-max);
+  color: var(--lp-ink);
+}
+
+.lp-overlay-btn {
+  margin-top: 20px;
+  height: var(--lp-overlay-btn-h);
+  min-height: var(--lp-touch-min);
+  padding: 0 28px;
+  border: 2px solid var(--lp-ink);
+  border-radius: var(--lp-radius-pill);
+  background: transparent;
+  color: var(--lp-ink);
+  font: 600 15px/1 var(--lp-font-body);
+  transition: background-color var(--lp-dur-fast) ease, transform var(--lp-dur-fast) ease;
+}
+
+.lp-overlay-btn:hover {
+  background: rgba(30, 43, 51, 0.06);
+}
+
+.lp-overlay-btn:active {
+  transform: translateY(1px);
+}
+
+.lp-overlay-mascots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--lp-overlay-mascots-bottom);
+  display: flex;
+  justify-content: center;
+  gap: var(--lp-mascot-gap-desktop);
+}
+
+/* Seal lower wave color behind top sheet corner cutouts so bottom arch/cream never leaks. */
+.lp-mobile-stage {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      180deg,
+      transparent 0,
+      transparent var(--lp-mobile-wave-seal-start),
+      var(--lp-wave-fill) var(--lp-mobile-wave-seal-start),
+      var(--lp-wave-fill) var(--lp-mobile-wave-seal-end),
+      transparent var(--lp-mobile-wave-seal-end)
+    ),
+    url("/mascots/skyline-sby-sda.webp") no-repeat 50% var(--lp-mobile-sky-y) / auto var(--lp-mobile-sky-h),
+    var(--lp-cream-panel);
+}
+
+.lp-back-btn {
+  position: absolute;
+  left: var(--lp-back-left);
+  top: var(--lp-back-top);
+  z-index: 4;
+  width: var(--lp-touch-min);
+  height: var(--lp-touch-min);
+  border-radius: var(--lp-radius-pill);
+  background: var(--lp-back-bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--lp-shadow-back);
+  color: var(--lp-ink);
+  text-decoration: none;
+  transition: background-color var(--lp-dur-fast) ease, transform var(--lp-dur-fast) ease;
+}
+
+.lp-back-btn:hover {
+  background: var(--lp-white);
+}
+
+.lp-back-btn:active {
+  transform: scale(0.97);
+}
+
+.lp-mobile-logo-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--lp-mobile-logo-top);
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.lp-mobile-logo {
+  height: var(--lp-logo-h-mobile);
+  width: auto;
+  display: block;
+}
+
+/* Gives 36px gap at 390px while avoiding overlap on 360px viewports. */
+.lp-mobile-mascots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--lp-mobile-mascots-top);
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: clamp(12px, calc(100vw - 372px), 36px);
+}
+
+.lp-mobile-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--lp-sheet-top);
+  bottom: 0;
+  z-index: 3;
+  background: var(--lp-white);
+  border-radius: var(--lp-radius-card) var(--lp-radius-card) 0 0;
+  padding: 14px 24px max(20px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  box-shadow: var(--lp-shadow-sheet);
+}
+
+.lp-sheet-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: var(--lp-radius-handle);
+  background: var(--lp-field-border);
+  margin: 0 auto 14px;
+}
+
+.lp-mascot-slot {
+  position: relative;
+  text-align: center;
+}
+
+/* Caps slot at 160px on 768px so neither 150px mascot nor bubble clips. */
+.lp-mascot-slot--desktop {
+  width: min(180px, calc(50% - 20px));
+}
+
+.lp-mascot-slot--mobile {
+  width: 150px;
+}
+
+.lp-bubble {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  margin-bottom: 2px;
+  white-space: nowrap;
+  border-radius: var(--lp-radius-bubble);
+  padding: 8px 14px;
+  font: 600 var(--lp-fs-bubble-desktop)/1.2 var(--lp-font-body);
+  box-shadow: var(--lp-shadow-bubble);
+  opacity: 0;
+  transform-origin: 50% 100%;
+  animation: lp-pop var(--lp-dur-bubble) ease-out infinite backwards;
+}
+
+.lp-bubble--mobile {
+  font-size: var(--lp-fs-bubble-mobile);
+}
+
+.lp-bubble--pipit {
+  background: var(--lp-primary);
+  color: var(--lp-white);
+}
+
+.lp-bubble--bero {
+  background: var(--lp-accent);
+  color: var(--lp-ink);
+  animation-delay: var(--lp-delay-bero-bubble);
+}
+
+.lp-bubble-tail {
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.lp-mascot-img {
+  display: block;
+  margin: 0 auto;
+  animation: lp-float var(--lp-dur-float) ease-in-out infinite;
+}
+
+.lp-mascot-img--desktop {
+  width: var(--lp-mascot-size-desktop);
+  height: var(--lp-mascot-size-desktop);
+}
+
+.lp-mascot-img--mobile {
+  width: var(--lp-mascot-size-mobile);
+  height: var(--lp-mascot-size-mobile);
+}
+
+.lp-mascot-img--bero {
+  animation-delay: var(--lp-delay-bero-float);
+}
+
+.lp-mascot-pill {
+  display: inline-block;
+  margin-top: 2px;
+  white-space: nowrap;
+  background: var(--lp-white);
+  border-radius: var(--lp-radius-pill);
+  padding: 4px 12px;
+  font: 600 12px/1.3 var(--lp-font-body);
+  color: var(--lp-ink);
+  box-shadow: var(--lp-shadow-pill);
+}
+
+@keyframes lp-pop {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(10px) scale(0.6);
+  }
+  7% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(-2px) scale(1.06);
+  }
+  11%,
+  44% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  50%,
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-6px) scale(0.9);
+  }
+}
+
+@keyframes lp-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.lp-form-logo {
+  height: var(--lp-logo-h-desktop);
+  width: auto;
+  align-self: flex-start;
+  margin-bottom: 14px;
+  display: block;
+}
+
+.lp-form-title {
+  margin: 0 0 6px;
+  font: 700 var(--lp-fs-title-desktop)/1.15 var(--lp-font-head);
+  color: var(--lp-ink);
+}
+
+.lp-form-title--mobile {
+  margin: 0 0 4px;
+  font-size: var(--lp-fs-title-mobile);
+  text-align: center;
+}
+
+.lp-form-subtitle {
+  margin: 0 0 18px;
+  font: 400 var(--lp-fs-sub-desktop)/1.5 var(--lp-font-body);
+  color: var(--lp-muted);
+}
+
+.lp-form-subtitle--mobile {
+  margin: 0 0 14px;
+  font-size: var(--lp-fs-sub-mobile);
+  text-align: center;
+}
+
+.lp-banner {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: var(--lp-radius-field);
+  font: 500 13px/1.45 var(--lp-font-body);
+}
+
+.lp-banner--status {
+  background: var(--lp-field-bg);
+  border: 1.5px solid var(--lp-field-border);
+  color: var(--lp-ink);
+}
+
+.lp-banner--error {
+  background: var(--lp-error-bg);
+  border: 1.5px solid var(--lp-error-border);
+  color: var(--lp-error-ink);
+}
+
+.lp-form {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.lp-field-group {
+  margin-bottom: 12px;
+}
+
+.lp-field-box {
+  position: relative;
+}
+
+.lp-field-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--lp-muted);
+  pointer-events: none;
+  display: block;
+}
+
+.lp-input {
+  width: 100%;
+  height: var(--lp-field-h-desktop);
+  padding: 0 16px 0 46px;
+  border: 1.5px solid var(--lp-field-border);
+  border-radius: var(--lp-radius-field);
+  background: var(--lp-field-bg);
+  font: 400 15px/1.4 var(--lp-font-body);
+  color: var(--lp-ink);
+  transition: border-color var(--lp-dur-fast) ease, background-color var(--lp-dur-fast) ease;
+}
+
+.lp-input::placeholder {
+  color: var(--lp-muted);
+  opacity: 1;
+}
+
+.lp-input:hover:not(:disabled) {
+  border-color: var(--lp-muted);
+}
+
+.lp-input--mobile {
+  height: var(--lp-field-h-mobile);
+}
+
+.lp-input--password {
+  padding-right: 52px;
+}
+
+.lp-input--invalid {
+  border-color: var(--lp-error-ink);
+}
+
+.lp-eye-btn {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--lp-touch-min);
+  height: var(--lp-touch-min);
+  border: 0;
+  border-radius: var(--lp-radius-icon-btn);
+  background: transparent;
+  color: var(--lp-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.lp-eye-btn:hover:not(:disabled) {
+  color: var(--lp-ink);
+  background: rgba(30, 43, 51, 0.05);
+}
+
+.lp-field-error {
+  margin: 6px 2px 0;
+  font: 500 13px/1.4 var(--lp-font-body);
+  color: var(--lp-error-ink);
+}
+
+.lp-row-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font: 400 14px/1.4 var(--lp-font-body);
+  color: var(--lp-ink);
+}
+
+.lp-remember {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: var(--lp-touch-min);
+  color: var(--lp-ink);
+  user-select: none;
+}
+
+.lp-checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--lp-primary);
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.lp-forgot-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--lp-touch-min);
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--lp-link);
+  font: 600 14px/1.4 var(--lp-font-body);
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.lp-forgot-btn:hover:not(:disabled) {
+  color: var(--lp-ink);
+}
+
+.lp-reg-spacer {
+  height: 8px;
+}
+
+.lp-reg-spacer--mobile {
+  height: 6px;
+}
+
+.lp-btn-primary {
+  width: 100%;
+  height: var(--lp-btn-h-desktop);
+  min-height: var(--lp-touch-min);
+  border: 0;
+  border-radius: var(--lp-radius-field);
+  background: var(--lp-primary);
+  color: var(--lp-white);
+  font: 600 16px/1 var(--lp-font-body);
+  box-shadow: var(--lp-shadow-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: filter var(--lp-dur-fast) ease, transform var(--lp-dur-fast) ease;
+}
+
+.lp-btn-primary:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+.lp-btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.lp-btn-primary--mobile {
+  height: var(--lp-btn-h-mobile);
+}
+
+.lp-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  font: 400 13px/1 var(--lp-font-body);
+  color: var(--lp-muted);
+}
+
+.lp-divider--mobile {
+  margin: 12px 0;
+}
+
+.lp-divider-line {
+  flex: 1;
+  height: 1px;
+  background: var(--lp-divider);
+}
+
+.lp-btn-google {
+  width: 100%;
+  height: var(--lp-btn-h-desktop);
+  min-height: var(--lp-touch-min);
+  border: 1.5px solid var(--lp-field-border);
+  border-radius: var(--lp-radius-field);
+  background: var(--lp-white);
+  color: var(--lp-ink);
+  font: 600 15px/1 var(--lp-font-body);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: background-color var(--lp-dur-fast) ease, border-color var(--lp-dur-fast) ease, transform var(--lp-dur-fast) ease;
+}
+
+.lp-btn-google:hover:not(:disabled) {
+  background: var(--lp-field-bg);
+  border-color: var(--lp-muted);
+}
+
+.lp-btn-google:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.lp-btn-google--mobile {
+  height: var(--lp-btn-h-mobile);
+}
+
+.lp-footer-note {
+  margin: 8px 0 0;
+  text-align: center;
+  font: 400 13px/1.5 var(--lp-font-body);
+  color: var(--lp-muted);
+}
+
+.lp-inline-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--lp-touch-min);
+  padding: 0 2px;
+  color: var(--lp-link);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.lp-inline-link:hover {
+  color: var(--lp-ink);
+}
+
+.lp-mobile-switch {
+  margin: 8px 0 0;
+  text-align: center;
+  font: 400 14px/1.4 var(--lp-font-body);
+  color: var(--lp-muted);
+}
+
+.lp-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--lp-touch-min);
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--lp-link);
+  font: 600 14px/1.4 var(--lp-font-body);
+}
+
+.lp-switch-btn:hover {
+  text-decoration: underline;
+}
+
+.lp-mobile-officer {
+  margin: 0;
+  text-align: center;
+  font: 400 13px/1.4 var(--lp-font-body);
+  color: var(--lp-muted);
+}
+
+.lp-mobile-officer .lp-inline-link {
+  align-items: flex-start;
+  padding-top: 2px;
+}
+
+/* Override global 0.01ms !important rule in index.css so bubbles stay visible instead of ending at opacity 0. */
+@media (prefers-reduced-motion: reduce) {
+  .lp-bubble {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: translateX(-50%) !important;
+  }
+  .lp-mascot-img {
+    animation: none !important;
+    transform: none !important;
+  }
+  .lp-overlay,
+  .lp-overlay-btn,
+  .lp-back-btn,
+  .lp-input,
+  .lp-btn-primary,
+  .lp-btn-google {
+    transition: none !important;
+  }
+}
