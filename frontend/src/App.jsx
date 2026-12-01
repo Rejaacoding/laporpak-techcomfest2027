@@ -43,12 +43,15 @@ function RouteFallback() {
 }
 
 function RouteThemeSync() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const { setTheme } = useTheme();
 
   useEffect(() => {
     setTheme(getThemeForPath(pathname));
-  }, [pathname, setTheme]);
+    if (!hash) {
+      window.scrollTo(0, 0);
+    }
+  }, [pathname, hash, setTheme]);
 
   return null;
 }

@@ -29,7 +29,11 @@ export function useNavbarScroll({
   hideThreshold = 96,
 }: UseNavbarScrollOptions = {}) {
   const { pathname } = useLocation();
-  const [scrolled, setScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const y = window.scrollY ?? window.pageYOffset ?? 0;
+    return Math.max(0, y) > backdropThreshold;
+  });
   const [hidden, setHidden] = useState(false);
 
   const trackerRef = useRef<NavbarScrollTrackerState>({

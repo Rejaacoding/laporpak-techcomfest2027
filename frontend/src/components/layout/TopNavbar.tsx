@@ -55,6 +55,7 @@ export function TopNavbar({
     width: number;
     visible: boolean;
   }>({ left: 0, width: 0, visible: false });
+  const [pillTransitionEnabled, setPillTransitionEnabled] = useState(false);
 
   const { scrolled, hidden } = useNavbarScroll({
     lockedVisible: mobileMenuOpen || focusWithin,
@@ -99,6 +100,17 @@ export function TopNavbar({
   useLayoutEffect(() => {
     measurePill();
   }, [measurePill, visibleItems]);
+
+  useEffect(() => {
+    if (!pillStyle.visible) {
+      setPillTransitionEnabled(false);
+      return undefined;
+    }
+    const rafId = window.requestAnimationFrame(() => {
+      setPillTransitionEnabled(true);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [pillStyle.visible]);
 
   useEffect(() => {
     window.addEventListener("resize", measurePill);
@@ -167,7 +179,7 @@ export function TopNavbar({
             aria-label="Navigasi utama"
             onMouseLeave={() => setHoveredTo(null)}
             className={[
-              "hidden md:inline-flex relative items-center gap-1 rounded-full border p-1 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              "hidden md:inline-flex relative items-center gap-1 rounded-full border p-1 transition-[background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
               isFloatingTransparent
                 ? "bg-surface/80 backdrop-blur-xl backdrop-saturate-150 border-line/85 shadow-card"
                 : scrolled
@@ -177,7 +189,12 @@ export function TopNavbar({
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-brand shadow-sm transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              className={[
+                "pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-brand shadow-sm motion-reduce:transition-none",
+                pillTransitionEnabled
+                  ? "transition-[transform,width,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  : "transition-none",
+              ].join(" ")}
               style={{
                 width: `${pillStyle.width}px`,
                 transform: `translate3d(${pillStyle.left}px, 0, 0)`,
@@ -201,12 +218,12 @@ export function TopNavbar({
                   aria-current={active ? "page" : undefined}
                   className={[
                     "relative z-10 inline-flex items-center h-9 px-4 rounded-full",
-                    "font-head text-sm leading-5 whitespace-nowrap",
-                    "transition-colors duration-200 motion-reduce:transition-none active:scale-[0.97]",
+                    "font-head font-semibold text-sm leading-5 whitespace-nowrap",
+                    "transition-colors duration-200 motion-reduce:transition-none",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2",
                     isHighlighted
-                      ? "text-brand-fg font-semibold"
-                      : "text-fg-muted font-medium hover:text-fg",
+                      ? "text-brand-fg"
+                      : "text-fg-muted hover:text-fg",
                   ].join(" ")}
                 >
                   {item.itemLabel}
