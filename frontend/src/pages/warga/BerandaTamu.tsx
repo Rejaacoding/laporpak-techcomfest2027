@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
+  Camera,
   ChevronRight,
   Eye,
   MapPin,
@@ -377,19 +378,19 @@ export function BerandaTamu() {
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 w-full sm:w-auto pt-1">
               <Link
-                to="/login?mode=register"
-                state={{ initialMode: "register", from: "/" }}
+                to="/lapor"
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-brand text-brand-fg min-h-12 px-7 text-base font-head font-semibold shadow-elevated hover:brightness-110 active:brightness-95 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
               >
-                <UserPlus className="size-4 shrink-0" aria-hidden="true" />
-                <span>Buat Akun Warga</span>
+                <Camera className="size-4 shrink-0" aria-hidden="true" />
+                <span>Ayo Buat Laporan</span>
               </Link>
 
               <Link
-                to="/login"
+                to="/peta"
                 className="inline-flex items-center justify-center gap-2 rounded-full border border-line/80 bg-surface/90 backdrop-blur-sm text-fg min-h-12 px-7 text-base font-head font-semibold shadow-card hover:bg-surface-2 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
               >
-                <span>Sudah punya akun? Masuk</span>
+                <MapPin className="size-4 shrink-0 text-brand" aria-hidden="true" />
+                <span>Lihat Peta Laporan</span>
               </Link>
             </div>
 
