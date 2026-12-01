@@ -145,25 +145,16 @@ export function RegisterForm({
       />
 
       {isMobile ? (
-        <>
-          <p className="lp-mobile-switch">
-            Sudah punya akun?{" "}
-            <button
-              type="button"
-              className="lp-switch-btn"
-              onClick={onSwitchToLogin}
-            >
-              Masuk
-            </button>
-          </p>
-          <p className="lp-mobile-officer">
-            Petugas dinas baru?
-            <br />
-            <Link to="/aktivasi-mitra" className="lp-inline-link">
-              Aktifkan akun dengan kode undangan
-            </Link>
-          </p>
-        </>
+        <p className="lp-mobile-switch">
+          Sudah punya akun?{" "}
+          <button
+            type="button"
+            className="lp-switch-btn"
+            onClick={onSwitchToLogin}
+          >
+            Masuk
+          </button>
+        </p>
       ) : null}
     </>
   );

@@ -139,17 +139,12 @@ export function LoginForm({
         onClick={onGoogleLogin}
       />
 
-      {!isMobile ? (
-        <p className="lp-footer-note">
-          Petugas dinas baru?{" "}
-          <Link to="/aktivasi-mitra" className="lp-inline-link">Aktifkan akun dengan kode undangan</Link>
-        </p>
-      ) : (
+      {isMobile ? (
         <p className="lp-mobile-switch">
           Belum punya akun?{" "}
           <button type="button" className="lp-switch-btn" onClick={onSwitchToRegister}>Daftar warga</button>
         </p>
-      )}
+      ) : null}
     </>
   );
 }

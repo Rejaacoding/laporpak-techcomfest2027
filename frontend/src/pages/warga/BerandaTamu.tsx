@@ -1022,16 +1022,13 @@ export function BerandaTamu() {
                 </h3>
                 <ul className="flex flex-col gap-2 font-sans text-sm font-medium text-fg">
                   <li>
-                    <Link
-                      to="/aktivasi-mitra"
-                      className="hover:text-brand transition-colors"
-                    >
-                      Aktivasi Dinas
+                    <Link to="/dinas" className="hover:text-brand transition-colors">
+                      Portal Dinas
                     </Link>
                   </li>
                   <li>
-                    <Link to="/dinas" className="hover:text-brand transition-colors">
-                      Portal Dinas
+                    <Link to="/catatan" className="hover:text-brand transition-colors">
+                      Catatan Kerja Dinas
                     </Link>
                   </li>
                 </ul>

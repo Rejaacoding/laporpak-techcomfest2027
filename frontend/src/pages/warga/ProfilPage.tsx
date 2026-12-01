@@ -96,16 +96,6 @@ function ProfilTamu() {
               <span>Sudah Punya Akun</span>
             </Link>
           </div>
-
-          <p className="font-sans text-xs text-fg-muted">
-            Petugas instansi pemerintah?{" "}
-            <Link
-              to="/aktivasi-mitra"
-              className="font-semibold text-brand hover:underline"
-            >
-              Aktifkan akun dinas dengan kode undangan
-            </Link>
-          </p>
         </Card>
 
         {/* Kanan: Pratinjau Kartu Alias & Tangga Skor Kepercayaan */}
@@ -174,10 +164,10 @@ export function WargaProfilPage() {
   if (authLoading) {
     return (
       <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
-        <div className="hidden md:block">
+        <div className="hidden md:contents">
           <TopNavbar />
         </div>
-        <div className="md:hidden">
+        <div className="contents md:hidden">
           <Header />
         </div>
         <main className="max-w-3xl w-full mx-auto px-4 py-12 flex items-center justify-center">
@@ -192,10 +182,10 @@ export function WargaProfilPage() {
   if (!user) {
     return (
       <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
-        <div className="hidden md:block">
+        <div className="hidden md:contents">
           <TopNavbar />
         </div>
-        <div className="md:hidden">
+        <div className="contents md:hidden">
           <Header />
         </div>
         <ProfilTamu />
