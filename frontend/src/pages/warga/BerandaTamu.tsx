@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, MapPin, MoveHorizontal, UserPlus } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronRight,
+  Eye,
+  MapPin,
+  MoveHorizontal,
+  ShieldCheck,
+  UserPlus,
+} from "lucide-react";
 import { CATEGORIES } from "../../constants/designTokens.js";
 import { getRapor } from "../../services/api.js";
 import { mapRaporResponse } from "../../utils/ticketMappers.ts";
@@ -480,10 +488,25 @@ export function BerandaTamu() {
             </RevealBlock>
 
             <RevealBlock delayMs={90} className="lg:col-span-7 flex flex-col gap-3">
-              <div className="flex items-baseline justify-between gap-2">
-                <h3 className="font-head font-semibold text-base text-fg">
-                  Empat instansi mitra yang langsung terikat tenggat
-                </h3>
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <img
+                    src="/mascots/bero.webp"
+                    alt="Bero, maskot petugas dinas lapangan"
+                    width={36}
+                    height={36}
+                    decoding="async"
+                    className="size-9 rounded-full border border-line bg-surface object-contain p-0.5 shrink-0 shadow-card"
+                  />
+                  <div className="min-w-0">
+                    <h3 className="font-head font-semibold text-base text-fg leading-snug">
+                      Empat instansi mitra yang langsung terikat tenggat
+                    </h3>
+                    <p className="font-sans text-xs text-fg-muted">
+                      Dikawal Bero sebagai perwakilan petugas penindak laporan
+                    </p>
+                  </div>
+                </div>
                 <Link
                   to="/catatan"
                   className="inline-flex items-center gap-1 font-head text-xs font-semibold text-brand hover:underline shrink-0"
@@ -591,7 +614,7 @@ export function BerandaTamu() {
                 </p>
               </div>
 
-              <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-surface-2 select-none">
+              <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden border border-line/80 bg-surface-2 shadow-card select-none">
                 <img
                   src={activeSample.after}
                   alt={`Kondisi ${activeCategory.label} setelah diperbaiki dinas dan lolos uji warga`}
@@ -607,20 +630,39 @@ export function BerandaTamu() {
                   style={{ clipPath: `inset(0 ${100 - comparePos}% 0 0)` }}
                 />
 
-                <span className="pointer-events-none absolute top-3 left-3 rounded-lg bg-[#1C1917]/85 px-3 py-1 font-head text-xs font-semibold text-white">
-                  Sebelum · Foto warga
+                <span className="pointer-events-none absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-lg bg-[#1C1917]/85 px-2.5 py-1 font-head text-xs font-semibold text-white shadow-sm">
+                  <img
+                    src="/mascots/pipit.webp"
+                    alt=""
+                    aria-hidden="true"
+                    width={16}
+                    height={16}
+                    className="size-4 rounded-full bg-white/95 object-contain"
+                  />
+                  <span>Sebelum · Warga</span>
                 </span>
-                <span className="pointer-events-none absolute top-3 right-3 rounded-lg bg-brand px-3 py-1 font-head text-xs font-semibold text-white">
-                  Sesudah · Lolos uji warga
+                <span className="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-lg bg-brand/95 px-2.5 py-1 font-head text-xs font-semibold text-white shadow-sm">
+                  <img
+                    src="/mascots/bero.webp"
+                    alt=""
+                    aria-hidden="true"
+                    width={16}
+                    height={16}
+                    className="size-4 rounded-full bg-white/95 object-contain"
+                  />
+                  <span>Sesudah · Dinas</span>
                 </span>
 
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 w-0.5 bg-white"
+                  className="pointer-events-none absolute inset-y-0 w-0.5 bg-white shadow-[0_0_8px_rgba(0,0,0,0.4)]"
                   style={{ left: `${comparePos}%` }}
                 >
-                  <span className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-10 rounded-full bg-surface text-fg flex items-center justify-center">
-                    <MoveHorizontal className="size-4 text-brand" />
+                  <span className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-9 px-2.5 rounded-full border border-line/80 bg-surface/95 text-fg shadow-elevated inline-flex items-center gap-1 whitespace-nowrap">
+                    <MoveHorizontal className="size-3.5 text-brand" />
+                    <span className="font-head text-[11px] font-semibold">
+                      Geser
+                    </span>
                   </span>
                 </div>
 
@@ -702,7 +744,7 @@ export function BerandaTamu() {
                           {kelompok.waktu}
                         </span>
                       </div>
-                      <div className="flex flex-col gap-1">
+                      <div className="flex flex-col gap-1.5">
                         {items.map((kategori) => {
                           const selected = kategori.code === activeCategory.code;
                           return (
@@ -712,10 +754,10 @@ export function BerandaTamu() {
                               aria-pressed={selected}
                               onClick={() => setSelectedCode(kategori.code)}
                               className={[
-                                "w-full text-left rounded-xl px-3.5 py-2.5 font-sans text-[15px] flex items-center justify-between gap-3 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                                "group w-full text-left rounded-xl border px-3.5 py-2.5 font-sans text-[15px] flex items-center justify-between gap-3 transition duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
                                 selected
-                                  ? "bg-surface-2 font-semibold text-fg"
-                                  : "font-medium text-fg/80 hover:bg-surface-2/60 hover:text-fg",
+                                  ? "border-brand bg-surface font-semibold text-fg shadow-card"
+                                  : "border-line/80 bg-surface/65 font-medium text-fg/85 hover:border-brand/50 hover:bg-surface hover:text-fg",
                               ].join(" ")}
                             >
                               <span className="flex items-center gap-2.5 min-w-0">
@@ -723,15 +765,21 @@ export function BerandaTamu() {
                                   aria-hidden="true"
                                   className={[
                                     "size-2 rounded-full shrink-0 transition-colors",
-                                    selected ? "bg-brand" : "bg-brand/30",
+                                    selected ? "bg-brand" : "bg-brand/35 group-hover:bg-brand/70",
                                   ].join(" ")}
                                 />
                                 <span className="truncate">{kategori.label}</span>
                               </span>
-                              {selected && (
-                                <span className="font-head text-xs font-semibold text-brand shrink-0">
-                                  Ditampilkan
+                              {selected ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 font-head text-[11px] font-semibold text-brand shrink-0">
+                                  <Eye className="size-3" aria-hidden="true" />
+                                  <span>Ditampilkan</span>
                                 </span>
+                              ) : (
+                                <ChevronRight
+                                  className="size-4 text-fg-muted group-hover:text-brand group-hover:translate-x-0.5 transition shrink-0"
+                                  aria-hidden="true"
+                                />
                               )}
                             </button>
                           );
@@ -751,7 +799,7 @@ export function BerandaTamu() {
           className="w-full bg-[#0B3B37] text-[#FFFBF5] py-16 md:py-24"
         >
           <div className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-            <RevealBlock className="lg:col-span-5 flex flex-col gap-4">
+            <RevealBlock className="lg:col-span-5 flex flex-col gap-5">
               <h2
                 id="judul-jaminan-warga"
                 className="font-head font-bold text-3xl sm:text-4xl leading-tight tracking-tight text-[#FFFBF5]"
@@ -762,6 +810,32 @@ export function BerandaTamu() {
                 Kami merancang perlindungan privasi pelapor dan segel data sejak
                 awal agar warga berani melapor dengan tenang dan jujur.
               </p>
+
+              {/* Kartu mini contoh samaran warga memakai avatar Pipit */}
+              <div className="inline-flex items-center gap-3.5 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-sm max-w-sm">
+                <img
+                  src="/mascots/pipit.webp"
+                  alt="Avatar samaran Pipit untuk warga pelapor"
+                  width={44}
+                  height={44}
+                  decoding="async"
+                  className="size-11 rounded-full bg-[#FFFBF5] object-contain p-0.5 shrink-0"
+                />
+                <div className="min-w-0 flex flex-col gap-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono text-xs font-semibold text-[#FFFBF5] truncate">
+                      Warga-Delta-402
+                    </span>
+                    <ShieldCheck
+                      className="size-3.5 text-[#8BE0CF] shrink-0"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <p className="font-sans text-xs text-[#D6EDE9]/90 leading-snug">
+                    Nama asli diganti samaran · Data kamera dihapus, titik ±11 m.
+                  </p>
+                </div>
+              </div>
             </RevealBlock>
 
             <div className="lg:col-span-7 flex flex-col gap-8">
