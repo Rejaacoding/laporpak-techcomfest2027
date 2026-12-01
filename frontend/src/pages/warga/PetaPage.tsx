@@ -54,6 +54,7 @@ export function WargaPetaPage() {
   const [query, setQuery] = useState("");
   const [chip, setChip] = useState<string>("Semua");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [brokenEvidenceUrl, setBrokenEvidenceUrl] = useState<string | null>(null);
   const [userCoords, setUserCoords] = useState<UserCoords | null>(null);
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
   const [gpsLoading, setGpsLoading] = useState(false);
@@ -320,39 +321,44 @@ export function WargaPetaPage() {
                     </span>
                   </div>
 
-                  <div className="flex items-start gap-3">
-                    {selectedPin.isNsfwPendingReview ? (
-                      <div className="w-[76px] h-[76px] shrink-0 rounded-xl border border-line overflow-hidden bg-slate-800 flex items-center justify-center p-1.5">
-                        <span className="font-sans text-[11px] font-semibold leading-3 text-slate-200 text-center">
-                          Disamarkan
-                        </span>
-                      </div>
-                    ) : selectedPin.beforePhotoUrl ? (
-                      <img
-                        src={selectedPin.beforePhotoUrl}
-                        alt={`Foto bukti ${selectedPin.title}`}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-[76px] h-[76px] shrink-0 rounded-xl object-cover border border-line"
-                      />
-                    ) : (
-                      <div className="w-[76px] h-[76px] shrink-0 rounded-xl border border-line bg-surface-2 flex items-center justify-center">
-                        <Camera
-                          className="size-5 text-fg-muted/60"
-                          aria-hidden="true"
-                        />
-                      </div>
-                    )}
-
-                    <div className="min-w-0 flex flex-col gap-1">
-                      <h2 className="font-head font-semibold text-[15px] leading-5 text-fg">
-                        {selectedPin.title} · {selectedPin.displayCode}
-                      </h2>
-
-                      <p className="font-sans text-xs text-fg-muted truncate">
-                        {selectedPin.location} · {selectedPin.departmentLabel}
-                      </p>
+                  {selectedPin.isNsfwPendingReview ? (
+                    <div className="w-full h-[140px] sm:h-[156px] rounded-xl border border-line overflow-hidden bg-slate-800 flex items-center justify-center px-4">
+                      <span className="font-sans text-xs font-semibold text-slate-200 text-center">
+                        Foto disamarkan (sedang ditinjau)
+                      </span>
                     </div>
+                  ) : selectedPin.beforePhotoUrl &&
+                    brokenEvidenceUrl !== selectedPin.beforePhotoUrl ? (
+                    <img
+                      src={selectedPin.beforePhotoUrl}
+                      alt={`Foto bukti ${selectedPin.title}`}
+                      loading="lazy"
+                      decoding="async"
+                      onError={() =>
+                        setBrokenEvidenceUrl(selectedPin.beforePhotoUrl ?? null)
+                      }
+                      className="w-full h-[140px] sm:h-[156px] rounded-xl object-cover border border-line"
+                    />
+                  ) : (
+                    <div className="w-full h-[140px] sm:h-[156px] rounded-xl border border-line bg-surface-2 flex flex-col items-center justify-center gap-1.5 px-4">
+                      <Camera
+                        className="size-5 text-fg-muted/60"
+                        aria-hidden="true"
+                      />
+                      <span className="font-sans text-[11px] font-semibold text-fg-muted text-center">
+                        Foto bukti belum tersedia
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="min-w-0 flex flex-col gap-1">
+                    <h2 className="font-head font-semibold text-[15px] leading-5 text-fg">
+                      {selectedPin.title} · {selectedPin.displayCode}
+                    </h2>
+
+                    <p className="font-sans text-xs text-fg-muted truncate">
+                      {selectedPin.location} · {selectedPin.departmentLabel}
+                    </p>
                   </div>
 
                   <div className="flex items-center justify-between gap-2 text-xs pt-1 border-t border-line/70">

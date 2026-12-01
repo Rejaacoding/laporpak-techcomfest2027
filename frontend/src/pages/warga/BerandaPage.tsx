@@ -112,6 +112,7 @@ function BerandaWargaMasuk() {
   const [userCoords, setUserCoords] = useState<KoordinatPengguna | null>(null);
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
   const [gpsLoading, setGpsLoading] = useState(false);
+  const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
 
   const loadTickets = useCallback(
     async ({ silent = false }: { silent?: boolean } = {}) => {
@@ -426,9 +427,11 @@ function BerandaWargaMasuk() {
               <CivicLeafletMap
                 pins={mapPins}
                 showPhotoPins
+                selectedPinId={selectedPinId}
+                onSelectPin={setSelectedPinId}
+                onOpenDetail={(pinId) => navigate(`/tiket/${pinId}`)}
                 userCoords={userCoords}
                 focusTarget={focusTarget}
-                onSelectPin={(pinId) => navigate(`/tiket/${pinId}`)}
                 ariaLabel="Peta interaktif laporan warga Surabaya dan Sidoarjo"
               />
 

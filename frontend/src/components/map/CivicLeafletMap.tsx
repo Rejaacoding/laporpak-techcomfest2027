@@ -62,6 +62,8 @@ export interface CivicLeafletMapProps {
   selectedClusterId?: string | null;
   onSelectPin?: (pinId: string) => void;
   onSelectCluster?: (clusterId: string) => void;
+  /** When provided, photo popups include a "Buka Detail" action. */
+  onOpenDetail?: (pinId: string) => void;
   userCoords?: { lat: number; lng: number } | null;
   /** Optional circle around userCoords (e.g. 50 m quota radius on /lapor) */
   userRadiusMeters?: number;
@@ -124,6 +126,7 @@ export function CivicLeafletMap({
   selectedClusterId = null,
   onSelectPin,
   onSelectCluster,
+  onOpenDetail,
   userCoords = null,
   userRadiusMeters,
   focusTarget = null,
@@ -142,6 +145,8 @@ export function CivicLeafletMap({
   const userLayerRef = useRef<L.LayerGroup | null>(null);
   const onSelectPinRef = useRef(onSelectPin);
   const onSelectClusterRef = useRef(onSelectCluster);
+  const onOpenDetailRef = useRef(onOpenDetail);
+  const openPopupPinIdRef = useRef<string | null>(null);
   const initialCenterRef = useRef(defaultCenter);
   const initialZoomRef = useRef(defaultZoom);
   const lastPinSigRef = useRef("");
@@ -150,6 +155,7 @@ export function CivicLeafletMap({
 
   onSelectPinRef.current = onSelectPin;
   onSelectClusterRef.current = onSelectCluster;
+  onOpenDetailRef.current = onOpenDetail;
 
   // Initialize Leaflet map once
   useEffect(() => {
@@ -245,6 +251,7 @@ export function CivicLeafletMap({
     if (sig === lastPinSigRef.current) return;
     lastPinSigRef.current = sig;
 
+    const reopenPinId = openPopupPinIdRef.current;
     layer.clearLayers();
     for (const pin of pins) {
       const lat = pin.lat == null ? Number.NaN : Number(pin.lat);
@@ -254,13 +261,10 @@ export function CivicLeafletMap({
       const meta = TICKET_STATUSES[pin.status] || TICKET_STATUSES.OPEN;
       const isSelected = pin.id === selectedPinId;
       const isUrgent = pin.status === "OVERDUE" || pin.status === "ESCALATED";
-      const safePhotoUrl = sanitizeImageUrl(pin.photoUrl);
-      const showPhoto =
-        showPhotoPins && Boolean(safePhotoUrl) && !pin.isNsfwPendingReview;
-      const size = showPhoto ? (isSelected ? 44 : 36) : isSelected ? 26 : 18;
-      const ringSize = showPhoto ? 0 : isSelected ? 40 : isUrgent ? 30 : 0;
+      const size = isSelected ? 26 : 18;
+      const ringSize = isSelected ? 40 : isUrgent ? 30 : 0;
 
-      const dotHtml = `
+      const html = `
         <div class="civic-pin-wrap ${isSelected ? "is-selected" : ""}" style="width:${size}px;height:${size}px;">
           ${
             ringSize > 0
@@ -275,22 +279,11 @@ export function CivicLeafletMap({
         </div>
       `;
 
-      const photoHtml = `
-        <div class="civic-pin-wrap ${isSelected ? "is-selected" : ""}" style="width:${size}px;height:${size}px;">
-          <span class="civic-pin-photo" style="width:${size}px;height:${size}px;border-color:${meta.pinHex};background-color:${meta.pinHex};">
-            <img src="${escapeHtml(safePhotoUrl || "")}" alt="" loading="lazy" decoding="async" class="civic-pin-photo-img" onerror="this.parentElement.classList.add('is-broken')" />
-          </span>
-          <span class="civic-pin-pointer" style="border-top-color:${meta.pinHex};"></span>
-        </div>
-      `;
-
-      const html = showPhoto ? photoHtml : dotHtml;
-
       const icon = L.divIcon({
         html,
         className: "civic-leaflet-divicon",
         iconSize: [size, size],
-        iconAnchor: [size / 2, showPhoto ? size + 5 : size / 2],
+        iconAnchor: [size / 2, size / 2],
       });
 
       const marker = L.marker([lat, lng], {
@@ -302,21 +295,62 @@ export function CivicLeafletMap({
       const metaText = escapeHtml(
         `${meta.label}${codeText ? ` · ${codeText}` : ""}`
       );
-      const tooltipHtml = showPhoto
-        ? `<div class="civic-tip civic-tip-row"><img class="civic-tip-thumb" src="${escapeHtml(
-            safePhotoUrl || ""
-          )}" alt="" loading="lazy" decoding="async" /><div class="civic-tip-text"><strong>${escapeHtml(
-            pin.title
-          )}</strong><span>${metaText}</span></div></div>`
-        : `<div class="civic-tip"><strong>${escapeHtml(
-            pin.title
-          )}</strong><span>${metaText}</span></div>`;
 
-      marker.bindTooltip(tooltipHtml, {
-        direction: "top",
-        offset: [0, showPhoto ? -(size + 9) : -(size / 2 + 4)],
-        opacity: 0.98,
-      });
+      marker.bindTooltip(
+        `<div class="civic-tip"><strong>${escapeHtml(
+          pin.title
+        )}</strong><span>${metaText}</span></div>`,
+        { direction: "top", offset: [0, -(size / 2 + 4)], opacity: 0.98 }
+      );
+
+      if (showPhotoPins) {
+        const safePhotoUrl = sanitizeImageUrl(pin.photoUrl);
+        const mediaHtml = pin.isNsfwPendingReview
+          ? `<div class="civic-popup-media civic-popup-media--muted"><span>Foto disamarkan (sedang ditinjau)</span></div>`
+          : safePhotoUrl
+          ? `<div class="civic-popup-media">
+               <img src="${escapeHtml(
+                 safePhotoUrl
+               )}" alt="" loading="lazy" decoding="async" class="civic-popup-img" onerror="this.parentElement.classList.add('is-broken')" />
+               <span class="civic-popup-fallback">Foto bukti belum tersedia</span>
+             </div>`
+          : `<div class="civic-popup-media civic-popup-media--empty"><span>Foto bukti belum tersedia</span></div>`;
+
+        const detailAction = onOpenDetailRef.current
+          ? `<button type="button" class="civic-popup-cta" data-civic-open-detail>Buka Detail →</button>`
+          : "";
+
+        marker.bindPopup(
+          `<div class="civic-photo-popup">
+             ${mediaHtml}
+             <strong class="civic-popup-title">${escapeHtml(pin.title)}</strong>
+             <span class="civic-popup-meta">${metaText}</span>
+             ${detailAction}
+           </div>`,
+          {
+            className: "civic-photo-popup-shell",
+            minWidth: 240,
+            maxWidth: 280,
+            autoPanPadding: [24, 24],
+          }
+        );
+
+        marker.on("popupopen", () => {
+          openPopupPinIdRef.current = pin.id;
+          const popupEl = marker.getPopup()?.getElement();
+          const detailBtn =
+            popupEl?.querySelector<HTMLButtonElement>("[data-civic-open-detail]");
+          if (detailBtn) {
+            detailBtn.onclick = () => onOpenDetailRef.current?.(pin.id);
+          }
+        });
+
+        marker.on("popupclose", () => {
+          if (openPopupPinIdRef.current === pin.id) {
+            openPopupPinIdRef.current = null;
+          }
+        });
+      }
 
       marker.on("click", () => {
         onSelectPinRef.current?.(pin.id);
@@ -329,6 +363,10 @@ export function CivicLeafletMap({
       });
 
       marker.addTo(layer);
+
+      if (showPhotoPins && reopenPinId === pin.id) {
+        marker.openPopup();
+      }
     }
   }, [pins, selectedPinId, showPhotoPins]);
 
