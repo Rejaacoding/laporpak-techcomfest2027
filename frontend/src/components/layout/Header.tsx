@@ -2,7 +2,6 @@ import { useCallback, useId, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.tsx";
 import { useNavbarScroll } from "../../hooks/useNavbarScroll.ts";
-import { Button } from "../ui/index.js";
 import { openProfileDrawer } from "./ProfileDrawer.tsx";
 import {
   BurgerToggleButton,
@@ -132,9 +131,13 @@ export function Header({
               </span>
             </button>
           ) : (
-            <Button variant="primary" size="sm" onClick={handleLogin}>
+            <button
+              type="button"
+              onClick={handleLogin}
+              className="inline-flex items-center justify-center rounded-full bg-brand text-brand-fg px-4 h-9 text-xs font-head font-semibold shadow-card hover:brightness-110 active:scale-[0.97] transition duration-150 ease-out motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface cursor-pointer"
+            >
               Masuk
-            </Button>
+            </button>
           )}
 
           <BurgerToggleButton

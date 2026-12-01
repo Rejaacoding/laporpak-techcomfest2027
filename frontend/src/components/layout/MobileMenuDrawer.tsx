@@ -66,7 +66,7 @@ export interface BurgerToggleButtonProps {
 }
 
 /**
- * Animated two-bar hamburger button morphing smoothly into a close X icon.
+ * Minimalist asymmetric two-bar menu toggle morphing smoothly into a close X icon.
  */
 export function BurgerToggleButton({
   open,
@@ -82,30 +82,24 @@ export function BurgerToggleButton({
       aria-controls={controlsId}
       aria-label={open ? "Tutup menu navigasi" : "Buka menu navigasi"}
       className={[
-        "relative inline-flex size-10 items-center justify-center rounded-full",
-        "border border-line bg-surface/90 text-fg backdrop-blur-sm cursor-pointer",
-        "hover:bg-surface-2 transition-colors duration-150 ease-out motion-reduce:transition-none",
+        "relative inline-flex size-10 items-center justify-center rounded-xl",
+        "text-fg cursor-pointer hover:bg-fg/5 active:scale-[0.94]",
+        "transition-[background-color,transform] duration-150 ease-out motion-reduce:transition-none",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
         className,
       ].join(" ")}
     >
-      <span className="relative size-4" aria-hidden="true">
+      <span className="relative h-4 w-[18px]" aria-hidden="true">
         <span
           className={[
-            "absolute left-0 h-0.5 w-4 rounded-full bg-current transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-            open ? "top-[7px] rotate-45" : "top-1",
+            "absolute left-0 h-[2px] rounded-full bg-current transition-[transform,width,top] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            open ? "top-[7px] w-[18px] rotate-45" : "top-[4px] w-3",
           ].join(" ")}
         />
         <span
           className={[
-            "absolute left-0 top-[7px] h-0.5 w-4 rounded-full bg-current transition-opacity duration-150 motion-reduce:transition-none",
-            open ? "opacity-0" : "opacity-100",
-          ].join(" ")}
-        />
-        <span
-          className={[
-            "absolute left-0 h-0.5 w-4 rounded-full bg-current transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-            open ? "top-[7px] -rotate-45" : "top-3",
+            "absolute left-0 h-[2px] w-[18px] rounded-full bg-current transition-[transform,top] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            open ? "top-[7px] -rotate-45" : "top-[11px]",
           ].join(" ")}
         />
       </span>
@@ -186,16 +180,16 @@ export function MobileMenuDrawer({
       role="dialog"
       aria-modal="true"
       aria-label="Menu navigasi LaporPAK!"
-      className="fixed inset-0 z-50 md:hidden flex flex-col justify-start px-3 pt-3 pb-6"
+      className="fixed inset-0 z-50 md:hidden flex flex-col justify-start"
     >
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 bg-slate-950/45 backdrop-blur-sm animate-lapor-fade"
+        className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm animate-lapor-fade"
       />
 
-      <div className="relative z-10 w-full max-w-md mx-auto rounded-3xl border border-line bg-surface shadow-modal overflow-hidden animate-lapor-sheet">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-line">
+      <div className="relative z-10 w-full rounded-b-3xl border-b border-line/80 bg-surface/95 backdrop-blur-xl shadow-modal overflow-hidden animate-lapor-top-sheet">
+        <div className="h-14 flex items-center justify-between px-4 border-b border-line/60">
           <div className="flex items-center gap-2.5">
             <img
               src="/mascots/logo.webp"
@@ -213,13 +207,13 @@ export function MobileMenuDrawer({
             type="button"
             onClick={onClose}
             aria-label="Tutup menu navigasi"
-            className="inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface-2 text-fg hover:brightness-95 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="inline-flex size-10 items-center justify-center rounded-xl text-fg hover:bg-fg/5 active:scale-[0.94] transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            <X className="size-4" aria-hidden="true" />
+            <X className="size-5" aria-hidden="true" />
           </button>
         </div>
 
-        <nav aria-label="Daftar halaman" className="p-3 flex flex-col gap-1.5">
+        <nav aria-label="Daftar halaman" className="px-4 py-3 flex flex-col gap-1">
           {items.map((item, idx) => {
             const active = isActiveRoute(item.targetTo);
             return (
@@ -227,17 +221,25 @@ export function MobileMenuDrawer({
                 key={`${item.to}-${item.targetTo}`}
                 to={item.targetTo}
                 onClick={onClose}
-                style={{ animationDelay: `${60 + idx * 45}ms` }}
+                style={{ animationDelay: `${50 + idx * 45}ms` }}
                 aria-current={active ? "page" : undefined}
                 className={[
                   "animate-lapor-stagger flex items-center justify-between rounded-2xl px-4 py-3 font-head text-[15px] transition-colors duration-150",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
                   active
                     ? "bg-brand text-brand-fg font-semibold shadow-card"
-                    : "text-fg hover:bg-surface-2 font-medium",
+                    : "text-fg hover:bg-surface-2/80 font-medium",
                 ].join(" ")}
               >
-                <span>{item.itemLabel}</span>
+                <span className="inline-flex items-center gap-2.5">
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="size-1.5 rounded-full bg-brand-fg"
+                    />
+                  )}
+                  <span>{item.itemLabel}</span>
+                </span>
                 <ArrowRight
                   className={[
                     "size-4 shrink-0 transition-transform duration-150",
@@ -252,7 +254,7 @@ export function MobileMenuDrawer({
 
         <div
           style={{ animationDelay: `${footerDelayMs}ms` }}
-          className="animate-lapor-stagger border-t border-line bg-surface-2/50 p-4 flex flex-col gap-2.5"
+          className="animate-lapor-stagger border-t border-line/60 bg-surface-2/50 px-4 py-3.5 flex flex-col gap-2.5"
         >
           {user ? (
             <div className="flex items-center gap-2">

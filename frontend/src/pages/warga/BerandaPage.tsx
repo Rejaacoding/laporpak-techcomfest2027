@@ -61,7 +61,7 @@ export function WargaBerandaPage() {
 
   if (sedangCekLogin) {
     return (
-      <div className="min-h-dvh bg-bg text-fg flex flex-col pb-16 md:pb-0">
+      <div className="min-h-dvh bg-bg text-fg flex flex-col">
         <div className="hidden md:block">
           <TopNavbar transparentAtTop />
         </div>
@@ -71,7 +71,6 @@ export function WargaBerandaPage() {
         <main className="max-w-7xl w-full mx-auto px-4 pt-24 pb-16 flex items-center justify-center">
           <div className="h-8 w-8 rounded-full border-2 border-line border-t-brand animate-spin" />
         </main>
-        <BottomNavbar activeTab="beranda" />
       </div>
     );
   }
@@ -79,7 +78,7 @@ export function WargaBerandaPage() {
   // Kondisi 1: Pengunjung belum login -> tampilkan beranda pengenalan web
   if (!user) {
     return (
-      <div className="min-h-dvh bg-bg text-fg flex flex-col pb-16 md:pb-0">
+      <div className="min-h-dvh bg-bg text-fg flex flex-col">
         <div className="hidden md:block">
           <TopNavbar transparentAtTop />
         </div>
@@ -87,7 +86,6 @@ export function WargaBerandaPage() {
           <Header transparentAtTop />
         </div>
         <BerandaTamu />
-        <BottomNavbar activeTab="beranda" />
       </div>
     );
   }
