@@ -1,6 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
 import {
-  CheckCircle2,
   FileEdit,
   LogIn,
   LogOut,
@@ -18,110 +17,142 @@ import {
 import { Badge, Button, Card } from "../../components/ui/index.js";
 import { loadLaporDraft } from "../../utils/laporDraft.ts";
 
-/**
- * Daftar manfaat membuat akun warga yang dijelaskan dengan bahasa sederhana.
- */
-interface ManfaatAkun {
-  judul: string;
-  penjelasan: string;
-}
-
-const MANFAAT_AKUN: ManfaatAkun[] = [
+const TINGKAT_KEPERCAYAAN = [
   {
-    judul: "Nama Samaran",
-    penjelasan:
-      "Identitas aslimu tetap aman. Publik dan dinas hanya melihat alias acak buatan sistem.",
+    skor: "0.5",
+    judul: "Akun Baru",
+    penjelasan: "Sudah bisa melapor kerusakan, mendukung laporan tetangga, dan memberi konfirmasi selesai.",
   },
   {
-    judul: "Buka Peta & Kirim Laporan",
-    penjelasan:
-      "Akses penuh peta kerusakan Surabaya–Sidoarjo, foto langsung di lokasi, dan simpan draf otomatis.",
+    skor: "1.0",
+    judul: "Warga Terpercaya",
+    penjelasan: "Terbuka setelah riwayat laporan valid. Berhak membantah foto selesai dinas bila di lapangan masih rusak.",
   },
   {
-    judul: "Ikut Cek & Nilai Kinerja Dinas",
-    penjelasan:
-      "Bantu pastikan perbaikan di lingkunganmu benar-benar selesai dan beri ulasan bintang.",
+    skor: "2.0",
+    judul: "Bobot Maksimal",
+    penjelasan: "Suara verifikasi lapangan bernilai lebih kuat sehingga hasil kerja cepat mencapai kuorum warga.",
   },
 ];
 
 /**
- * Tampilan halaman Profil khusus pengguna yang BELUM login.
- *
- * Halaman ini berdiri sendiri di /profil (tidak melempar langsung ke /login)
- * dan mengajak pengunjung membuat akun warga terlebih dahulu.
+ * Tampilan halaman Profil untuk pengunjung yang BELUM login:
+ * mempratinjau cara identitas samaran dan skor kepercayaan bekerja.
  */
 function ProfilTamu() {
+  const drafLokal = loadLaporDraft();
+  const adaDraf = Boolean(
+    drafLokal &&
+      (drafLokal.title.trim() ||
+        drafLokal.description.trim() ||
+        drafLokal.photoBase64)
+  );
+
   return (
-    <main className="max-w-3xl w-full mx-auto px-4 md:px-6 py-8 md:py-12 flex flex-col gap-6">
-      {/* Kartu ajakan utama membuat akun */}
-      <Card density="none" className="p-6 md:p-8 flex flex-col gap-6">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="size-16 rounded-2xl bg-brand-soft text-brand flex items-center justify-center shrink-0">
-            <User className="size-8" aria-hidden="true" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <Badge variant="neutral" size="sm" icon={null} className="self-start">
-              Mode Pengunjung (Belum Punya Akun)
-            </Badge>
-            <h1 className="font-head font-bold text-2xl md:text-3xl text-fg tracking-tight">
-              Buat Akun Warga Dulu untuk Mulai Mengawal Lingkunganmu
+    <main className="max-w-5xl w-full mx-auto px-4 md:px-6 py-7 md:py-12 flex flex-col gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Kiri: Penjelasan Identitas Samaran & Ajakan Masuk */}
+        <Card density="none" className="lg:col-span-6 p-6 md:p-7 flex flex-col gap-5">
+          <div className="flex flex-col gap-2">
+            <span className="inline-flex items-center gap-1.5 font-head text-xs font-semibold text-brand">
+              <ShieldCheck className="size-4" aria-hidden="true" />
+              <span>Profil &amp; Identitas Samaran</span>
+            </span>
+            <h1 className="font-head font-bold text-2xl md:text-[30px] md:leading-tight text-fg tracking-tight">
+              Awasi fasilitas kota tanpa membuka identitas aslimu
             </h1>
-            <p className="font-sans text-sm md:text-base text-fg-muted leading-relaxed">
-              Pendaftaran gratis dan cepat. Setelah punya akun, profil wargamu
-              otomatis aktif lengkap dengan nama samaran dan skor kepercayaan.
+            <p className="font-sans text-sm md:text-[15px] text-fg-muted leading-relaxed">
+              Begitu mendaftar, sistem menyiapkan nama samaran acak untuk setiap
+              laporan serta menyimpan rekam jejak kepercayaanmu sendiri.
             </p>
           </div>
-        </div>
 
-        {/* Tombol utama daftar akun & tombol masuk */}
-        <div className="flex flex-col sm:flex-row gap-3">
-          <Link
-            to="/login?mode=register"
-            state={{ initialMode: "register", from: "/" }}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand text-brand-fg min-h-12 px-6 text-base font-head font-semibold shadow-elevated hover:brightness-110 active:brightness-95 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-          >
-            <UserPlus className="size-5 shrink-0" aria-hidden="true" />
-            <span>Buat Akun Warga Sekarang</span>
-          </Link>
-
-          <Link
-            to="/login"
-            state={{ initialMode: "login", from: "/" }}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-surface text-fg min-h-12 px-6 text-base font-head font-semibold hover:bg-surface-2 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-          >
-            <LogIn className="size-5 text-brand shrink-0" aria-hidden="true" />
-            <span>Sudah Punya Akun? Masuk</span>
-          </Link>
-        </div>
-
-        <p className="text-center font-sans text-xs text-fg-muted">
-          Kamu petugas instansi pemerintah?{" "}
-          <Link
-            to="/aktivasi-mitra"
-            className="font-semibold text-brand hover:underline"
-          >
-            Aktifkan akun dinas dengan kode undangan
-          </Link>
-        </p>
-      </Card>
-
-      {/* 3 Manfaat membuat akun warga */}
-      <section aria-label="Manfaat membuat akun warga" className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-        {MANFAAT_AKUN.map((item) => (
-          <Card key={item.judul} density="none" className="p-4 flex flex-col gap-2">
-            <div className="flex items-center gap-2 text-fg">
-              <CheckCircle2
-                className="size-4 text-brand shrink-0"
-                aria-hidden="true"
-              />
-              <h2 className="font-head font-semibold text-sm">{item.judul}</h2>
+          {adaDraf && (
+            <div className="rounded-xl border border-brand/30 bg-brand-soft/50 px-4 py-3 flex items-center gap-2.5 text-xs text-fg">
+              <FileEdit className="size-4 text-brand shrink-0" aria-hidden="true" />
+              <span>
+                Ada draf laporan tersimpan di perangkat ini. Masuk ke akunmu untuk
+                langsung melanjutkan pengiriman.
+              </span>
             </div>
-            <p className="font-sans text-xs leading-relaxed text-fg-muted">
-              {item.penjelasan}
-            </p>
-          </Card>
-        ))}
-      </section>
+          )}
+
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <Link
+              to="/login?mode=register"
+              state={{ initialMode: "register", from: "/profil" }}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand text-brand-fg min-h-12 px-5 text-sm font-head font-semibold shadow-elevated hover:brightness-110 active:brightness-95 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+            >
+              <UserPlus className="size-4 shrink-0" aria-hidden="true" />
+              <span>Buat Akun Warga</span>
+            </Link>
+
+            <Link
+              to="/login"
+              state={{ initialMode: "login", from: "/profil" }}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-surface text-fg min-h-12 px-5 text-sm font-head font-semibold hover:bg-surface-2 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+            >
+              <LogIn className="size-4 text-brand shrink-0" aria-hidden="true" />
+              <span>Sudah Punya Akun</span>
+            </Link>
+          </div>
+
+          <p className="font-sans text-xs text-fg-muted">
+            Petugas instansi pemerintah?{" "}
+            <Link
+              to="/aktivasi-mitra"
+              className="font-semibold text-brand hover:underline"
+            >
+              Aktifkan akun dinas dengan kode undangan
+            </Link>
+          </p>
+        </Card>
+
+        {/* Kanan: Pratinjau Kartu Alias & Tangga Skor Kepercayaan */}
+        <Card density="none" className="lg:col-span-6 p-6 md:p-7 flex flex-col gap-5">
+          <div className="rounded-2xl border border-line bg-surface-2/50 p-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="size-11 rounded-full bg-brand text-brand-fg flex items-center justify-center shrink-0">
+                <User className="size-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-head text-[11px] font-medium text-fg-muted">
+                  Contoh identitas yang tampil di publik
+                </p>
+                <p className="font-mono font-bold text-base text-fg truncate">
+                  Warga-Delta-402
+                </p>
+              </div>
+            </div>
+            <Badge variant="brand" size="sm" icon={null}>
+              Alias Aktif
+            </Badge>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <h2 className="font-head font-semibold text-sm text-fg">
+              Cara kerja Skor Kepercayaan Warga (0.5 sampai 2.0)
+            </h2>
+            <ol className="divide-y divide-line border-t border-line">
+              {TINGKAT_KEPERCAYAAN.map((tier) => (
+                <li key={tier.skor} className="py-3 flex items-start gap-3">
+                  <span className="font-mono text-xs font-bold text-brand bg-brand-soft/70 px-2 py-1 rounded-md shrink-0 tabular-nums">
+                    {tier.skor}
+                  </span>
+                  <div className="flex flex-col gap-0.5">
+                    <p className="font-head font-semibold text-sm text-fg">
+                      {tier.judul}
+                    </p>
+                    <p className="font-sans text-xs leading-relaxed text-fg-muted">
+                      {tier.penjelasan}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </Card>
+      </div>
     </main>
   );
 }
@@ -187,10 +218,10 @@ export function WargaProfilPage() {
 
   return (
     <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
-      <div className="hidden md:block">
+      <div className="hidden md:contents">
         <TopNavbar />
       </div>
-      <div className="md:hidden">
+      <div className="contents md:hidden">
         <Header />
       </div>
 

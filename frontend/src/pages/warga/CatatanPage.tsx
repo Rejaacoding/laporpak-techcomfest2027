@@ -30,8 +30,11 @@ const KPI_TONE_CLASSES: Record<string, string> = {
   purple: "text-purple-800",
 };
 
-const FORMULA_SUMMARY =
-  "Nilai awal mitra 80 (skala 0–100): Selesai tepat waktu +2 · Terlambat -3 (-6 jika ≥10 dukungan) · Eskalasi Pengawasan -5 · Tutup otomatis 72 jam = 0.";
+const FORMULA_POINTS = [
+  "Setiap instansi mitra memulai dari nilai 80 (skala 0 sampai 100).",
+  "Selesai tepat waktu mendapat +2 poin hanya setelah warga sekitar ikut mengonfirmasi hasil perbaikan di lokasi (tutup otomatis 72 jam bernilai 0).",
+  "Melewati batas waktu memotong -3 poin (-6 jika laporan mendapat >= 10 dukungan warga), dan bantahan yang naik ke pengawasan memotong -5 poin.",
+];
 
 function renderDinasBadges(dinas: RaporDinasCardView) {
   const warnings: Array<{
@@ -166,10 +169,10 @@ export function WargaCatatanPage() {
 
   return (
     <div className="min-h-screen bg-bg text-fg flex flex-col">
-      <div className="hidden md:block">
+      <div className="hidden md:contents">
         <TopNavbar profileLabel={profileLabel} />
       </div>
-      <div className="md:hidden">
+      <div className="contents md:hidden">
         <Header
           regionLabel="Sidoarjo • Surabaya"
           aliasName={user?.aliasName}
@@ -263,10 +266,15 @@ export function WargaCatatanPage() {
                 {departments.map((dinas, index) => {
                   const isAmber = dinas.score < 75;
                   const metrics = [
-                    { key: "Selesai", val: dinas.slaCompliance },
+                    {
+                      key: "Selesai",
+                      val: dinas.totalResolved > 0 ? dinas.slaCompliance : "-",
+                    },
                     {
                       key: "Terlambat",
-                      val: dinas.chronicCount ? `${dinas.chronicCount} Kronis` : "0",
+                      val: dinas.chronicCount
+                        ? `${dinas.overdueCount} (${dinas.chronicCount} Kronis)`
+                        : String(dinas.overdueCount),
                     },
                     { key: "Dibantah", val: String(dinas.disputedCount ?? 0) },
                     { key: "Dialihkan", val: `${dinas.outOfScopePct.toFixed(1)}%` },
@@ -378,9 +386,16 @@ export function WargaCatatanPage() {
                 {showFormula && (
                   <div
                     role="note"
-                    className="w-full rounded-xl bg-semantic-info-soft border border-sky-200 px-3.5 py-2.5 font-sans text-xs leading-[18px] text-semantic-info font-medium"
+                    className="w-full rounded-xl bg-semantic-info-soft border border-sky-200 px-4 py-3 font-sans text-xs leading-[18px] text-semantic-info flex flex-col gap-1.5"
                   >
-                    {FORMULA_SUMMARY}
+                    <p className="font-head font-semibold">
+                      Aturan dua arah: nilai berubah karena kerja dinas dan verifikasi warga
+                    </p>
+                    <ul className="list-disc pl-4 flex flex-col gap-1 font-medium">
+                      {FORMULA_POINTS.map((point) => (
+                        <li key={point}>{point}</li>
+                      ))}
+                    </ul>
                   </div>
                 )}
               </div>

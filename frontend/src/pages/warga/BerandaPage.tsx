@@ -37,7 +37,7 @@ import { BerandaTamu } from "./BerandaTamu.tsx";
 
 const SLA_CHIP_CLASS: Record<WargaMapPinView["slaTone"], string> = {
   overdue: "bg-red-50 text-red-700",
-  disputed: "bg-purple-50 text-purple-800",
+  disputed: "bg-purple-50 text-purple-800", // taste-skill-ignore: semantic DISPUTED ticket status color
   warning: "bg-orange-50 text-orange-700",
   normal: "bg-blue-50 text-blue-800",
   muted: "bg-surface-2 text-fg-muted",
@@ -61,17 +61,16 @@ export function WargaBerandaPage() {
 
   if (sedangCekLogin) {
     return (
-      <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-12">
+      <div className="min-h-dvh bg-bg text-fg flex flex-col">
         <div className="hidden md:block">
-          <TopNavbar />
+          <TopNavbar transparentAtTop />
         </div>
         <div className="md:hidden">
-          <Header />
+          <Header transparentAtTop />
         </div>
-        <main className="max-w-7xl w-full mx-auto px-4 py-16 flex items-center justify-center">
+        <main className="max-w-7xl w-full mx-auto px-4 pt-24 pb-16 flex items-center justify-center">
           <div className="h-8 w-8 rounded-full border-2 border-line border-t-brand animate-spin" />
         </main>
-        <BottomNavbar activeTab="beranda" />
       </div>
     );
   }
@@ -79,15 +78,14 @@ export function WargaBerandaPage() {
   // Kondisi 1: Pengunjung belum login -> tampilkan beranda pengenalan web
   if (!user) {
     return (
-      <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-12">
+      <div className="min-h-dvh bg-bg text-fg flex flex-col">
         <div className="hidden md:block">
-          <TopNavbar />
+          <TopNavbar transparentAtTop />
         </div>
         <div className="md:hidden">
-          <Header />
+          <Header transparentAtTop />
         </div>
         <BerandaTamu />
-        <BottomNavbar activeTab="beranda" />
       </div>
     );
   }
@@ -278,19 +276,19 @@ function BerandaWargaMasuk() {
   };
 
   return (
-    <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-12">
+    <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
       <div className="hidden md:block">
-        <TopNavbar />
+        <TopNavbar transparentAtTop />
       </div>
       <div className="md:hidden">
-        <Header />
+        <Header transparentAtTop />
       </div>
 
-      <main className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-9 flex flex-col gap-6 md:gap-9">
-        {/* Editorial Civic Hero: open ground plane, clear primary CTA, hairline stats */}
+      <main className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-20 md:pt-24 flex flex-col gap-6 md:gap-9">
+        {/* Editorial Civic Hero: open ground plane, clear primary CTA */}
         <section
           aria-label="Ringkasan LaporPAK!"
-          className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-end border-b border-line pb-6 md:pb-8"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-end pb-2 md:pb-4"
         >
           <div className="lg:col-span-7 flex flex-col gap-3">
             <h1 className="font-head font-bold text-2xl sm:text-3xl md:text-[38px] md:leading-[1.15] tracking-tight text-fg">
@@ -361,7 +359,7 @@ function BerandaWargaMasuk() {
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-3 w-full divide-x divide-line rounded-2xl border border-line bg-surface px-2 py-3">
+            <div className="grid grid-cols-3 w-full gap-2 rounded-2xl border border-line bg-surface px-2 py-3">
               {[
                 { id: "aktif", value: counters.active, label: "Aktif", toneClass: "text-brand" },
                 { id: "uji", value: counters.pending, label: "Uji Publik", toneClass: "text-orange-700" },
@@ -370,7 +368,7 @@ function BerandaWargaMasuk() {
                 <div key={counter.id} className="px-3 flex flex-col items-center text-center gap-0.5">
                   <span
                     className={[
-                      "font-mono font-bold text-xl md:text-2xl leading-tight tabular-nums",
+                      "font-head font-bold text-xl md:text-2xl leading-tight tabular-nums",
                       counter.toneClass,
                     ].join(" ")}
                   >
@@ -382,7 +380,7 @@ function BerandaWargaMasuk() {
                 </div>
               ))}
             </div>
-            <div className="inline-flex items-center gap-2 text-[11px] font-mono text-fg-muted">
+            <div className="inline-flex items-center gap-2 text-[11px] font-head font-medium text-fg-muted">
               <span className="size-2 rounded-full bg-green-600 shrink-0" aria-hidden="true" />
               <span>Data langsung Supabase · Sinkron {syncLabel}</span>
             </div>
@@ -432,7 +430,7 @@ function BerandaWargaMasuk() {
               />
 
               <div className="pointer-events-none absolute top-3 left-3 z-[400] hidden sm:inline-flex items-center gap-2 rounded-xl bg-surface/95 border border-line px-3 py-1.5 text-xs text-fg shadow-card">
-                <span className="font-mono font-bold text-brand">{visiblePins.length}</span>
+                <span className="font-head font-bold text-brand tabular-nums">{visiblePins.length}</span>
                 <span>titik di peta · Klik pin untuk detail</span>
               </div>
 
@@ -455,7 +453,7 @@ function BerandaWargaMasuk() {
             <h2 className="font-head font-semibold text-lg md:text-xl text-fg">
               Laporan Sekitar
             </h2>
-            <span className="font-mono font-medium text-xs text-brand">
+            <span className="font-head font-semibold text-xs text-brand">
               {userCoords ? "Diurutkan terdekat dari GPS" : "Surabaya dan Sidoarjo"}
             </span>
           </div>
@@ -493,13 +491,13 @@ function BerandaWargaMasuk() {
                     density="none"
                     interactive
                     onClick={() => navigate(`/tiket/${ticket.id}`)}
-                    className="lapor-cv-auto group p-4 flex flex-col gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/40"
+                    className="lapor-cv-auto group p-4 flex flex-col gap-3 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-brand/40"
                   >
                     <div
                       className={[
                         "relative h-[180px] w-full rounded-xl overflow-hidden flex flex-col",
                         showBlur
-                          ? "bg-gradient-to-br from-slate-600 to-slate-800 items-center justify-center gap-2 p-3 text-center"
+                          ? "bg-slate-800 items-center justify-center gap-2 p-3 text-center"
                           : "bg-surface-2",
                       ].join(" ")}
                     >
@@ -553,10 +551,10 @@ function BerandaWargaMasuk() {
                       </p>
                     </div>
 
-                    <div className="mt-auto flex items-center justify-between gap-2 pt-1.5 border-t border-line/70">
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-2">
                       <span
                         className={[
-                          "inline-flex items-center gap-1 rounded-lg px-2 py-1 font-mono font-bold text-[11px] tabular-nums",
+                          "inline-flex items-center gap-1 rounded-lg px-2 py-1 font-head font-bold text-[11px] tabular-nums",
                           SLA_CHIP_CLASS[ticket.slaTone],
                         ].join(" ")}
                       >

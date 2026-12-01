@@ -11,18 +11,27 @@
 [data-theme="warm"] {
   /* Surface, Background & Border */
   --bg: #FFFBF5;
+  --bg-rgb: 255 251 245;
   --surface: #FFFFFF;
+  --surface-rgb: 255 255 255;
   --surface-2: #FEF3E2;
+  --surface-2-rgb: 254 243 226;
   --line: #E7DFD3;
+  --line-rgb: 231 223 211;
 
   /* Text */
   --fg: #1C1917;
+  --fg-rgb: 28 25 23;
   --fg-muted: #57534E;
+  --fg-muted-rgb: 87 83 78;
 
   /* Primary / Brand (Teal Civic Friendly) */
   --brand: #0F766E;
+  --brand-rgb: 15 118 110;
   --brand-fg: #FFFFFF;
+  --brand-fg-rgb: 255 255 255;
   --brand-soft: #CCFBF1;
+  --brand-soft-rgb: 204 251 241;
 
   /* Semantic System Feedback */
   --semantic-success: #15803D;
@@ -61,27 +70,45 @@
 
 [data-theme="blueprint"] {
   --bg: #EFF6FF;
+  --bg-rgb: 239 246 255;
   --surface: #FFFFFF;
+  --surface-rgb: 255 255 255;
   --surface-2: #DBEAFE;
+  --surface-2-rgb: 219 234 254;
   --line: #BFDBFE;
+  --line-rgb: 191 219 254;
   --fg: #0F172A;
+  --fg-rgb: 15 23 42;
   --fg-muted: #475569;
+  --fg-muted-rgb: 71 85 105;
   --brand: #0F766E;
+  --brand-rgb: 15 118 110;
   --brand-fg: #FFFFFF;
+  --brand-fg-rgb: 255 255 255;
   --brand-soft: #CCFBF1;
+  --brand-soft-rgb: 204 251 241;
   color-scheme: light;
 }
 
 [data-theme="slate"] {
   --bg: #0F172A;
+  --bg-rgb: 15 23 42;
   --surface: #1E293B;
+  --surface-rgb: 30 41 59;
   --surface-2: #273449;
+  --surface-2-rgb: 39 52 73;
   --line: #334155;
+  --line-rgb: 51 65 85;
   --fg: #F1F5F9;
+  --fg-rgb: 241 245 249;
   --fg-muted: #94A3B8;
+  --fg-muted-rgb: 148 163 184;
   --brand: #2DD4BF;
+  --brand-rgb: 45 212 191;
   --brand-fg: #042F2E;
+  --brand-fg-rgb: 4 47 46;
   --brand-soft: #134E4A;
+  --brand-soft-rgb: 19 78 74;
   --semantic-success: #4ADE80;
   --semantic-success-soft: rgba(22, 163, 74, 0.16);
   --semantic-warning: #FBBF24;
@@ -96,6 +123,10 @@
 }
 
 @layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
+
   body {
     @apply bg-bg text-fg font-sans antialiased text-base leading-6;
   }
@@ -143,6 +174,28 @@
   }
 }
 
+@keyframes lapor-top-sheet {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lapor-stagger-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .animate-lapor-fade {
   animation: lapor-fade-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -153,6 +206,14 @@
 
 .animate-lapor-drawer {
   animation: lapor-drawer-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-lapor-top-sheet {
+  animation: lapor-top-sheet 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-lapor-stagger {
+  animation: lapor-stagger-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Civic Leaflet Map custom theming & crisp markers */

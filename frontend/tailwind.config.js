@@ -4,20 +4,20 @@ export default {
   theme: {
     extend: {
       colors: {
-        bg: "var(--bg)",
+        bg: "rgb(var(--bg-rgb) / <alpha-value>)",
         surface: {
-          DEFAULT: "var(--surface)",
-          2: "var(--surface-2)",
+          DEFAULT: "rgb(var(--surface-rgb) / <alpha-value>)",
+          2: "rgb(var(--surface-2-rgb) / <alpha-value>)",
         },
-        line: "var(--line)",
+        line: "rgb(var(--line-rgb) / <alpha-value>)",
         fg: {
-          DEFAULT: "var(--fg)",
-          muted: "var(--fg-muted)",
+          DEFAULT: "rgb(var(--fg-rgb) / <alpha-value>)",
+          muted: "rgb(var(--fg-muted-rgb) / <alpha-value>)",
         },
         brand: {
-          DEFAULT: "var(--brand)",
-          fg: "var(--brand-fg)",
-          soft: "var(--brand-soft)",
+          DEFAULT: "rgb(var(--brand-rgb) / <alpha-value>)",
+          fg: "rgb(var(--brand-fg-rgb) / <alpha-value>)",
+          soft: "rgb(var(--brand-soft-rgb) / <alpha-value>)",
         },
         semantic: {
           success: "var(--semantic-success)",
