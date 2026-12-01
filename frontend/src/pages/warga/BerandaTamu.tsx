@@ -206,39 +206,64 @@ export function BerandaTamu() {
 
   return (
     <div className="w-full flex flex-col">
-      {/* 1. HERO PANORAMIC: Surabaya & Sidoarjo + Cahaya Hangat + Pipit (Kiri) & Bero (Kanan) */}
+      {/* 1. HERO PANORAMIC: Surabaya & Sidoarjo + Shadow Depth + Pipit (Kiri) & Bero (Kanan) */}
       <section
         aria-label="Pengenalan LaporPAK!"
-        className="relative w-full md:min-h-[580px] flex items-center overflow-hidden bg-[#FFFBF5]"
+        className="relative w-full md:min-h-[600px] flex items-center overflow-hidden bg-[#F6EAD7]"
       >
         <img
-          src="/mascots/skyline-sby-sda.svg"
+          src="/mascots/skyline-sby-sda.webp"
           alt=""
           aria-hidden="true"
+          width={1280}
+          height={720}
+          loading="eager"
           decoding="async"
-          className="pointer-events-none select-none absolute inset-x-0 bottom-0 w-full h-full object-cover object-bottom opacity-95"
+          className="pointer-events-none select-none absolute inset-x-0 bottom-0 w-full h-full object-cover object-bottom"
         />
 
-        {/* Scrim cahaya hangat agar headline pusat punya kontras tinggi di atas skyline */}
+        {/* Depth langit atas agar menyatu halus dengan tema & memberi ruang navbar transparan */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "radial-gradient(ellipse 72% 64% at 50% 36%, rgba(255, 251, 245, 0.94) 0%, rgba(254, 246, 232, 0.78) 52%, rgba(255, 251, 245, 0.08) 100%)", // taste-skill-ignore: neutral warm scrim over skyline for WCAG text contrast
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[min(92vw,760px)] h-64 rounded-full blur-3xl opacity-50"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(253, 224, 71, 0.42) 0%, rgba(251, 191, 36, 0.14) 58%, rgba(255, 251, 245, 0) 100%)", // taste-skill-ignore: warm morning sun accent requested by owner
+              "linear-gradient(180deg, rgba(255, 251, 245, 0.78) 0%, rgba(255, 251, 245, 0.34) 26%, rgba(246, 234, 215, 0) 56%)", // taste-skill-ignore: top sky gradient fade matching theme surface
           }}
         />
 
-        <div className="relative z-10 max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-24 md:pt-28 pb-8 md:pb-12">
-          {/* Maskot Kiri (Pipit) - desktop berdiri di pojok kiri bawah */}
+        {/* Scrim halo tengah agar headline tegas sekaligus mempertahankan siluet landmark */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 68% 58% at 50% 38%, rgba(255, 251, 245, 0.86) 0%, rgba(254, 246, 232, 0.58) 48%, rgba(255, 251, 245, 0) 84%)", // taste-skill-ignore: neutral warm scrim over skyline for WCAG text contrast
+          }}
+        />
+
+        {/* Pendar cahaya pagi lembut di atas horizon */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[min(92vw,760px)] h-64 rounded-full blur-3xl opacity-55"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(253, 224, 71, 0.44) 0%, rgba(251, 191, 36, 0.16) 58%, rgba(255, 251, 245, 0) 100%)", // taste-skill-ignore: warm morning sun accent requested by owner
+          }}
+        />
+
+        {/* Bayangan tepi bawah agar transisi air ke section Alur Kerja terasa menyatu dan berdimensi */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-20"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(28, 25, 23, 0) 0%, rgba(28, 25, 23, 0.05) 38%, rgba(246, 234, 215, 0.78) 82%, #F6EAD7 100%)", // taste-skill-ignore: subtle shoreline ground shadow fading cleanly into section 2
+          }}
+        />
+
+        <div className="relative z-10 max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-24 md:pt-28 pb-10 md:pb-14">
+          {/* Maskot Kiri (Pipit) - desktop berdiri di pojok kiri bawah dengan contact shadow */}
           <div className="hidden md:flex flex-col items-center pointer-events-none select-none absolute left-3 lg:left-6 bottom-0 z-10 w-36 lg:w-48 xl:w-52">
             <img
               src="/mascots/pipit.webp"
@@ -246,14 +271,18 @@ export function BerandaTamu() {
               width={208}
               height={208}
               decoding="async"
-              className="w-full h-auto object-contain"
+              className="relative z-10 w-full h-auto object-contain drop-shadow-[0_12px_18px_rgba(28,25,23,0.16)]"
             />
-            <span className="-mt-2 mb-2.5 rounded-full bg-surface/95 px-2.5 py-0.5 font-head text-[11px] font-semibold text-fg">
+            <span
+              aria-hidden="true"
+              className="-mt-4 w-28 lg:w-36 h-4 rounded-full bg-fg/20 blur-md"
+            />
+            <span className="-mt-1 mb-2.5 relative z-10 rounded-full border border-line/70 bg-surface/95 shadow-card px-2.5 py-0.5 font-head text-[11px] font-semibold text-fg">
               Pipit · Warga
             </span>
           </div>
 
-          {/* Maskot Kanan (Bero) - desktop berdiri di pojok kanan bawah */}
+          {/* Maskot Kanan (Bero) - desktop berdiri di pojok kanan bawah dengan contact shadow */}
           <div className="hidden md:flex flex-col items-center pointer-events-none select-none absolute right-3 lg:right-6 bottom-0 z-10 w-36 lg:w-48 xl:w-52">
             <img
               src="/mascots/bero.webp"
@@ -261,20 +290,24 @@ export function BerandaTamu() {
               width={208}
               height={208}
               decoding="async"
-              className="w-full h-auto object-contain"
+              className="relative z-10 w-full h-auto object-contain drop-shadow-[0_12px_18px_rgba(28,25,23,0.16)]"
             />
-            <span className="-mt-2 mb-2.5 rounded-full bg-surface/95 px-2.5 py-0.5 font-head text-[11px] font-semibold text-fg">
+            <span
+              aria-hidden="true"
+              className="-mt-4 w-28 lg:w-36 h-4 rounded-full bg-fg/20 blur-md"
+            />
+            <span className="-mt-1 mb-2.5 relative z-10 rounded-full border border-line/70 bg-surface/95 shadow-card px-2.5 py-0.5 font-head text-[11px] font-semibold text-fg">
               Bero · Dinas
             </span>
           </div>
 
           {/* Konten Tengah */}
           <div className="max-w-2xl mx-auto flex flex-col items-center text-center gap-5 relative z-20">
-            <h1 className="font-head font-bold text-3xl sm:text-4xl md:text-[44px] md:leading-[1.12] tracking-tight text-fg">
+            <h1 className="font-head font-bold text-3xl sm:text-4xl md:text-[44px] md:leading-[1.12] tracking-tight text-fg [text-shadow:0_2px_14px_rgba(255,251,245,0.92)]">
               Laporkan fasilitas rusak, awasi tenggat dinas sampai beres.
             </h1>
 
-            <p className="font-sans text-base md:text-lg leading-relaxed text-fg/85 max-w-xl">
+            <p className="font-sans text-base md:text-lg leading-relaxed text-fg/85 max-w-xl [text-shadow:0_1px_10px_rgba(255,251,245,0.85)]">
               Warga Surabaya dan Sidoarjo cukup memotret kerusakan di lokasi,
               lalu ikut mengawal batas waktu perbaikan dinas sampai benar-benar
               selesai di lapangan.
@@ -284,7 +317,7 @@ export function BerandaTamu() {
               <Link
                 to="/login?mode=register"
                 state={{ initialMode: "register", from: "/" }}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-brand text-brand-fg min-h-12 px-7 text-base font-head font-semibold hover:brightness-110 active:brightness-95 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-brand text-brand-fg min-h-12 px-7 text-base font-head font-semibold shadow-elevated hover:brightness-110 active:brightness-95 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
               >
                 <UserPlus className="size-4 shrink-0" aria-hidden="true" />
                 <span>Buat Akun Warga</span>
@@ -292,7 +325,7 @@ export function BerandaTamu() {
 
               <Link
                 to="/login"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-surface text-fg min-h-12 px-7 text-base font-head font-semibold hover:bg-surface-2 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-line/80 bg-surface/90 backdrop-blur-sm text-fg min-h-12 px-7 text-base font-head font-semibold shadow-card hover:bg-surface-2 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
               >
                 <span>Sudah punya akun? Masuk</span>
               </Link>
@@ -307,9 +340,9 @@ export function BerandaTamu() {
                   width={128}
                   height={128}
                   decoding="async"
-                  className="w-full h-auto object-contain"
+                  className="w-full h-auto object-contain drop-shadow-[0_8px_14px_rgba(28,25,23,0.14)]"
                 />
-                <span className="-mt-1.5 rounded-full bg-surface/95 px-2 py-0.5 font-head text-[10px] font-semibold text-fg">
+                <span className="-mt-1.5 rounded-full border border-line/70 bg-surface/95 shadow-card px-2 py-0.5 font-head text-[10px] font-semibold text-fg">
                   Pipit · Warga
                 </span>
               </div>
@@ -320,16 +353,16 @@ export function BerandaTamu() {
                   width={128}
                   height={128}
                   decoding="async"
-                  className="w-full h-auto object-contain"
+                  className="w-full h-auto object-contain drop-shadow-[0_8px_14px_rgba(28,25,23,0.14)]"
                 />
-                <span className="-mt-1.5 rounded-full bg-surface/95 px-2 py-0.5 font-head text-[10px] font-semibold text-fg">
+                <span className="-mt-1.5 rounded-full border border-line/70 bg-surface/95 shadow-card px-2 py-0.5 font-head text-[10px] font-semibold text-fg">
                   Bero · Dinas
                 </span>
               </div>
             </div>
 
             {/* Kartu 3 Fakta Layanan */}
-            <div className="w-full md:max-w-md lg:max-w-lg mt-1 md:mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-surface px-3 py-4">
+            <div className="w-full md:max-w-md lg:max-w-lg mt-1 md:mt-4 grid grid-cols-3 gap-2 rounded-2xl border border-line/80 bg-surface/90 backdrop-blur-md shadow-elevated px-3 py-4">
               {FAKTA_LAYANAN.map((fakta) => (
                 <div
                   key={fakta.label}
