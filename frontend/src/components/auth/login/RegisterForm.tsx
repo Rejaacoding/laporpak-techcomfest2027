@@ -7,6 +7,7 @@ export interface RegisterFormProps {
   isMobile: boolean;
   email: string;
   password: string;
+  confirmPassword: string;
   showPassword: boolean;
   submitting: boolean;
   googleLoading: boolean;
@@ -15,8 +16,10 @@ export interface RegisterFormProps {
   formError: string;
   emailError: string;
   passwordError: string;
+  confirmPasswordError: string;
   onEmailChange: (value: string) => void;
   onPasswordChange: (value: string) => void;
+  onConfirmPasswordChange: (value: string) => void;
   onTogglePassword: () => void;
   onSubmit: (e: FormEvent<HTMLFormElement>) => void;
   onGoogleLogin: () => void;
@@ -27,6 +30,7 @@ export function RegisterForm({
   isMobile,
   email,
   password,
+  confirmPassword,
   showPassword,
   submitting,
   googleLoading,
@@ -35,8 +39,10 @@ export function RegisterForm({
   formError,
   emailError,
   passwordError,
+  confirmPasswordError,
   onEmailChange,
   onPasswordChange,
+  onConfirmPasswordChange,
   onTogglePassword,
   onSubmit,
   onGoogleLogin,
@@ -102,10 +108,10 @@ export function RegisterForm({
         />
         <LoginField
           id="lp-register-password"
-          label="Kata sandi, minimal 6 karakter"
+          label="Kata sandi (minimal 6 karakter)"
           type={showPassword ? "text" : "password"}
           value={password}
-          placeholder="Kata sandi, minimal 6 karakter"
+          placeholder="Kata sandi (minimal 6 karakter)"
           autoComplete="new-password"
           icon="lock"
           isMobile={isMobile}
@@ -116,9 +122,21 @@ export function RegisterForm({
           onTogglePassword={onTogglePassword}
           onChange={onPasswordChange}
         />
-        <div
-          className={`lp-reg-spacer${isMobile ? " lp-reg-spacer--mobile" : ""}`}
-          aria-hidden="true"
+        <LoginField
+          id="lp-register-confirm"
+          label="Konfirmasi kata sandi"
+          type={showPassword ? "text" : "password"}
+          value={confirmPassword}
+          placeholder="Konfirmasi kata sandi"
+          autoComplete="new-password"
+          icon="lock"
+          isMobile={isMobile}
+          disabled={isBusy}
+          error={confirmPasswordError || undefined}
+          showPasswordToggle
+          isPasswordVisible={showPassword}
+          onTogglePassword={onTogglePassword}
+          onChange={onConfirmPasswordChange}
         />
         <button
           type="submit"

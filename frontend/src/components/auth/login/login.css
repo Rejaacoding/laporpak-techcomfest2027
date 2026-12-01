@@ -343,6 +343,7 @@
 
 .lp-mobile-logo-wrap .lp-logo-link {
   align-self: center;
+  pointer-events: auto;
 }
 
 .lp-back-btn:hover {

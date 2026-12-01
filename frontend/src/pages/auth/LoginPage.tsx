@@ -20,6 +20,7 @@ interface LoginNavigationState {
 }
 
 const DESKTOP_MEDIA_QUERY = "(min-width: 768px)";
+const BASIC_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function resolvePostLoginPath(role: "WARGA" | "ADMIN_DINAS", rawFrom?: string) {
   if (role === "ADMIN_DINAS") return "/dinas";
@@ -122,6 +123,7 @@ export default function LoginPage() {
   const switchMode = (next: LoginViewMode, nextInfoMsg = "") => {
     setMode(next);
     setRecoveryStep("none");
+    setConfirmPassword("");
     if (passwordRecovery) clearPasswordRecovery();
     resetMessages(nextInfoMsg);
   };
@@ -150,15 +152,20 @@ export default function LoginPage() {
     resetMessages();
 
     if (recoveryStep === "forgot") {
-      if (!email.trim()) {
+      const trimmedEmail = email.trim();
+      if (!trimmedEmail) {
         setEmailError("Masukkan email akunmu terlebih dahulu.");
+        return;
+      }
+      if (!BASIC_EMAIL_REGEX.test(trimmedEmail)) {
+        setEmailError("Format email belum valid (contoh: nama@email.id).");
         return;
       }
       setSubmitting(true);
       try {
-        await requestPasswordReset(email);
+        await requestPasswordReset(trimmedEmail);
         setInfoMsg(
-          `Tautan atur ulang kata sandi telah dikirim ke ${email.trim()}. Periksa kotak masuk atau folder spam.`
+          `Tautan atur ulang kata sandi telah dikirim ke ${trimmedEmail}. Periksa kotak masuk atau folder spam.`
         );
       } catch (err) {
         setFormError(humanizeError(err));
@@ -198,23 +205,46 @@ export default function LoginPage() {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     resetMessages();
-    if (!email.trim() || !password) {
-      if (!email.trim()) setEmailError("Email dan kata sandi wajib diisi.");
-      else setPasswordError("Email dan kata sandi wajib diisi.");
-      return;
+
+    const trimmedEmail = email.trim();
+    let hasError = false;
+
+    if (!trimmedEmail) {
+      setEmailError("Email wajib diisi.");
+      hasError = true;
+    } else if (!BASIC_EMAIL_REGEX.test(trimmedEmail)) {
+      setEmailError("Format email belum valid (contoh: nama@email.id).");
+      hasError = true;
     }
-    if (mode === "daftar" && password.length < 6) {
+
+    if (!password) {
+      setPasswordError("Kata sandi wajib diisi.");
+      hasError = true;
+    } else if (mode === "daftar" && password.length < 6) {
       setPasswordError("Kata sandi minimal 6 karakter.");
-      return;
+      hasError = true;
     }
+
+    if (mode === "daftar") {
+      if (!confirmPassword) {
+        setConfirmError("Konfirmasi kata sandi wajib diisi.");
+        hasError = true;
+      } else if (confirmPassword !== password) {
+        setConfirmError("Konfirmasi kata sandi tidak sama.");
+        hasError = true;
+      }
+    }
+
+    if (hasError) return;
+
     setSubmitting(true);
     try {
       clearSessionExpired();
       if (mode === "masuk") {
-        const profile = await signInWithPassword(email, password, rememberMe);
+        const profile = await signInWithPassword(trimmedEmail, password, rememberMe);
         navigate(resolvePostLoginPath(profile.role, rawFrom), { replace: true });
       } else {
-        const result = await signUpWarga(email, password);
+        const result = await signUpWarga(trimmedEmail, password);
         if (result.needsEmailConfirm) {
           switchMode("masuk", "Pendaftaran berhasil! Cek kotak masuk emailmu untuk konfirmasi sebelum masuk.");
         } else if (result.profile) {
@@ -310,6 +340,12 @@ export default function LoginPage() {
     <RegisterForm
       {...sharedProps}
       isMobile={isMobile}
+      confirmPassword={confirmPassword}
+      confirmPasswordError={confirmError}
+      onConfirmPasswordChange={(val) => {
+        setConfirmPassword(val);
+        if (confirmError) setConfirmError("");
+      }}
       onSwitchToLogin={() => switchMode("masuk")}
     />
   );
