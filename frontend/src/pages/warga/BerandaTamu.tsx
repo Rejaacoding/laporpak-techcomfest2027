@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { MapPin, MoveHorizontal, UserPlus } from "lucide-react";
+import { ArrowRight, MapPin, MoveHorizontal, UserPlus } from "lucide-react";
 import { CATEGORIES } from "../../constants/designTokens.js";
+import { getRapor } from "../../services/api.js";
+import { mapRaporResponse } from "../../utils/ticketMappers.ts";
 
 interface LangkahAlur {
   judul: string;
@@ -22,6 +24,33 @@ const FAKTA_LAYANAN: FaktaLayanan[] = [
   { angka: "24 Jam", label: "Batas respon darurat" },
   { angka: "4 Dinas", label: "Terhubung langsung" },
   { angka: "100%", label: "Nama asli dirahasiakan" },
+];
+
+const INSTANSI_MITRA = [
+  {
+    code: "DPU",
+    nama: "Dinas PU Bina Marga",
+    tugas: "Jalan ambles, aspal berlubang, trotoar, jembatan, dan drainase tersumbat.",
+    respon: "Darurat 24 jam · Standar 7 hari",
+  },
+  {
+    code: "DISHUB",
+    nama: "Dinas Perhubungan",
+    tugas: "Lampu penerangan jalan padam, kabel menjuntai, rambu, dan marka jalan.",
+    respon: "Darurat 24 jam · Menengah 72 jam",
+  },
+  {
+    code: "DLH",
+    nama: "Dinas Lingkungan Hidup",
+    tugas: "Pohon tumbang menghalangi jalur, sampah liar menumpuk, dan taman publik.",
+    respon: "Darurat 24 jam · Menengah 72 jam",
+  },
+  {
+    code: "SATPOLPP",
+    nama: "Satpol PP",
+    tugas: "Reklame liar berbahaya, bangunan melanggar ruang publik, dan ketertiban.",
+    respon: "Menengah 72 jam",
+  },
 ];
 
 const LANGKAH_ALUR: LangkahAlur[] = [
@@ -195,6 +224,31 @@ function RevealBlock({
 export function BerandaTamu() {
   const [comparePos, setComparePos] = useState(52);
   const [selectedCode, setSelectedCode] = useState("JALAN_BERLUBANG");
+  const [liveSnapshot, setLiveSnapshot] = useState<{
+    totalTickets: number;
+    totalResolved: number;
+    pendingValidationCount: number;
+  } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getRapor()
+      .then((payload) => {
+        if (!active) return;
+        const mapped = mapRaporResponse(payload);
+        const totalTickets = mapped.departments.reduce((s, d) => s + d.totalTickets, 0);
+        const totalResolved = mapped.departments.reduce((s, d) => s + d.totalResolved, 0);
+        setLiveSnapshot({
+          totalTickets,
+          totalResolved,
+          pendingValidationCount: mapped.pendingValidationCount,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const activeCategory =
     CATEGORIES.find((cat) => cat.code === selectedCode) ?? CATEGORIES[7];
@@ -382,10 +436,91 @@ export function BerandaTamu() {
       </section>
 
       <main className="w-full flex flex-col">
-        {/* 2. ALUR KERJA 1 JALUR: Menyambung langsung dari warna lantai promenade (#F6EAD7) */}
+        {/* 2. LATAR MASALAH & 4 INSTANSI MITRA: Menyambung dari lantai promenade (#F6EAD7) */}
+        <section
+          aria-labelledby="judul-masalah-kota"
+          className="w-full bg-[#F6EAD7] py-16 md:py-24"
+        >
+          <div className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+            <RevealBlock className="lg:col-span-5 flex flex-col gap-5">
+              <div className="flex flex-col gap-3">
+                <h2
+                  id="judul-masalah-kota"
+                  className="font-head font-bold text-2xl sm:text-3xl md:text-[34px] md:leading-[1.18] text-fg tracking-tight"
+                >
+                  Laporan warga tidak boleh berhenti di kolom komentar
+                </h2>
+                <p className="font-sans text-base leading-relaxed text-fg/85">
+                  Di Surabaya dan Sidoarjo, keluhan jalan ambles atau lampu jalan
+                  padam sering tenggelam tanpa kejelasan dinas mana yang
+                  bertanggung jawab dan kapan selesai diperbaiki.
+                </p>
+              </div>
+
+              <dl className="flex flex-col divide-y divide-line border-y border-line text-sm">
+                <div className="py-3 flex flex-col gap-1">
+                  <dt className="font-head font-semibold text-fg-muted">
+                    Pelaporan satu arah biasa
+                  </dt>
+                  <dd className="font-sans text-fg/80">
+                    Keluhan berhenti setelah dibalas admin tanpa hitung mundur
+                    kerja dan tanpa bukti ulang dari lapangan.
+                  </dd>
+                </div>
+                <div className="py-3 flex flex-col gap-1">
+                  <dt className="font-head font-semibold text-brand">
+                    Pengawasan dua arah di LaporPAK!
+                  </dt>
+                  <dd className="font-sans text-fg">
+                    Tenggat dinas berjalan otomatis sejak foto masuk, lalu warga
+                    sekitar lokasi ikut memastikan perbaikannya benar beres.
+                  </dd>
+                </div>
+              </dl>
+            </RevealBlock>
+
+            <RevealBlock delayMs={90} className="lg:col-span-7 flex flex-col gap-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className="font-head font-semibold text-base text-fg">
+                  Empat instansi mitra yang langsung terikat tenggat
+                </h3>
+                <Link
+                  to="/catatan"
+                  className="inline-flex items-center gap-1 font-head text-xs font-semibold text-brand hover:underline shrink-0"
+                >
+                  <span>Pantau catatan kerja</span>
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <div className="rounded-2xl border border-line bg-surface/90 divide-y divide-line overflow-hidden">
+                {INSTANSI_MITRA.map((dinas) => (
+                  <div
+                    key={dinas.code}
+                    className="px-4 py-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-head font-semibold text-sm text-fg">
+                        {dinas.nama}
+                      </p>
+                      <p className="font-sans text-xs leading-relaxed text-fg-muted">
+                        {dinas.tugas}
+                      </p>
+                    </div>
+                    <span className="font-mono text-[11px] font-medium text-brand bg-brand-soft/60 px-2.5 py-1 rounded-full self-start sm:self-center shrink-0">
+                      {dinas.respon}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </RevealBlock>
+          </div>
+        </section>
+
+        {/* 3. ALUR KERJA 1 JALUR */}
         <section
           aria-labelledby="judul-cara-kerja"
-          className="w-full bg-[#F6EAD7] py-16 md:py-24"
+          className="w-full bg-bg py-16 md:py-24"
         >
           <div className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 flex flex-col gap-10 md:gap-14">
             <RevealBlock className="max-w-2xl flex flex-col gap-3">
@@ -415,7 +550,7 @@ export function BerandaTamu() {
                   >
                     <span
                       aria-hidden="true"
-                      className="relative z-10 mt-1.5 md:mt-0 size-6 rounded-full bg-[#F6EAD7] flex items-center justify-center shrink-0"
+                      className="relative z-10 mt-1.5 md:mt-0 size-6 rounded-full bg-bg flex items-center justify-center shrink-0"
                     >
                       <span className="size-3 rounded-full bg-brand" />
                     </span>
@@ -434,10 +569,10 @@ export function BerandaTamu() {
           </div>
         </section>
 
-        {/* 3. BUKTI INTERAKTIF SEBELUM-SESUDAH + MASALAH PER TENGGAT (Split Asimetris 7/5) */}
+        {/* 4. BUKTI INTERAKTIF SEBELUM-SESUDAH + MASALAH PER TENGGAT (Split Asimetris 7/5) */}
         <section
           aria-labelledby="judul-bukti-nyata"
-          className="w-full bg-bg py-16 md:py-24"
+          className="w-full bg-[#F6EAD7] py-16 md:py-24"
         >
           <div className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
             {/* Kiri (7 kolom): Slider interaktif Sebelum & Sesudah */}
@@ -648,40 +783,83 @@ export function BerandaTamu() {
           </div>
         </section>
 
-        {/* 5. PENUTUP TERBUKA */}
+        {/* 6. KEADAAN LAPANGAN TERKINI & PENUTUP TERBUKA */}
         <section
-          aria-label="Mulai menggunakan LaporPAK!"
+          aria-label="Keadaan lapangan dan mulai menggunakan LaporPAK!"
           className="w-full bg-bg py-16 md:py-24"
         >
-          <RevealBlock className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 flex flex-col md:flex-row md:items-end justify-between gap-8">
-            <div className="flex flex-col gap-3 max-w-xl">
-              <h2 className="font-head font-bold text-3xl sm:text-4xl text-fg tracking-tight leading-tight">
-                Ikut kawal fasilitas di sekitarmu
-              </h2>
-              <p className="font-sans text-base md:text-lg text-fg/80 leading-relaxed">
-                Buat akun warga gratis untuk mengirim laporan kerusakan,
-                memantau tenggat dinas, dan ikut mengecek hasil perbaikan di
-                Surabaya serta Sidoarjo.
-              </p>
-            </div>
+          <RevealBlock className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 flex flex-col gap-10">
+            {liveSnapshot && (
+              <div className="rounded-2xl border border-line bg-surface p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div className="flex flex-col gap-1">
+                  <p className="font-head font-semibold text-sm text-fg">
+                    Rekaman laporan publik Surabaya dan Sidoarjo saat ini
+                  </p>
+                  <p className="font-sans text-xs text-fg-muted">
+                    Seluruh angka dihitung langsung dari laporan aktif dan penilaian
+                    warga pada halaman Catatan Kerja Dinas.
+                  </p>
+                </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-              <Link
-                to="/login?mode=register"
-                state={{ initialMode: "register", from: "/" }}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-brand text-brand-fg min-h-12 px-7 text-base font-head font-semibold hover:brightness-110 active:brightness-95 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
-              >
-                <UserPlus className="size-4 shrink-0" aria-hidden="true" />
-                <span>Buat Akun Warga</span>
-              </Link>
+                <div className="grid grid-cols-3 gap-6 md:gap-8 shrink-0">
+                  <div className="flex flex-col">
+                    <span className="font-mono font-bold text-2xl text-fg tabular-nums">
+                      {liveSnapshot.totalTickets}
+                    </span>
+                    <span className="font-sans text-xs text-fg-muted">
+                      Laporan masuk
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="font-mono font-bold text-2xl text-brand tabular-nums">
+                      {liveSnapshot.pendingValidationCount}
+                    </span>
+                    <span className="font-sans text-xs text-fg-muted">
+                      Dicek warga
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="font-mono font-bold text-2xl text-fg tabular-nums">
+                      {liveSnapshot.totalResolved}
+                    </span>
+                    <span className="font-sans text-xs text-fg-muted">
+                      Tuntas
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
 
-              <Link
-                to="/peta"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-surface-2 text-fg min-h-12 px-7 text-base font-head font-semibold hover:bg-[#F3E5CE] transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
-              >
-                <MapPin className="size-4 text-brand shrink-0" aria-hidden="true" />
-                <span>Lihat Peta Laporan</span>
-              </Link>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
+              <div className="flex flex-col gap-3 max-w-xl">
+                <h2 className="font-head font-bold text-3xl sm:text-4xl text-fg tracking-tight leading-tight">
+                  Ikut kawal fasilitas di sekitarmu
+                </h2>
+                <p className="font-sans text-base md:text-lg text-fg/80 leading-relaxed">
+                  Buat akun warga gratis untuk mengirim laporan kerusakan,
+                  memantau tenggat dinas, dan ikut mengecek hasil perbaikan di
+                  Surabaya serta Sidoarjo.
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+                <Link
+                  to="/login?mode=register"
+                  state={{ initialMode: "register", from: "/" }}
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-brand text-brand-fg min-h-12 px-7 text-base font-head font-semibold hover:brightness-110 active:brightness-95 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                >
+                  <UserPlus className="size-4 shrink-0" aria-hidden="true" />
+                  <span>Buat Akun Warga</span>
+                </Link>
+
+                <Link
+                  to="/catatan"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-surface-2 text-fg min-h-12 px-7 text-base font-head font-semibold hover:bg-[#F3E5CE] transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                >
+                  <MapPin className="size-4 text-brand shrink-0" aria-hidden="true" />
+                  <span>Lihat Catatan Dinas</span>
+                </Link>
+              </div>
             </div>
           </RevealBlock>
         </section>
