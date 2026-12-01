@@ -202,6 +202,8 @@ export function DinasPetaPage() {
         status: pin.status,
         lat: pin.publicLat,
         lng: pin.publicLng,
+        photoUrl: pin.beforePhotoUrl,
+        isNsfwPendingReview: pin.isNsfwPendingReview,
       })),
     [visiblePins]
   );
@@ -367,6 +369,7 @@ export function DinasPetaPage() {
                 <>
                   <CivicLeafletMap
                     pins={mapPins}
+                    showPhotoPins
                     selectedPinId={selectedPin?.id ?? null}
                     onSelectPin={setSelectedPinId}
                     focusTarget={focusTarget}

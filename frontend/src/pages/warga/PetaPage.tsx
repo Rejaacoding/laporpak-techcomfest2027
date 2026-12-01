@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { LocateFixed, Search } from "lucide-react";
+import { Camera, LocateFixed, Search } from "lucide-react";
 import {
   BottomNavbar,
   Header,
@@ -54,6 +54,7 @@ export function WargaPetaPage() {
   const [query, setQuery] = useState("");
   const [chip, setChip] = useState<string>("Semua");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [brokenEvidenceUrl, setBrokenEvidenceUrl] = useState<string | null>(null);
   const [userCoords, setUserCoords] = useState<UserCoords | null>(null);
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
   const [gpsLoading, setGpsLoading] = useState(false);
@@ -162,6 +163,8 @@ export function WargaPetaPage() {
         status: pin.status,
         lat: pin.publicLat,
         lng: pin.publicLng,
+        photoUrl: pin.beforePhotoUrl,
+        isNsfwPendingReview: pin.isNsfwPendingReview,
       })),
     [visiblePins]
   );
@@ -275,6 +278,7 @@ export function WargaPetaPage() {
           <>
             <CivicLeafletMap
               pins={mapPins}
+              showPhotoPins
               selectedPinId={selectedPin?.id ?? null}
               onSelectPin={setSelectedId}
               userCoords={userCoords}
@@ -317,13 +321,45 @@ export function WargaPetaPage() {
                     </span>
                   </div>
 
-                  <h2 className="font-head font-semibold text-[15px] leading-5 text-fg">
-                    {selectedPin.title} · {selectedPin.displayCode}
-                  </h2>
+                  {selectedPin.isNsfwPendingReview ? (
+                    <div className="w-full h-[140px] sm:h-[156px] rounded-xl border border-line overflow-hidden bg-slate-800 flex items-center justify-center px-4">
+                      <span className="font-sans text-xs font-semibold text-slate-200 text-center">
+                        Foto disamarkan (sedang ditinjau)
+                      </span>
+                    </div>
+                  ) : selectedPin.beforePhotoUrl &&
+                    brokenEvidenceUrl !== selectedPin.beforePhotoUrl ? (
+                    <img
+                      src={selectedPin.beforePhotoUrl}
+                      alt={`Foto bukti ${selectedPin.title}`}
+                      loading="lazy"
+                      decoding="async"
+                      onError={() =>
+                        setBrokenEvidenceUrl(selectedPin.beforePhotoUrl ?? null)
+                      }
+                      className="w-full h-[140px] sm:h-[156px] rounded-xl object-cover border border-line"
+                    />
+                  ) : (
+                    <div className="w-full h-[140px] sm:h-[156px] rounded-xl border border-line bg-surface-2 flex flex-col items-center justify-center gap-1.5 px-4">
+                      <Camera
+                        className="size-5 text-fg-muted/60"
+                        aria-hidden="true"
+                      />
+                      <span className="font-sans text-[11px] font-semibold text-fg-muted text-center">
+                        Foto bukti belum tersedia
+                      </span>
+                    </div>
+                  )}
 
-                  <p className="font-sans text-xs text-fg-muted truncate">
-                    {selectedPin.location} · {selectedPin.departmentLabel}
-                  </p>
+                  <div className="min-w-0 flex flex-col gap-1">
+                    <h2 className="font-head font-semibold text-[15px] leading-5 text-fg">
+                      {selectedPin.title} · {selectedPin.displayCode}
+                    </h2>
+
+                    <p className="font-sans text-xs text-fg-muted truncate">
+                      {selectedPin.location} · {selectedPin.departmentLabel}
+                    </p>
+                  </div>
 
                   <div className="flex items-center justify-between gap-2 text-xs pt-1 border-t border-line/70">
                     <span className="font-sans text-fg-muted">
