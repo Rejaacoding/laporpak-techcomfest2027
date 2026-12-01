@@ -53,7 +53,9 @@ export function LoginForm({
   return (
     <>
       {!isMobile ? (
-        <img src="/mascots/logo.webp" alt="LaporPAK!" width={328} height={166} fetchPriority="high" className="lp-form-logo" />
+        <Link to="/" aria-label="Kembali ke beranda" className="lp-logo-link">
+          <img src="/mascots/logo.webp" alt="LaporPAK!" width={328} height={166} fetchPriority="high" className="lp-form-logo" />
+        </Link>
       ) : null}
       <h1 className={`lp-form-title${isMobile ? " lp-form-title--mobile" : ""}`}>Masuk ke LaporPAK!</h1>
       <p className={`lp-form-subtitle${isMobile ? " lp-form-subtitle--mobile" : ""}`}>
