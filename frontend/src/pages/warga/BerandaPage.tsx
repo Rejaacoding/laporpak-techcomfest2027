@@ -474,7 +474,7 @@ function BerandaWargaMasuk() {
           className="pointer-events-none absolute inset-x-0 bottom-0 h-24 md:h-12 bg-gradient-to-t from-bg via-bg/85 to-transparent md:via-transparent"
         />
 
-        <div className="relative z-10 max-w-6xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-8 pb-5 md:pb-7">
+        <div className="relative z-10 max-w-6xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-4 md:pt-8 pb-4 md:pb-7">
           {/* Pipit Kiri (Desktop) — bisa diklik untuk ngobrol dengan Bero */}
           <div className="hidden md:flex flex-col items-center absolute left-4 lg:left-8 bottom-3 z-20 w-28 lg:w-36">
             {activeSpeaker === "pipit" && (
@@ -552,31 +552,35 @@ function BerandaWargaMasuk() {
           </div>
 
           {/* Konten Poros Tengah */}
-          <div className="max-w-xl mx-auto flex flex-col items-center text-center gap-3.5 relative z-20">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-surface/90 px-3 py-1 font-head text-xs font-semibold text-fg shadow-card">
+          <div className="max-w-xl mx-auto flex flex-col items-center text-center gap-2.5 md:gap-3.5 relative z-20">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-surface/90 px-3 py-1 font-head text-[11px] md:text-xs font-semibold text-fg shadow-card">
               <span>{user?.aliasName ? `Halo, ${user.aliasName}` : "Surabaya & Sidoarjo"}</span>
             </span>
 
-            <h1 className="font-head font-bold text-2xl sm:text-3xl md:text-[34px] md:leading-[1.15] tracking-tight text-fg">
+            <h1 className="font-head font-bold text-[21px] leading-tight sm:text-3xl md:text-[34px] md:leading-[1.15] tracking-tight text-fg">
               Pantau &amp; Kawal Laporan Sekitar
             </h1>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 w-full sm:w-auto pt-0.5">
+            <div className="grid grid-cols-2 sm:flex sm:flex-row items-stretch sm:items-center justify-center gap-2 sm:gap-2.5 w-full sm:w-auto pt-0.5">
               <CitizenOnly>
                 <Link
                   to="/lapor"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-brand text-brand-fg min-h-11 px-6 text-sm font-head font-semibold shadow-elevated hover:brightness-110 active:brightness-95 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                  className="inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full bg-brand text-brand-fg min-h-10 sm:min-h-11 px-3 sm:px-6 text-xs sm:text-sm font-head font-semibold shadow-elevated hover:brightness-110 active:brightness-95 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg whitespace-nowrap"
                 >
                   <Camera className="size-4 shrink-0" aria-hidden="true" />
-                  <span>Lapor Kerusakan</span>
+                  <span>
+                    Lapor<span className="hidden sm:inline"> Kerusakan</span>
+                  </span>
                 </Link>
               </CitizenOnly>
               <Link
                 to="/peta"
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-line bg-surface/95 text-fg min-h-11 px-5 text-sm font-head font-semibold shadow-card hover:bg-surface-2 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                className="inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full border border-line bg-surface/95 text-fg min-h-10 sm:min-h-11 px-3 sm:px-5 text-xs sm:text-sm font-head font-semibold shadow-card hover:bg-surface-2 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg whitespace-nowrap"
               >
                 <MapIcon className="size-4 text-brand shrink-0" aria-hidden="true" />
-                <span>Buka Peta Penuh</span>
+                <span>
+                  <span className="hidden sm:inline">Buka </span>Peta Penuh
+                </span>
               </Link>
             </div>
 
@@ -717,7 +721,7 @@ function BerandaWargaMasuk() {
               </Button>
             </Card>
           ) : (
-            <div className="relative h-[300px] md:h-[420px] w-full rounded-2xl border border-line overflow-hidden shadow-card">
+            <div className="relative h-[220px] sm:h-[290px] md:h-[420px] w-full rounded-2xl border border-line overflow-hidden shadow-card">
               <Suspense fallback={<MapSkeleton className="h-full" />}>
                 <CivicLeafletMap
                   pins={mapPins}
@@ -731,9 +735,10 @@ function BerandaWargaMasuk() {
                 />
               </Suspense>
 
-              <div className="pointer-events-none absolute top-3 left-3 z-[400] hidden sm:inline-flex items-center gap-2 rounded-xl bg-surface/95 border border-line px-3 py-1.5 text-xs text-fg shadow-card">
+              <div className="pointer-events-none absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-[400] inline-flex items-center gap-1.5 sm:gap-2 rounded-xl bg-surface/95 border border-line px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs text-fg shadow-card">
                 <span className="font-head font-bold text-brand tabular-nums">{visiblePins.length}</span>
-                <span>titik di peta · Klik pin untuk detail</span>
+                <span className="sm:hidden">titik aktif</span>
+                <span className="hidden sm:inline">titik di peta · Klik pin untuk detail</span>
               </div>
 
               <Button
@@ -806,12 +811,12 @@ function BerandaWargaMasuk() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            <div className="lapor-no-scrollbar -mx-4 px-4 flex gap-2.5 overflow-x-auto snap-x snap-mandatory pb-1 md:mx-0 md:px-0 md:pb-0 md:grid md:grid-cols-2 md:overflow-visible">
               {recentFeed.map((item) => (
                 <Link
                   key={item.id}
                   to={`/tiket/${item.ticketId}`}
-                  className="group rounded-2xl border border-line bg-surface p-3.5 flex items-start justify-between gap-3 hover:border-brand/45 hover:bg-surface-2/40 transition"
+                  className="snap-start shrink-0 w-[82vw] max-w-[320px] md:w-auto md:max-w-none group rounded-2xl border border-line bg-surface p-3.5 flex items-start justify-between gap-3 hover:border-brand/45 hover:bg-surface-2/40 transition"
                 >
                   <div className="min-w-0 flex-1 flex flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -938,12 +943,16 @@ function BerandaWargaMasuk() {
               </div>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
               {visiblePins.slice(0, 9).map((ticket) => {
                 const isNsfw = Boolean(ticket.isNsfwPendingReview);
                 const revealedUrl = revealedPhotos[ticket.id];
                 const photoUrl = revealedUrl || ticket.beforePhotoUrl || null;
                 const showBlur = Boolean(isNsfw && !revealedUrl);
+                const regionText =
+                  ticket.publicLat != null && ticket.publicLng != null
+                    ? inferRegionFromCoords(ticket.publicLat, ticket.publicLng)
+                    : null;
 
                 return (
                   <Card
@@ -951,29 +960,30 @@ function BerandaWargaMasuk() {
                     density="none"
                     interactive
                     onClick={() => navigate(`/tiket/${ticket.id}`)}
-                    className="lapor-cv-auto group p-4 flex flex-col gap-3 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-brand/40"
+                    className="lapor-cv-auto group p-3 md:p-4 flex flex-row md:flex-col gap-3 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-brand/40"
                   >
                     <div
                       className={[
-                        "relative h-[180px] w-full rounded-xl overflow-hidden flex flex-col",
+                        "relative w-[104px] h-[104px] shrink-0 md:w-full md:h-[180px] rounded-xl overflow-hidden flex flex-col",
                         showBlur
-                          ? "bg-slate-800 items-center justify-center gap-2 p-3 text-center"
+                          ? "bg-slate-800 items-center justify-center gap-1.5 md:gap-2 p-2 md:p-3 text-center"
                           : "bg-surface-2",
                       ].join(" ")}
                     >
                       {showBlur ? (
                         <>
-                          <span className="font-sans font-semibold text-xs text-slate-200">
-                            Foto disamarkan (sedang ditinjau)
+                          <span className="font-sans font-semibold text-[10px] md:text-xs text-slate-200 leading-tight">
+                            Foto disamarkan
                           </span>
                           <Button
                             variant="secondary"
                             size="sm"
                             loading={revealingId === ticket.id}
-                            leftIcon={<Eye className="size-3.5" />}
+                            leftIcon={<Eye className="size-3 md:size-3.5" />}
                             onClick={(event) => handleRevealPhoto(event, ticket)}
+                            className="!min-h-8 !px-2 !text-[11px] md:!min-h-9 md:!px-3 md:!text-xs"
                           >
-                            Tampilkan Gambar
+                            Lihat
                           </Button>
                         </>
                       ) : photoUrl ? (
@@ -985,67 +995,86 @@ function BerandaWargaMasuk() {
                             loading="lazy"
                             decoding="async"
                           />
-                          <div className="absolute top-2.5 left-2.5">
+                          <div className="hidden md:block absolute top-2.5 left-2.5">
                             <Badge status={ticket.status} size="sm" />
                           </div>
-                          {ticket.publicLat != null && ticket.publicLng != null && (
-                            <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-surface/92 backdrop-blur-sm border border-line/80 px-2 py-0.5 font-head text-[10px] font-semibold text-fg shadow-sm">
+                          {regionText && (
+                            <span className="hidden md:inline-flex absolute top-2.5 right-2.5 items-center gap-1 rounded-full bg-surface/92 backdrop-blur-sm border border-line/80 px-2 py-0.5 font-head text-[10px] font-semibold text-fg shadow-sm">
                               <MapPin className="size-2.5 text-brand shrink-0" aria-hidden="true" />
-                              {inferRegionFromCoords(ticket.publicLat, ticket.publicLng)}
+                              {regionText}
                             </span>
                           )}
                         </>
                       ) : (
-                        <div className="p-3">
-                          <Badge status={ticket.status} />
+                        <div className="p-2 md:p-3">
+                          <Badge status={ticket.status} size="sm" />
                         </div>
                       )}
                     </div>
 
-                    {showBlur && (
-                      <div className="self-start">
-                        <Badge status={ticket.status} />
+                    <div className="flex-1 min-w-0 flex flex-col gap-1 md:gap-2">
+                      {/* Mobile compact badges (tidak menutupi thumbnail 104px) */}
+                      <div className="flex md:hidden items-center gap-1.5 flex-wrap">
+                        <Badge status={ticket.status} size="sm" />
+                        {regionText && (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-surface-2 px-2 py-0.5 font-sans text-[10px] font-semibold text-fg-muted">
+                            <MapPin className="size-2.5 text-brand shrink-0" aria-hidden="true" />
+                            {regionText}
+                          </span>
+                        )}
                       </div>
-                    )}
 
-                    <div className="flex flex-col gap-1">
-                      <h3 className="font-head font-semibold text-[16px] leading-[22px] text-fg group-hover:text-brand transition-colors">
-                        {ticket.title}
-                      </h3>
-                      <p className="font-sans text-[13px] leading-[18px] text-fg-muted">
-                        {ticket.location} · {ticket.departmentLabel}
-                      </p>
-                    </div>
+                      {showBlur && (
+                        <div className="hidden md:block self-start">
+                          <Badge status={ticket.status} />
+                        </div>
+                      )}
 
-                    <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-                      <span
-                        className={[
-                          "inline-flex items-center gap-1 rounded-lg px-2 py-1 font-head font-bold text-[11px] tabular-nums",
-                          SLA_CHIP_CLASS[ticket.slaTone],
-                        ].join(" ")}
-                      >
-                        <Clock className="size-3 shrink-0" aria-hidden="true" />
-                        <span>{ticket.slaText}</span>
-                      </span>
+                      <div className="flex flex-col gap-0.5 md:gap-1">
+                        <h3 className="font-head font-semibold text-sm leading-snug line-clamp-2 md:text-[16px] md:leading-[22px] text-fg group-hover:text-brand transition-colors">
+                          {ticket.title}
+                        </h3>
+                        <p className="font-sans text-[11px] leading-4 md:text-[13px] md:leading-[18px] text-fg-muted truncate">
+                          {ticket.departmentLabel}
+                          <span className="hidden md:inline"> · {ticket.location}</span>
+                        </p>
+                      </div>
 
-                      <span
-                        className={[
-                          "inline-flex items-center gap-1 rounded-lg px-2 py-1 font-sans font-semibold text-xs",
-                          ticket.supportCount > 0
-                            ? "bg-brand-soft/75 text-brand"
-                            : "bg-surface-2 text-fg-muted",
-                        ].join(" ")}
-                      >
-                        <ThumbsUp
-                          className="size-3 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>
-                          {ticket.supportCount > 0
-                            ? `${ticket.supportCount} warga mengawal`
-                            : "0 dukungan"}
+                      <div className="mt-auto flex flex-wrap items-center justify-between gap-1.5 pt-1 md:pt-2">
+                        <span
+                          className={[
+                            "inline-flex items-center gap-1 rounded-lg px-2 py-0.5 md:py-1 font-head font-bold text-[10px] md:text-[11px] tabular-nums",
+                            SLA_CHIP_CLASS[ticket.slaTone],
+                          ].join(" ")}
+                        >
+                          <Clock className="size-3 shrink-0" aria-hidden="true" />
+                          <span>{ticket.slaText}</span>
                         </span>
-                      </span>
+
+                        <span
+                          className={[
+                            "inline-flex items-center gap-1 rounded-lg px-2 py-0.5 md:py-1 font-sans font-semibold text-[11px] md:text-xs",
+                            ticket.supportCount > 0
+                              ? "bg-brand-soft/75 text-brand"
+                              : "bg-surface-2 text-fg-muted",
+                          ].join(" ")}
+                        >
+                          <ThumbsUp
+                            className="size-3 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {ticket.supportCount > 0 ? (
+                              <>
+                                {ticket.supportCount}
+                                <span className="hidden sm:inline"> warga</span> mengawal
+                              </>
+                            ) : (
+                              "0 dukungan"
+                            )}
+                          </span>
+                        </span>
+                      </div>
                     </div>
                   </Card>
                 );
