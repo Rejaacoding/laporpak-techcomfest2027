@@ -718,11 +718,11 @@ export function WargaTiketPage() {
           </div>
         </div>
 
-        {/* Mobile-first urutan: 1. Foto -> 2. Ringkasan & Aksi -> 3. Rantai Segel SHA-256. Desktop: 2 kolom rapi */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_1fr] gap-4 md:gap-6 items-start">
-          {/* 1. Foto Bukti (Mobile #1, Desktop Kiri Atas) */}
-          <div className="lg:col-start-1 lg:col-span-7 lg:row-start-1">
-            <Card density="none" className="p-3.5 md:p-5 flex flex-col gap-3">
+        {/* Baris Utama: Foto (kiri) + Ringkasan & Aksi (kanan) sejajar statis tanpa sticky */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 items-stretch">
+          {/* 1. Foto Bukti */}
+          <div className="lg:col-span-7 min-w-0">
+            <Card density="none" className="h-full p-3.5 md:p-5 flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-head font-semibold text-sm md:text-base text-fg">
                   {afterSrc ? "Perbandingan Foto Sebelum & Sesudah" : "Foto Bukti Lapangan"}
@@ -842,9 +842,10 @@ export function WargaTiketPage() {
             </Card>
           </div>
 
-          {/* 2. Ringkasan, Aksi, Uji Publik & Rating (Mobile #2 tepat di bawah foto, Desktop Kanan Sticky) */}
-          <div className="lg:col-start-8 lg:col-span-5 lg:row-start-1 lg:row-span-2 flex flex-col gap-4 md:gap-5 lg:sticky lg:top-20 self-start">
-            <Card density="none" className="p-3.5 md:p-5 flex flex-col gap-3.5 md:gap-4">
+          {/* 2. Ringkasan & Tombol Aksi (statis, sejajar foto di desktop, tepat di bawah foto di HP) */}
+          <div className="lg:col-span-5 min-w-0">
+            <Card density="none" className="h-full p-3.5 md:p-5 flex flex-col justify-between gap-4">
+              <div className="flex flex-col gap-3.5">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge status={detail.status} />
                 <Badge status={detail.tier} size="sm" />
@@ -898,6 +899,8 @@ export function WargaTiketPage() {
                     {detail.supportCount ?? 0} warga mengawal
                   </span>
                 </div>
+              </div>
+
               </div>
 
               {/* Aksi rapi & sejajar 2 kolom di HP maupun desktop */}
@@ -960,7 +963,11 @@ export function WargaTiketPage() {
                 </div>
               )}
             </Card>
+          </div>
+        </div>
 
+        {/* Bagian bawah penuh (Uji Publik, Status, Rating & Rantai Segel SHA-256) */}
+        <div className="flex flex-col gap-4 md:gap-5">
             {isPending && (
               <Card density="none" className="p-4 md:p-5 flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1232,10 +1239,8 @@ export function WargaTiketPage() {
                 </p>
               </Card>
             )}
-          </div>
 
-          {/* 3. Visual Rantai Segel Audit Publik SHA-256 (Mobile #3 paling bawah, Desktop Kiri Bawah) */}
-          <div className="lg:col-start-1 lg:col-span-7">
+            {/* 3. Visual Rantai Segel Audit Publik SHA-256 (lebar penuh di bawah, rapi tanpa ruang kosong) */}
             <Card density="none" className="p-3.5 md:p-5 flex flex-col gap-4">
               <div className="flex flex-wrap items-start justify-between gap-2.5">
                 <div className="flex items-start gap-2.5 min-w-0">
@@ -1372,7 +1377,6 @@ export function WargaTiketPage() {
                 </Button>
               </div>
             </Card>
-          </div>
         </div>
       </main>
 
