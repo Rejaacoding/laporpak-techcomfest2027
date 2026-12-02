@@ -56,6 +56,30 @@ const SHORT_CATEGORY_LABELS: Record<string, string> = {
   JALAN_BERLUBANG: "Jalan Berlubang",
 };
 
+interface MascotDialoguePair {
+  pipit: string;
+  bero: string;
+}
+
+const STATIC_DIALOGUES: MascotDialoguePair[] = [
+  {
+    pipit: "Eh Bero, perbaikannya beneran udah beres?",
+    bero: "Cek fotonya langsung di Uji Publik dong!",
+  },
+  {
+    pipit: "Namaku aman kan kalau ikut melapor?",
+    bero: "Aman 100%, publik cuma lihat samaranmu!",
+  },
+  {
+    pipit: "Kalau jalan ambles tenggatnya berapa lama?",
+    bero: "Darurat 24 jam! Tim langsung meluncur!",
+  },
+  {
+    pipit: "Foto kerusakan, klik kirim, 30 detik beres.",
+    bero: "Deal! Aku siapin helm proyek dulu ya.",
+  },
+];
+
 const SLA_CHIP_CLASS: Record<WargaMapPinView["slaTone"], string> = {
   overdue: "bg-red-50 text-red-700",
   disputed: "bg-purple-50 text-purple-800", // taste-skill-ignore: semantic DISPUTED ticket status color
@@ -137,6 +161,9 @@ function BerandaWargaMasuk() {
   const [userCoords, setUserCoords] = useState<KoordinatPengguna | null>(null);
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
   const [gpsLoading, setGpsLoading] = useState(false);
+  const [dialogIndex, setDialogIndex] = useState(0);
+  const [activeSpeaker, setActiveSpeaker] = useState<"pipit" | "bero">("pipit");
+  const replyTimerRef = useRef<number | null>(null);
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
 
   const loadTickets = useCallback(
@@ -238,6 +265,73 @@ function BerandaWargaMasuk() {
     }
     return { active, pending, resolved };
   }, [tickets]);
+
+  const mascotDialogues = useMemo<MascotDialoguePair[]>(
+    () => [
+      {
+        pipit:
+          counters.active > 0
+            ? `Halo! Ada ${counters.active} titik aktif nih, Bero!`
+            : "Halo! Siap kawal fasilitas kota hari ini?",
+        bero:
+          counters.pending > 0
+            ? `Siap! ${counters.pending} perbaikan udah bisa dicek warga!`
+            : "Siap, tim lapangan langsung gerak!",
+      },
+      ...STATIC_DIALOGUES,
+    ],
+    [counters.active, counters.pending]
+  );
+
+  // Sapaan pembuka otomatis: Pipit menyapa duluan, lalu Bero membalas
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setActiveSpeaker("bero");
+    }, 3200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (replyTimerRef.current !== null) {
+        window.clearTimeout(replyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleTapMascot = useCallback(
+    (speaker: "pipit" | "bero") => {
+      if (replyTimerRef.current !== null) {
+        window.clearTimeout(replyTimerRef.current);
+        replyTimerRef.current = null;
+      }
+
+      if (speaker === "pipit") {
+        setDialogIndex((prev) => (prev + 1) % mascotDialogues.length);
+        setActiveSpeaker("pipit");
+        replyTimerRef.current = window.setTimeout(() => {
+          setActiveSpeaker("bero");
+          replyTimerRef.current = null;
+        }, 2100);
+        return;
+      }
+
+      // Ketuk Bero: jika Bero baru saja bicara, lanjut topik baru lalu Pipit ikut nimbrung
+      if (activeSpeaker === "bero") {
+        setDialogIndex((prev) => (prev + 1) % mascotDialogues.length);
+        setActiveSpeaker("bero");
+        replyTimerRef.current = window.setTimeout(() => {
+          setActiveSpeaker("pipit");
+          replyTimerRef.current = null;
+        }, 2100);
+      } else {
+        setActiveSpeaker("bero");
+      }
+    },
+    [activeSpeaker, mascotDialogues.length]
+  );
+
+  const currentDialogue = mascotDialogues[dialogIndex] ?? mascotDialogues[0];
 
   const mapPins = useMemo(
     () =>
@@ -342,36 +436,80 @@ function BerandaWargaMasuk() {
         />
 
         <div className="relative z-10 max-w-6xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-6 md:pt-8 pb-6 md:pb-7">
-          {/* Pipit Kiri (Desktop) */}
-          <div className="hidden md:flex flex-col items-center pointer-events-none select-none absolute left-4 lg:left-8 bottom-3 z-10 w-28 lg:w-36">
-            <img
-              src="/mascots/pipit.webp"
-              alt="Pipit, maskot warga pelapor"
-              width={144}
-              height={144}
-              decoding="async"
-              className="relative z-10 w-full h-auto object-contain drop-shadow-[0_10px_14px_rgba(28,25,23,0.14)]"
-            />
-            <span
-              aria-hidden="true"
-              className="-mt-3 w-20 lg:w-24 h-3 rounded-full bg-fg/20 blur-sm"
-            />
+          {/* Pipit Kiri (Desktop) — bisa diklik untuk ngobrol dengan Bero */}
+          <div className="hidden md:flex flex-col items-center absolute left-4 lg:left-8 bottom-3 z-20 w-28 lg:w-36">
+            {activeSpeaker === "pipit" && (
+              <div
+                key={`desk-pipit-${dialogIndex}`}
+                role="status"
+                aria-live="polite"
+                className="animate-lapor-fade pointer-events-none absolute bottom-full left-0 mb-2 w-48 lg:w-52 rounded-2xl bg-brand px-3 py-2 text-left font-sans text-xs font-medium leading-snug text-brand-fg shadow-elevated"
+              >
+                {currentDialogue.pipit}
+                <span
+                  aria-hidden="true"
+                  className="absolute -bottom-1.5 left-8 size-3 rotate-45 bg-brand"
+                />
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => handleTapMascot("pipit")}
+              aria-label="Sapa Pipit untuk mengobrol dengan Bero"
+              title="Klik Pipit untuk ngobrol"
+              className="group relative flex flex-col items-center w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-2xl transition-transform duration-150 hover:-translate-y-1 active:scale-95 motion-reduce:transition-none"
+            >
+              <img
+                src="/mascots/pipit.webp"
+                alt="Pipit, maskot warga pelapor"
+                width={144}
+                height={144}
+                decoding="async"
+                className="relative z-10 w-full h-auto object-contain drop-shadow-[0_10px_14px_rgba(28,25,23,0.14)]"
+              />
+              <span
+                aria-hidden="true"
+                className="-mt-3 w-20 lg:w-24 h-3 rounded-full bg-fg/20 blur-sm transition-transform duration-150 group-hover:scale-90"
+              />
+            </button>
           </div>
 
-          {/* Bero Kanan (Desktop) */}
-          <div className="hidden md:flex flex-col items-center pointer-events-none select-none absolute right-4 lg:right-8 bottom-3 z-10 w-28 lg:w-36">
-            <img
-              src="/mascots/bero.webp"
-              alt="Bero, maskot petugas dinas"
-              width={144}
-              height={144}
-              decoding="async"
-              className="relative z-10 w-full h-auto object-contain drop-shadow-[0_10px_14px_rgba(28,25,23,0.14)]"
-            />
-            <span
-              aria-hidden="true"
-              className="-mt-3 w-20 lg:w-24 h-3 rounded-full bg-fg/20 blur-sm"
-            />
+          {/* Bero Kanan (Desktop) — bisa diklik untuk balas ngobrol */}
+          <div className="hidden md:flex flex-col items-center absolute right-4 lg:right-8 bottom-3 z-20 w-28 lg:w-36">
+            {activeSpeaker === "bero" && (
+              <div
+                key={`desk-bero-${dialogIndex}`}
+                role="status"
+                aria-live="polite"
+                className="animate-lapor-fade pointer-events-none absolute bottom-full right-0 mb-2 w-48 lg:w-52 rounded-2xl bg-[#F59E0B] px-3 py-2 text-left font-sans text-xs font-semibold leading-snug text-[#1C1917] shadow-elevated"
+              >
+                {currentDialogue.bero}
+                <span
+                  aria-hidden="true"
+                  className="absolute -bottom-1.5 right-8 size-3 rotate-45 bg-[#F59E0B]"
+                />
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => handleTapMascot("bero")}
+              aria-label="Sapa Bero untuk membalas obrolan"
+              title="Klik Bero untuk ngobrol"
+              className="group relative flex flex-col items-center w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-2xl transition-transform duration-150 hover:-translate-y-1 active:scale-95 motion-reduce:transition-none"
+            >
+              <img
+                src="/mascots/bero.webp"
+                alt="Bero, maskot petugas dinas"
+                width={144}
+                height={144}
+                decoding="async"
+                className="relative z-10 w-full h-auto object-contain drop-shadow-[0_10px_14px_rgba(28,25,23,0.14)]"
+              />
+              <span
+                aria-hidden="true"
+                className="-mt-3 w-20 lg:w-24 h-3 rounded-full bg-fg/20 blur-sm transition-transform duration-150 group-hover:scale-90"
+              />
+            </button>
           </div>
 
           {/* Konten Poros Tengah */}
@@ -403,25 +541,71 @@ function BerandaWargaMasuk() {
               </Link>
             </div>
 
-            {/* Maskot Mobile kompak mengintip tepat di atas tepi kapsul 3 angka */}
+            {/* Maskot Mobile kompak + bubble obrolan interaktif di atas kapsul 3 angka */}
             <div className="w-full max-w-md flex flex-col items-center pt-1">
-              <div className="md:hidden w-full flex items-end justify-between px-4 -mb-2.5 pointer-events-none select-none">
-                <img
-                  src="/mascots/pipit.webp"
-                  alt="Pipit, maskot warga"
-                  width={60}
-                  height={60}
-                  decoding="async"
-                  className="w-14 h-auto object-contain drop-shadow-[0_6px_10px_rgba(28,25,23,0.14)]"
-                />
-                <img
-                  src="/mascots/bero.webp"
-                  alt="Bero, maskot dinas"
-                  width={60}
-                  height={60}
-                  decoding="async"
-                  className="w-14 h-auto object-contain drop-shadow-[0_6px_10px_rgba(28,25,23,0.14)]"
-                />
+              <div className="md:hidden w-full flex flex-col items-center">
+                <div
+                  key={`mob-${activeSpeaker}-${dialogIndex}`}
+                  role="status"
+                  aria-live="polite"
+                  className={[
+                    "animate-lapor-fade relative mb-1.5 max-w-[280px] rounded-2xl px-3.5 py-2 font-sans text-xs leading-snug shadow-card",
+                    activeSpeaker === "pipit"
+                      ? "self-start ml-2 bg-brand text-brand-fg font-medium text-left"
+                      : "self-end mr-2 bg-[#F59E0B] text-[#1C1917] font-semibold text-left",
+                  ].join(" ")}
+                >
+                  <span className="font-head font-bold mr-1">
+                    {activeSpeaker === "pipit" ? "Pipit:" : "Bero:"}
+                  </span>
+                  <span>
+                    {activeSpeaker === "pipit"
+                      ? currentDialogue.pipit
+                      : currentDialogue.bero}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={[
+                      "absolute -bottom-1.5 size-3 rotate-45",
+                      activeSpeaker === "pipit"
+                        ? "left-5 bg-brand"
+                        : "right-5 bg-[#F59E0B]",
+                    ].join(" ")}
+                  />
+                </div>
+
+                <div className="w-full flex items-end justify-between px-3 -mb-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleTapMascot("pipit")}
+                    aria-label="Ketuk Pipit untuk mengobrol"
+                    className="inline-flex items-end justify-center p-1 cursor-pointer rounded-xl active:scale-90 transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    <img
+                      src="/mascots/pipit.webp"
+                      alt="Pipit, maskot warga"
+                      width={60}
+                      height={60}
+                      decoding="async"
+                      className="w-14 h-auto object-contain drop-shadow-[0_6px_10px_rgba(28,25,23,0.14)]"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleTapMascot("bero")}
+                    aria-label="Ketuk Bero untuk mengobrol"
+                    className="inline-flex items-end justify-center p-1 cursor-pointer rounded-xl active:scale-90 transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    <img
+                      src="/mascots/bero.webp"
+                      alt="Bero, maskot dinas"
+                      width={60}
+                      height={60}
+                      decoding="async"
+                      className="w-14 h-auto object-contain drop-shadow-[0_6px_10px_rgba(28,25,23,0.14)]"
+                    />
+                  </button>
+                </div>
               </div>
 
               <div className="relative z-10 grid grid-cols-3 w-full rounded-2xl border border-line/85 bg-surface/95 backdrop-blur-md divide-x divide-line shadow-card">
