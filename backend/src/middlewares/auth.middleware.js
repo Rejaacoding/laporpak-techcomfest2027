@@ -29,11 +29,20 @@ export const JURY_ROLE_USER_MAP = {
   WARGA_VALIDATOR: "demo-warga-validator",
   WARGA_VALIDATOR_2: "demo-warga-2",
   WARGA_BARU: "demo-warga-baru",
-  ADMIN_DISHUB: "demo-admin-dishub",
-  ADMIN_DPU: "demo-admin-dpu",
-  ADMIN_DLH: "demo-admin-dlh",
-  ADMIN_SATPOLPP: "demo-admin-satpolpp",
-  ADMIN_SATPOL_PP: "demo-admin-satpolpp",
+  ADMIN_DISHUB_SBY: "demo-admin-dishub-sby",
+  ADMIN_DPU_SBY: "demo-admin-dpu-sby",
+  ADMIN_DLH_SBY: "demo-admin-dlh-sby",
+  ADMIN_SATPOLPP_SBY: "demo-admin-satpolpp-sby",
+  ADMIN_DISHUB_SDA: "demo-admin-dishub-sda",
+  ADMIN_DPU_SDA: "demo-admin-dpu-sda",
+  ADMIN_DLH_SDA: "demo-admin-dlh-sda",
+  ADMIN_SATPOLPP_SDA: "demo-admin-satpolpp-sda",
+  // Alias kompatibilitas sesi lama -> otomatis ke Surabaya
+  ADMIN_DISHUB: "demo-admin-dishub-sby",
+  ADMIN_DPU: "demo-admin-dpu-sby",
+  ADMIN_DLH: "demo-admin-dlh-sby",
+  ADMIN_SATPOLPP: "demo-admin-satpolpp-sby",
+  ADMIN_SATPOL_PP: "demo-admin-satpolpp-sby",
 };
 
 const ADMIN_USER_CACHE_TTL_MS = 60_000;

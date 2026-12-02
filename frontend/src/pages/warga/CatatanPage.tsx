@@ -3,9 +3,12 @@ import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   Award,
+  ChevronRight,
   Info,
+  MapPin,
   ShieldCheck,
   Siren,
+  Star,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.tsx";
 import {
@@ -13,15 +16,24 @@ import {
   Header,
   TopNavbar,
 } from "../../components/layout/index.ts";
-import { Badge, Button, Card, Skeleton, useToast } from "../../components/ui/index.js";
+import {
+  Badge,
+  Button,
+  Card,
+  Modal,
+  Skeleton,
+  useToast,
+} from "../../components/ui/index.js";
 import { CivicLeafletMap } from "../../components/map/CivicLeafletMap.tsx";
 import { useLiveSync } from "../../hooks/useLiveSync.ts";
 import { getRapor, onJuryEvent } from "../../services/api.js";
 import {
   mapRaporResponse,
+  type ApiRaporResponse,
   type RaporDinasCardView,
-  type RaporViewModel,
 } from "../../utils/ticketMappers.ts";
+
+type RegionFilter = "ALL" | "SURABAYA" | "SIDOARJO";
 
 const KPI_TONE_CLASSES: Record<string, string> = {
   default: "text-fg",
@@ -31,10 +43,41 @@ const KPI_TONE_CLASSES: Record<string, string> = {
 };
 
 const FORMULA_POINTS = [
-  "Setiap instansi mitra memulai dari nilai 80 (skala 0 sampai 100).",
-  "Selesai tepat waktu mendapat +2 poin hanya setelah warga sekitar ikut mengonfirmasi hasil perbaikan di lokasi (tutup otomatis 72 jam bernilai 0).",
-  "Melewati batas waktu memotong -3 poin (-6 jika laporan mendapat >= 10 dukungan warga), dan bantahan yang naik ke pengawasan memotong -5 poin.",
+  "Setiap instansi mitra memulai dari standar nilai 80 (skala 0 sampai 100).",
+  "Laporan otomatis dibagi berdasarkan titik GPS: wilayah Kota Surabaya masuk dinas Surabaya, wilayah Kab. Sidoarjo masuk dinas Sidoarjo.",
+  "Selesai tepat waktu mendapat +2 poin setelah warga sekitar memverifikasi hasil di lokasi (tutup otomatis 72 jam bernilai 0).",
+  "Melewati batas waktu memotong -3 poin (-6 jika laporan mendapat >= 10 dukungan warga), dan eskalasi pengawasan memotong -5 poin.",
 ];
+
+function getPerformanceStanding(score: number): {
+  label: string;
+  variant: "success" | "warning" | "error";
+  scorePillClass: string;
+  barClass: string;
+} {
+  if (score >= 80) {
+    return {
+      label: "Standar Baik",
+      variant: "success",
+      scorePillClass: "bg-green-50 text-green-700",
+      barClass: "bg-green-600",
+    };
+  }
+  if (score >= 60) {
+    return {
+      label: "Perlu Perhatian",
+      variant: "warning",
+      scorePillClass: "bg-amber-50 text-amber-700",
+      barClass: "bg-amber-600",
+    };
+  }
+  return {
+    label: "Perlu Evaluasi",
+    variant: "error",
+    scorePillClass: "bg-red-50 text-red-700",
+    barClass: "bg-red-600",
+  };
+}
 
 function renderDinasBadges(dinas: RaporDinasCardView) {
   const warnings: Array<{
@@ -100,16 +143,18 @@ function renderDinasBadges(dinas: RaporDinasCardView) {
 }
 
 /**
- * Catatan (/catatan) — live `GET /api/rapor` plain-language board.
+ * Catatan (/catatan) — Papan Kinerja Instansi Surabaya & Sidoarjo + Modal Detail Kinerja.
  */
 export function WargaCatatanPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { showToast } = useToast();
 
-  const [data, setData] = useState<RaporViewModel | null>(null);
+  const [apiRapor, setApiRapor] = useState<ApiRaporResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
+  const [regionFilter, setRegionFilter] = useState<RegionFilter>("ALL");
+  const [selectedDinas, setSelectedDinas] = useState<RaporDinasCardView | null>(null);
   const [showFormula, setShowFormula] = useState(false);
   const [activeClusterId, setActiveClusterId] = useState<string>("");
 
@@ -119,7 +164,7 @@ export function WargaCatatanPage() {
       setError(null);
       try {
         const payload = await getRapor();
-        setData(mapRaporResponse(payload));
+        setApiRapor(payload);
       } catch (err) {
         if (!silent) setError(err);
         showToast({ type: "error", error: err });
@@ -130,7 +175,7 @@ export function WargaCatatanPage() {
     [showToast]
   );
 
-  const { syncLabel, markSynced } = useLiveSync({
+  const { markSynced } = useLiveSync({
     onRefresh: () => loadRapor({ silent: true }),
     intervalMs: 30_000,
     realtimeTable: "DepartmentRating",
@@ -138,11 +183,44 @@ export function WargaCatatanPage() {
 
   useEffect(() => {
     loadRapor().then(markSynced).catch(() => {});
-  }, [loadRapor]);
+  }, [loadRapor, markSynced]);
 
   useEffect(
     () => onJuryEvent("reset", () => loadRapor({ silent: true }).then(markSynced)),
-    [loadRapor]
+    [loadRapor, markSynced]
+  );
+
+  const mapRegionOption =
+    regionFilter === "SURABAYA"
+      ? "Surabaya"
+      : regionFilter === "SIDOARJO"
+        ? "Sidoarjo"
+        : "ALL";
+
+  const data = useMemo(
+    () => (apiRapor ? mapRaporResponse(apiRapor, { region: mapRegionOption }) : null),
+    [apiRapor, mapRegionOption]
+  );
+
+  const allDepartments = data?.departments ?? [];
+  const filteredDepartments = useMemo(() => {
+    const list =
+      regionFilter === "ALL"
+        ? allDepartments
+        : allDepartments.filter((d) => d.region === regionFilter);
+    return [...list].sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return b.totalResolved - a.totalResolved;
+    });
+  }, [allDepartments, regionFilter]);
+
+  const surabayaCount = useMemo(
+    () => allDepartments.filter((d) => d.region === "SURABAYA").length,
+    [allDepartments]
+  );
+  const sidoarjoCount = useMemo(
+    () => allDepartments.filter((d) => d.region === "SIDOARJO").length,
+    [allDepartments]
   );
 
   const profileLabel =
@@ -151,7 +229,6 @@ export function WargaCatatanPage() {
       : user?.aliasName;
 
   const stats = data?.wargaKpiStats ?? [];
-  const departments = data?.departments ?? [];
   const clusters = data?.clusters ?? [];
   const mapClusters = useMemo(
     () =>
@@ -167,6 +244,12 @@ export function WargaCatatanPage() {
   const activeCluster =
     clusters.find((cluster) => cluster.id === activeClusterId) || clusters[0] || null;
 
+  const regionTabs: Array<{ key: RegionFilter; label: string; count: number }> = [
+    { key: "ALL", label: "Semua Wilayah", count: allDepartments.length },
+    { key: "SURABAYA", label: "Kota Surabaya", count: surabayaCount },
+    { key: "SIDOARJO", label: "Kab. Sidoarjo", count: sidoarjoCount },
+  ];
+
   return (
     <div className="min-h-screen bg-bg text-fg flex flex-col">
       <div className="hidden md:contents">
@@ -181,20 +264,14 @@ export function WargaCatatanPage() {
       </div>
 
       <main className="max-w-[1440px] w-full mx-auto flex-1 px-4 sm:px-6 lg:px-9 pt-[18px] pb-24 md:py-7 flex flex-col gap-5 md:gap-6">
-        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div className="flex flex-col gap-1">
-            <h1 className="font-head font-bold text-[22px] leading-7 md:text-[30px] md:leading-9 text-fg">
-              Catatan Kerja Dinas
-            </h1>
-            <p className="font-sans text-[13px] leading-[18px] md:text-sm md:leading-5 text-fg-muted">
-              Transparansi penyelesaian laporan, rasio pengalihan/penolakan, rating warga, dan nilai
-              kerja layanan Surabaya dan Sidoarjo.
-            </p>
-          </div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-fg-muted shrink-0">
-            <span className="size-2 rounded-full bg-green-600" aria-hidden="true" />
-            Sinkron {syncLabel}
-          </span>
+        <header className="flex flex-col gap-1">
+          <h1 className="font-head font-bold text-[22px] leading-7 md:text-[30px] md:leading-9 text-fg">
+            Papan Kinerja Instansi
+          </h1>
+          <p className="font-sans text-[13px] leading-[18px] md:text-sm md:leading-5 text-fg-muted max-w-2xl">
+            Laporan warga diarahkan otomatis lewat GPS ke dinas Kota Surabaya atau Kab. Sidoarjo.
+            Setiap instansi diukur terhadap standar layanan 80/100 secara terbuka.
+          </p>
         </header>
 
         {loading && !data ? (
@@ -204,7 +281,11 @@ export function WargaCatatanPage() {
                 <Skeleton key={index} className="h-24 w-full" />
               ))}
             </div>
-            <Skeleton className="h-64 w-full" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {[0, 1, 2, 3].map((index) => (
+                <Skeleton key={index} className="h-36 w-full" />
+              ))}
+            </div>
           </>
         ) : error && !data ? (
           <Card className="text-center py-10 flex flex-col items-center gap-3">
@@ -212,7 +293,7 @@ export function WargaCatatanPage() {
               Catatan belum bisa dimuat
             </h2>
             <p className="font-sans text-sm text-fg-muted max-w-md">
-              Periksa koneksi internet lalu muat ulang data rapor publik.
+              Periksa koneksi internet lalu muat ulang data kinerja publik.
             </p>
             <Button variant="secondary" size="sm" onClick={() => void loadRapor()}>
               Coba Lagi
@@ -249,120 +330,155 @@ export function WargaCatatanPage() {
             </section>
 
             <section
-              aria-label="Papan peringkat instansi mitra"
-              className="flex flex-col gap-2.5 md:gap-3"
+              aria-label="Papan kinerja instansi Surabaya dan Sidoarjo"
+              className="flex flex-col gap-3"
             >
-              <div className="flex items-start md:items-center gap-2">
-                <Award
-                  className="size-[18px] md:size-5 text-brand shrink-0 mt-0.5 md:mt-0"
-                  aria-hidden="true"
-                />
-                <h2 className="font-head font-semibold text-base leading-[22px] md:text-xl md:leading-7 text-fg">
-                  Nilai Kerja Dinas (Awal 80)
-                </h2>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2">
+                  <Award className="size-5 text-brand shrink-0" aria-hidden="true" />
+                  <h2 className="font-head font-semibold text-base leading-[22px] md:text-xl md:leading-7 text-fg">
+                    Daftar Instansi Mitra (Standar 80)
+                  </h2>
+                </div>
+
+                <div
+                  role="tablist"
+                  aria-label="Filter wilayah instansi"
+                  className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+                >
+                  {regionTabs.map((tab) => {
+                    const active = regionFilter === tab.key;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setRegionFilter(tab.key)}
+                        className={[
+                          "inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-9 text-xs font-head font-semibold whitespace-nowrap shrink-0 transition cursor-pointer",
+                          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                          active
+                            ? "bg-brand text-brand-fg shadow-card"
+                            : "border border-line bg-surface text-fg-muted hover:text-fg",
+                        ].join(" ")}
+                      >
+                        <span>{tab.label}</span>
+                        <span
+                          className={[
+                            "font-mono text-[11px] px-1.5 py-0.5 rounded-full tabular-nums",
+                            active ? "bg-white/20 text-brand-fg" : "bg-surface-2 text-fg",
+                          ].join(" ")}
+                        >
+                          {tab.count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 md:gap-4">
-                {departments.map((dinas, index) => {
-                  const isAmber = dinas.score < 75;
-                  const metrics = [
-                    {
-                      key: "Selesai",
-                      val: dinas.totalResolved > 0 ? dinas.slaCompliance : "-",
-                    },
-                    {
-                      key: "Terlambat",
-                      val: dinas.chronicCount
-                        ? `${dinas.overdueCount} (${dinas.chronicCount} Kronis)`
-                        : String(dinas.overdueCount),
-                    },
-                    { key: "Dibantah", val: String(dinas.disputedCount ?? 0) },
-                    { key: "Dialihkan", val: `${dinas.outOfScopePct.toFixed(1)}%` },
-                    { key: "Laporan Ditolak", val: `${dinas.rejectedSpamPct.toFixed(1)}%` },
-                  ];
-
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {filteredDepartments.map((dinas, index) => {
+                  const standing = getPerformanceStanding(dinas.score);
                   return (
                     <Card
                       key={dinas.id}
                       density="none"
                       className={[
-                        "p-3.5 md:p-4 flex flex-col gap-2.5",
-                        dinas.isChronicOverdue ? "border-amber-200" : "",
+                        "p-4 flex flex-col gap-3 transition hover:border-brand/40",
+                        dinas.isChronicOverdue ? "border-amber-300" : "",
                       ].join(" ")}
                     >
-                      <div className="flex items-center gap-2.5">
-                        <span className="size-[30px] rounded-lg bg-surface-2 flex items-center justify-center font-mono font-bold text-xs text-fg shrink-0">
+                      <div className="flex items-start gap-3">
+                        <span className="size-8 rounded-xl bg-surface-2 border border-line flex items-center justify-center font-mono font-bold text-xs text-fg shrink-0">
                           #{index + 1}
                         </span>
 
                         <div className="flex-1 min-w-0">
-                          <h3 className="font-head font-semibold text-sm leading-[18px] text-fg truncate">
-                            {dinas.mobileName || dinas.name}
+                          <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 font-sans text-[10px] font-semibold text-fg-muted">
+                              <MapPin className="size-2.5 text-brand" aria-hidden="true" />
+                              {dinas.regionLabel}
+                            </span>
+                            <Badge variant={standing.variant} size="sm" icon={null}>
+                              {standing.label}
+                            </Badge>
+                          </div>
+                          <h3 className="font-head font-bold text-sm md:text-[15px] leading-snug text-fg truncate">
+                            {dinas.fullName}
                           </h3>
-                          <p className="font-sans text-[11px] leading-[14px] text-fg-muted truncate">
+                          <p className="font-sans text-[11px] leading-4 text-fg-muted truncate">
                             {dinas.scope}
                           </p>
                         </div>
 
-                        <span
-                          className={[
-                            "rounded-[10px] px-2.5 py-1 font-mono font-bold text-lg leading-[22px] tabular-nums shrink-0",
-                            isAmber
-                              ? "bg-amber-50 text-amber-700"
-                              : "bg-green-50 text-green-700",
-                          ].join(" ")}
-                        >
-                          {dinas.score}
-                        </span>
+                        <div className="flex flex-col items-end shrink-0">
+                          <span
+                            className={[
+                              "rounded-xl px-2.5 py-1 font-mono font-bold text-lg leading-none tabular-nums",
+                              standing.scorePillClass,
+                            ].join(" ")}
+                          >
+                            {dinas.score}
+                          </span>
+                          <span className="font-sans text-[10px] text-fg-muted mt-0.5">
+                            dari 100
+                          </span>
+                        </div>
                       </div>
 
                       <div
-                        className="w-full h-[7px] rounded-full bg-surface-2 overflow-hidden"
+                        className="w-full h-2 rounded-full bg-surface-2 overflow-hidden"
                         role="progressbar"
                         aria-valuenow={dinas.score}
                         aria-valuemin={0}
                         aria-valuemax={100}
-                        aria-label={`Nilai kerja ${dinas.mobileName || dinas.name}`}
+                        aria-label={`Nilai kerja ${dinas.fullName}`}
                       >
                         <div
-                          className={[
-                            "h-full rounded-full transition-all",
-                            isAmber ? "bg-amber-600" : "bg-green-600",
-                          ].join(" ")}
+                          className={`h-full rounded-full transition-all ${standing.barClass}`}
                           style={{ width: `${dinas.score}%` }}
                         />
                       </div>
 
-                      <div className="rounded-[10px] bg-bg border border-line px-2.5 py-2 grid grid-cols-3 xl:grid-cols-5 gap-1.5">
-                        {metrics.map((metric) => (
-                          <div key={metric.key} className="flex flex-col gap-px min-w-0">
-                            <span className="font-sans text-[10px] leading-[13px] text-fg-muted truncate">
-                              {metric.key}
-                            </span>
-                            <span className="font-mono font-bold text-[11px] leading-[14px] text-fg tabular-nums truncate">
-                              {metric.val}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {renderDinasBadges(dinas)}
-                      </div>
-
-                      <div className="flex flex-col gap-0.5 border-t border-line pt-1.5">
-                        <span className="font-mono text-[11px] font-bold text-amber-600">
-                          ★ {dinas.ratingAverage != null ? dinas.ratingAverage.toFixed(1) : "—"}/5{" "}
-                          <span className="font-sans font-medium text-fg-muted">
-                            ({dinas.ratingCount} ulasan warga)
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 border-t border-line/80">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-sans text-fg-muted">
+                          <span>
+                            <strong className="font-mono text-fg tabular-nums">
+                              {dinas.totalTickets}
+                            </strong>{" "}
+                            laporan
                           </span>
-                        </span>
-                        {dinas.recentRatings[0] && (
-                          <span className="font-sans text-[11px] leading-4 text-fg-muted line-clamp-2">
-                            “{dinas.recentRatings[0].comment}” —{" "}
-                            {dinas.recentRatings[0].citizenAlias}
+                          <span>
+                            Tepat waktu:{" "}
+                            <strong className="font-mono text-fg tabular-nums">
+                              {dinas.totalResolved > 0 ? dinas.slaCompliance : "—"}
+                            </strong>
                           </span>
-                        )}
+                          <span className="inline-flex items-center gap-1">
+                            <Star
+                              className="size-3.5 text-amber-500 fill-amber-500"
+                              aria-hidden="true"
+                            />
+                            <strong className="font-mono text-fg tabular-nums">
+                              {dinas.ratingAverage != null
+                                ? dinas.ratingAverage.toFixed(1)
+                                : "—"}
+                            </strong>
+                          </span>
+                        </div>
+
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setSelectedDinas(dinas)}
+                          rightIcon={<ChevronRight className="size-3.5" aria-hidden="true" />}
+                          className="min-h-9 px-3 text-xs"
+                        >
+                          Lihat Detail
+                        </Button>
                       </div>
                     </Card>
                   );
@@ -380,7 +496,7 @@ export function WargaCatatanPage() {
                   leftIcon={<Info className="size-4" aria-hidden="true" />}
                   className="!min-h-0 !h-auto !px-0 !py-0.5 text-semantic-info hover:text-semantic-info hover:bg-transparent font-semibold text-xs"
                 >
-                  Cara Hitung Nilai Kerja
+                  Cara Hitung Nilai Kerja &amp; Pembagian GPS
                 </Button>
 
                 {showFormula && (
@@ -389,7 +505,7 @@ export function WargaCatatanPage() {
                     className="w-full rounded-xl bg-semantic-info-soft border border-sky-200 px-4 py-3 font-sans text-xs leading-[18px] text-semantic-info flex flex-col gap-1.5"
                   >
                     <p className="font-head font-semibold">
-                      Aturan dua arah: nilai berubah karena kerja dinas dan verifikasi warga
+                      Penilaian berbasis standar layanan publik &amp; verifikasi lapangan warga
                     </p>
                     <ul className="list-disc pl-4 flex flex-col gap-1 font-medium">
                       {FORMULA_POINTS.map((point) => (
@@ -407,7 +523,12 @@ export function WargaCatatanPage() {
             >
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-head font-semibold text-base leading-[22px] md:text-lg text-fg">
-                  Peta Klaster Rawan Sidoarjo–Surabaya
+                  Peta Klaster Rawan{" "}
+                  {regionFilter === "SURABAYA"
+                    ? "Kota Surabaya"
+                    : regionFilter === "SIDOARJO"
+                      ? "Kab. Sidoarjo"
+                      : "Surabaya & Sidoarjo"}
                 </h2>
                 <span className="font-sans text-xs font-semibold text-brand">
                   {activeCluster
@@ -453,6 +574,175 @@ export function WargaCatatanPage() {
           </>
         )}
       </main>
+
+      {/* Modal Detail Nilai Kerja Instansi */}
+      <Modal
+        open={Boolean(selectedDinas)}
+        onClose={() => setSelectedDinas(null)}
+        title={selectedDinas?.fullName || "Detail Nilai Kerja"}
+        description={
+          selectedDinas
+            ? `${selectedDinas.regionLabel} · ${selectedDinas.scope}`
+            : undefined
+        }
+      >
+        {selectedDinas &&
+          (() => {
+            const standing = getPerformanceStanding(selectedDinas.score);
+            return (
+              <div className="flex flex-col gap-4">
+                <div className="rounded-2xl border border-line bg-surface-2/60 p-4 flex items-center gap-3.5">
+                  <img
+                    src={
+                      selectedDinas.score >= 80
+                        ? "/mascots/bero-pose1.webp"
+                        : "/mascots/bero-pose3.webp"
+                    }
+                    alt="Bero, maskot dinas"
+                    width={56}
+                    height={56}
+                    className="size-14 rounded-full border border-line bg-surface object-contain p-1 shrink-0"
+                  />
+                  <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant={standing.variant} size="sm" icon={null}>
+                        {standing.label}
+                      </Badge>
+                      <span className="font-mono font-bold text-xl text-fg tabular-nums">
+                        {selectedDinas.score}
+                        <span className="text-xs font-sans font-normal text-fg-muted">
+                          {" "}
+                          / 100
+                        </span>
+                      </span>
+                    </div>
+                    <div
+                      className="w-full h-2.5 rounded-full bg-surface overflow-hidden"
+                      role="progressbar"
+                      aria-valuenow={selectedDinas.score}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                    >
+                      <div
+                        className={`h-full rounded-full ${standing.barClass}`}
+                        style={{ width: `${selectedDinas.score}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {[
+                    { label: "Total Laporan", val: String(selectedDinas.totalTickets) },
+                    { label: "Tuntas Warga", val: String(selectedDinas.totalResolved) },
+                    {
+                      label: "Tepat Waktu",
+                      val:
+                        selectedDinas.totalResolved > 0
+                          ? selectedDinas.slaCompliance
+                          : "—",
+                    },
+                    {
+                      label: "Terlambat",
+                      val: selectedDinas.chronicCount
+                        ? `${selectedDinas.overdueCount} (${selectedDinas.chronicCount} kronis)`
+                        : String(selectedDinas.overdueCount),
+                    },
+                    { label: "Dibantah Warga", val: String(selectedDinas.disputedCount) },
+                    { label: "Eskalasi", val: String(selectedDinas.escalatedCount) },
+                    {
+                      label: "Rasio Dialihkan",
+                      val: `${selectedDinas.outOfScopePct.toFixed(1)}%`,
+                    },
+                    {
+                      label: "Rasio Ditolak",
+                      val: `${selectedDinas.rejectedSpamPct.toFixed(1)}%`,
+                    },
+                    {
+                      label: "Rating Warga",
+                      val:
+                        selectedDinas.ratingAverage != null
+                          ? `★ ${selectedDinas.ratingAverage.toFixed(1)} (${selectedDinas.ratingCount})`
+                          : "Belum ada",
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className="rounded-xl border border-line bg-surface p-2.5 flex flex-col gap-0.5"
+                    >
+                      <span className="font-sans text-[11px] text-fg-muted">
+                        {item.label}
+                      </span>
+                      <span className="font-mono font-bold text-sm text-fg tabular-nums">
+                        {item.val}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {renderDinasBadges(selectedDinas)}
+                </div>
+
+                <div className="rounded-xl border border-line bg-surface-2/40 p-3.5 flex flex-col gap-2">
+                  <p className="font-head font-semibold text-xs text-fg">
+                    Ulasan Warga Terbaru
+                  </p>
+                  {selectedDinas.recentRatings.length === 0 ? (
+                    <p className="font-sans text-xs text-fg-muted">
+                      Belum ada ulasan warga untuk instansi ini. Ulasan muncul setelah laporan tuntas dinilai pelapor.
+                    </p>
+                  ) : (
+                    <ul className="flex flex-col gap-2">
+                      {selectedDinas.recentRatings.map((rating) => (
+                        <li
+                          key={rating.id}
+                          className="rounded-lg bg-surface border border-line/70 px-3 py-2 text-xs flex flex-col gap-0.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono font-bold text-amber-600">
+                              {"★".repeat(Math.max(1, Math.min(5, rating.stars)))}
+                            </span>
+                            <span className="font-mono text-[10px] text-fg-muted">
+                              {rating.citizenAlias} · {rating.ticketCode}
+                            </span>
+                          </div>
+                          <p className="font-sans text-fg leading-snug">
+                            “{rating.comment}”
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="flex flex-col-reverse sm:flex-row gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="md"
+                    onClick={() => setSelectedDinas(null)}
+                    className="flex-1 min-h-11"
+                  >
+                    Tutup
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="md"
+                    onClick={() => {
+                      setSelectedDinas(null);
+                      navigate("/peta");
+                    }}
+                    className="flex-1 min-h-11"
+                  >
+                    Pantau di Peta
+                  </Button>
+                </div>
+              </div>
+            );
+          })()}
+      </Modal>
 
       <BottomNavbar activeTab="rapor" />
     </div>

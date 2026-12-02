@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+export { detectRegionFromCoords, resolveDepartmentForTicket } from "../shared/constants.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const geoPath = path.resolve(__dirname, "..", "..", "..", "public", "geo", "sidoarjo-surabaya.json");

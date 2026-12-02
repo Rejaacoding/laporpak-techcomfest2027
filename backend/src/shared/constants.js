@@ -1,51 +1,135 @@
 // Single Source of Truth (SSOT) — PRD v3.4 Lampiran A, Bab 3, Bab 5.C & docs/design.md
 
+export const SURABAYA_SIDOARJO_LAT_BOUNDARY = -7.345;
+
+export function detectRegionFromCoords(lat, lng) {
+  const numLat = Number(lat);
+  const numLng = Number(lng);
+  if (!Number.isFinite(numLat) || !Number.isFinite(numLng)) return "SURABAYA";
+  return numLat <= SURABAYA_SIDOARJO_LAT_BOUNDARY ? "SIDOARJO" : "SURABAYA";
+}
+
+export const REGIONS = {
+  SURABAYA: { code: "SURABAYA", suffix: "SBY", label: "Kota Surabaya" },
+  SIDOARJO: { code: "SIDOARJO", suffix: "SDA", label: "Kab. Sidoarjo" },
+};
+
 export const DEPARTMENTS = {
-  DISHUB: {
-    id: "DISHUB",
-    code: "DISHUB",
-    name: "Dinas Perhubungan",
-    shortName: "Dishub",
-    jurisdiction: "Lampu PJU, Rambu, Marka, & Tiang/Kabel Jalan",
-    seedEmail: "dishub@laporpak.id",
+  DISHUB_SBY: {
+    id: "DISHUB_SBY",
+    code: "DISHUB_SBY",
+    baseCode: "DISHUB",
+    region: "SURABAYA",
+    regionLabel: "Kota Surabaya",
+    name: "Dinas Perhubungan Kota Surabaya",
+    shortName: "Dishub Surabaya",
+    jurisdiction: "Lampu PJU, Rambu, Marka, & Tiang/Kabel Jalan — Kota Surabaya",
+    seedEmail: "dishub.sby@laporpak.id",
     initialScore: 80.0,
   },
-  DPU: {
-    id: "DPU",
-    code: "DPU",
-    name: "Dinas PU Bina Marga",
-    shortName: "Dinas PU",
-    jurisdiction: "Jalan Raya, Aspal, Trotoar, Jembatan, & Drainase",
-    seedEmail: "dpu@laporpak.id",
+  DPU_SBY: {
+    id: "DPU_SBY",
+    code: "DPU_SBY",
+    baseCode: "DPU",
+    region: "SURABAYA",
+    regionLabel: "Kota Surabaya",
+    name: "Dinas PU Bina Marga Kota Surabaya",
+    shortName: "Dinas PU Surabaya",
+    jurisdiction: "Jalan Raya, Aspal, Trotoar, Jembatan, & Drainase — Kota Surabaya",
+    seedEmail: "dpu.sby@laporpak.id",
     initialScore: 80.0,
   },
-  DLH: {
-    id: "DLH",
-    code: "DLH",
-    name: "Dinas Lingkungan Hidup",
-    shortName: "DLH",
-    jurisdiction: "Sampah Liar, TPS, Pohon Tumbang, & Taman Publik",
-    seedEmail: "dlh@laporpak.id",
+  DLH_SBY: {
+    id: "DLH_SBY",
+    code: "DLH_SBY",
+    baseCode: "DLH",
+    region: "SURABAYA",
+    regionLabel: "Kota Surabaya",
+    name: "Dinas Lingkungan Hidup Kota Surabaya",
+    shortName: "DLH Surabaya",
+    jurisdiction: "Sampah Liar, TPS, Pohon Tumbang, & Taman Publik — Kota Surabaya",
+    seedEmail: "dlh.sby@laporpak.id",
     initialScore: 80.0,
   },
-  SATPOLPP: {
-    id: "SATPOLPP",
-    code: "SATPOLPP",
-    name: "Satuan Polisi Pamong Praja",
-    shortName: "Satpol PP",
-    jurisdiction: "Reklame Liar, Bangunan Bahaya, & Ketertiban Umum",
-    seedEmail: "satpolpp@laporpak.id",
+  SATPOLPP_SBY: {
+    id: "SATPOLPP_SBY",
+    code: "SATPOLPP_SBY",
+    baseCode: "SATPOLPP",
+    region: "SURABAYA",
+    regionLabel: "Kota Surabaya",
+    name: "Satpol PP Kota Surabaya",
+    shortName: "Satpol PP Surabaya",
+    jurisdiction: "Reklame Liar, Bangunan Bahaya, & Ketertiban Umum — Kota Surabaya",
+    seedEmail: "satpolpp.sby@laporpak.id",
+    initialScore: 80.0,
+  },
+  DISHUB_SDA: {
+    id: "DISHUB_SDA",
+    code: "DISHUB_SDA",
+    baseCode: "DISHUB",
+    region: "SIDOARJO",
+    regionLabel: "Kab. Sidoarjo",
+    name: "Dinas Perhubungan Kab. Sidoarjo",
+    shortName: "Dishub Sidoarjo",
+    jurisdiction: "Lampu PJU, Rambu, Marka, & Tiang/Kabel Jalan — Kab. Sidoarjo",
+    seedEmail: "dishub.sda@laporpak.id",
+    initialScore: 80.0,
+  },
+  DPU_SDA: {
+    id: "DPU_SDA",
+    code: "DPU_SDA",
+    baseCode: "DPU",
+    region: "SIDOARJO",
+    regionLabel: "Kab. Sidoarjo",
+    name: "Dinas PU Bina Marga Kab. Sidoarjo",
+    shortName: "Dinas PU Sidoarjo",
+    jurisdiction: "Jalan Raya, Aspal, Trotoar, Jembatan, & Drainase — Kab. Sidoarjo",
+    seedEmail: "dpu.sda@laporpak.id",
+    initialScore: 80.0,
+  },
+  DLH_SDA: {
+    id: "DLH_SDA",
+    code: "DLH_SDA",
+    baseCode: "DLH",
+    region: "SIDOARJO",
+    regionLabel: "Kab. Sidoarjo",
+    name: "Dinas Lingkungan Hidup Kab. Sidoarjo",
+    shortName: "DLH Sidoarjo",
+    jurisdiction: "Sampah Liar, TPS, Pohon Tumbang, & Taman Publik — Kab. Sidoarjo",
+    seedEmail: "dlh.sda@laporpak.id",
+    initialScore: 80.0,
+  },
+  SATPOLPP_SDA: {
+    id: "SATPOLPP_SDA",
+    code: "SATPOLPP_SDA",
+    baseCode: "SATPOLPP",
+    region: "SIDOARJO",
+    regionLabel: "Kab. Sidoarjo",
+    name: "Satpol PP Kab. Sidoarjo",
+    shortName: "Satpol PP Sidoarjo",
+    jurisdiction: "Reklame Liar, Bangunan Bahaya, & Ketertiban Umum — Kab. Sidoarjo",
+    seedEmail: "satpolpp.sda@laporpak.id",
     initialScore: 80.0,
   },
 };
 
 export const DEPARTMENT_IDS = Object.keys(DEPARTMENTS);
 
+export function resolveDepartmentForTicket(categoryCode, lat, lng) {
+  const cat = CATEGORIES[categoryCode];
+  const base = cat?.defaultDepartmentBase || "DPU";
+  const region = detectRegionFromCoords(lat, lng);
+  const suffix = REGIONS[region]?.suffix || "SBY";
+  const candidate = `${base}_${suffix}`;
+  return DEPARTMENTS[candidate] ? candidate : `${base}_SBY`;
+}
+
 export const CATEGORIES = {
   JALAN_AMBLES: {
     code: "JALAN_AMBLES",
     label: "Jalan Ambles Berat",
-    defaultDepartmentId: "DPU",
+    defaultDepartmentBase: "DPU",
+    defaultDepartmentId: "DPU_SBY",
     tier: "DARURAT",
     slaHours: 24,
     nightLowLightAllowed: true,
@@ -53,7 +137,8 @@ export const CATEGORIES = {
   KABEL_MENJUNTAI: {
     code: "KABEL_MENJUNTAI",
     label: "Kabel atau Tiang Berbahaya",
-    defaultDepartmentId: "DISHUB",
+    defaultDepartmentBase: "DISHUB",
+    defaultDepartmentId: "DISHUB_SBY",
     tier: "DARURAT",
     slaHours: 24,
     nightLowLightAllowed: true,
@@ -61,7 +146,8 @@ export const CATEGORIES = {
   POHON_TUMBANG: {
     code: "POHON_TUMBANG",
     label: "Pohon Tumbang Menghalangi Jalan",
-    defaultDepartmentId: "DLH",
+    defaultDepartmentBase: "DLH",
+    defaultDepartmentId: "DLH_SBY",
     tier: "DARURAT",
     slaHours: 24,
     nightLowLightAllowed: true,
@@ -69,7 +155,8 @@ export const CATEGORIES = {
   PJU_MATI: {
     code: "PJU_MATI",
     label: "Lampu PJU Padam",
-    defaultDepartmentId: "DISHUB",
+    defaultDepartmentBase: "DISHUB",
+    defaultDepartmentId: "DISHUB_SBY",
     tier: "MENENGAH",
     slaHours: 72,
     nightLowLightAllowed: true,
@@ -77,7 +164,8 @@ export const CATEGORIES = {
   SAMPAH_LIAR: {
     code: "SAMPAH_LIAR",
     label: "Penumpukan Sampah Liar",
-    defaultDepartmentId: "DLH",
+    defaultDepartmentBase: "DLH",
+    defaultDepartmentId: "DLH_SBY",
     tier: "MENENGAH",
     slaHours: 72,
     nightLowLightAllowed: false,
@@ -85,7 +173,8 @@ export const CATEGORIES = {
   SALURAN_TERSUMBAT: {
     code: "SALURAN_TERSUMBAT",
     label: "Saluran Drainase Tersumbat",
-    defaultDepartmentId: "DPU",
+    defaultDepartmentBase: "DPU",
+    defaultDepartmentId: "DPU_SBY",
     tier: "MENENGAH",
     slaHours: 72,
     nightLowLightAllowed: true,
@@ -93,7 +182,8 @@ export const CATEGORIES = {
   REKLAME_LIAR: {
     code: "REKLAME_LIAR",
     label: "Reklame atau Bangunan Liar Berbahaya",
-    defaultDepartmentId: "SATPOLPP",
+    defaultDepartmentBase: "SATPOLPP",
+    defaultDepartmentId: "SATPOLPP_SBY",
     tier: "MENENGAH",
     slaHours: 72,
     nightLowLightAllowed: false,
@@ -101,7 +191,8 @@ export const CATEGORIES = {
   JALAN_BERLUBANG: {
     code: "JALAN_BERLUBANG",
     label: "Permukaan Jalan Berlubang",
-    defaultDepartmentId: "DPU",
+    defaultDepartmentBase: "DPU",
+    defaultDepartmentId: "DPU_SBY",
     tier: "STANDAR",
     slaHours: 168,
     nightLowLightAllowed: false,

@@ -2,8 +2,11 @@ import crypto from "node:crypto";
 import {
   CATEGORIES,
   LIMITS,
+  REGIONS,
   SCORE_RULES,
   TICKET_STATUSES,
+  detectRegionFromCoords,
+  resolveDepartmentForTicket,
   roundPublicCoord,
 } from "../shared/constants.js";
 import { prisma } from "../lib/prisma.js";
@@ -265,6 +268,10 @@ export async function createTicket({ req, body }) {
         });
       }
 
+      const regionCode = detectRegionFromCoords(body.lat, body.lng);
+      const regionLabel = REGIONS[regionCode]?.label || "Kota Surabaya";
+      const routedDepartmentId = resolveDepartmentForTicket(body.category, body.lat, body.lng);
+
       const row = await insertTicketWithPostgis(tx, {
         id: ticketId,
         code,
@@ -272,7 +279,7 @@ export async function createTicket({ req, body }) {
         description: body.description,
         category: body.category,
         status: "OPEN",
-        departmentId: catMeta.defaultDepartmentId,
+        departmentId: routedDepartmentId,
         reporterId: user.id,
         isDemoData: Boolean(req.isJuryMode || user.isDemoData),
         lat: body.lat,
@@ -298,7 +305,7 @@ export async function createTicket({ req, body }) {
         action: "TICKET_CREATED",
         fromStatus: null,
         toStatus: "OPEN",
-        note: `Laporan baru kategori ${catMeta.label} masuk antrean ${row.department.shortName}.`,
+        note: `Laporan baru kategori ${catMeta.label} terdeteksi di ${regionLabel}, masuk antrean ${row.department.shortName}.`,
       });
 
       await recordUserGpsAction(tx, user.id, {

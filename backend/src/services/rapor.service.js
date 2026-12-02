@@ -1,4 +1,4 @@
-import { LIMITS } from "../shared/constants.js";
+import { DEPARTMENTS, LIMITS } from "../shared/constants.js";
 import { prisma } from "../lib/prisma.js";
 import { getPublicCacheVersion, invalidatePublicCaches, redis } from "../lib/redis.js";
 import { AppError } from "../lib/errors.js";
@@ -82,11 +82,18 @@ export async function getRaporData({ category } = {}) {
     const outOfScopeRatio = agg.total > 0 ? Math.round((agg.outOfScope / agg.total) * 1000) / 1000 : 0;
     const rejectedSpamRatio = agg.total > 0 ? Math.round((agg.rejectedSpam / agg.total) * 1000) / 1000 : 0;
 
+    const meta = DEPARTMENTS[d.id] || null;
+    const region = meta?.region || (d.id.endsWith("_SDA") ? "SIDOARJO" : "SURABAYA");
+    const regionLabel = meta?.regionLabel || (region === "SIDOARJO" ? "Kab. Sidoarjo" : "Kota Surabaya");
+
     return {
       id: d.id,
       code: d.code,
       name: d.name,
       shortName: d.shortName,
+      jurisdiction: d.jurisdiction,
+      region,
+      regionLabel,
       integrityScore: d.integrityScore,
       totalTickets: agg.total,
       totalResolved: d.totalResolved,
