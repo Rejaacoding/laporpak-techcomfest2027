@@ -138,13 +138,11 @@
 .lp-desktop-stage {
   position: relative;
   isolation: isolate;
-  background: linear-gradient(
-    180deg,
-    var(--lp-sky-cream) 0%,
-    var(--lp-sky-mint) 28%,
-    var(--lp-sky-pale) 52%,
-    var(--lp-cream-panel) 84%
-  );
+  background-image: url("/mascots/laporpak-bg-kota.svg");
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center bottom;
+  background-color: #F2D3AE;
   display: flex;
   align-items: center;
   justify-content: center;
