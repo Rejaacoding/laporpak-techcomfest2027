@@ -718,11 +718,11 @@ export function WargaTiketPage() {
           </div>
         </div>
 
-        {/* Editorial 2-Column Desktop / Mobile-First Stack */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 items-start">
-          {/* KOLOM KIRI (7 kolom di desktop): Foto Bukti + Visual Rantai Segel SHA-256 */}
-          <div className="lg:col-span-7 flex flex-col gap-4 md:gap-5">
-            <Card density="none" className="p-4 md:p-5 flex flex-col gap-3">
+        {/* Mobile-first urutan: 1. Foto -> 2. Ringkasan & Aksi -> 3. Rantai Segel SHA-256. Desktop: 2 kolom rapi */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_1fr] gap-4 md:gap-6 items-start">
+          {/* 1. Foto Bukti (Mobile #1, Desktop Kiri Atas) */}
+          <div className="lg:col-start-1 lg:col-span-7 lg:row-start-1">
+            <Card density="none" className="p-3.5 md:p-5 flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-head font-semibold text-sm md:text-base text-fg">
                   {afterSrc ? "Perbandingan Foto Sebelum & Sesudah" : "Foto Bukti Lapangan"}
@@ -840,151 +840,11 @@ export function WargaTiketPage() {
                 </a>
               )}
             </Card>
-
-            {/* Visual Rantai Segel Audit Publik SHA-256 + Simpan Kartu Bukti PNG */}
-            <Card density="none" className="p-4 md:p-5 flex flex-col gap-4">
-              <div className="flex flex-wrap items-start justify-between gap-2.5">
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <span className="size-9 rounded-xl bg-brand-soft text-brand flex items-center justify-center shrink-0">
-                    <ShieldCheck className="size-5" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <h2 className="font-head font-bold text-base text-fg leading-snug">
-                      Rantai Segel Audit Publik (SHA-256)
-                    </h2>
-                    <p className="font-sans text-xs text-fg-muted leading-relaxed">
-                      Setiap langkah terhubung dengan segel digital dari awal hingga tuntas agar tidak ada jam atau status yang bisa diubah diam-diam.
-                    </p>
-                  </div>
-                </div>
-                <Badge
-                  variant={
-                    audit
-                      ? audit.verifiedChain
-                        ? "success"
-                        : "error"
-                      : "brand"
-                  }
-                  size="sm"
-                >
-                  {audit
-                    ? audit.verifiedChain
-                      ? `100% Utuh · ${audit.totalEntries} Tahap`
-                      : `Anomali #${(audit.tamperedAtIndex ?? 0) + 1}`
-                    : `${timelineEntries.length} Tahap Tersegel`}
-                </Badge>
-              </div>
-
-              {audit && (
-                <div
-                  className={[
-                    "rounded-xl border px-3.5 py-2.5 text-xs font-medium flex items-center gap-2",
-                    audit.verifiedChain
-                      ? "border-green-200 bg-green-50 text-green-900"
-                      : "border-red-200 bg-red-50 text-red-900",
-                  ].join(" ")}
-                >
-                  <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-                  <span>
-                    {audit.verifiedChain
-                      ? `Verifikasi selesai — seluruh ${audit.totalEntries} catatan dari GENESIS hingga status terakhir cocok 100% tanpa perubahan diam-diam.`
-                      : `Peringatan — terdeteksi perubahan tidak sah pada catatan ke-${(audit.tamperedAtIndex ?? 0) + 1}.`}
-                  </span>
-                </div>
-              )}
-
-              {/* Visual Connected Seal Chain (GENESIS -> Tahap 1 -> ... -> Status Akhir) */}
-              <ol className="relative pl-6 flex flex-col gap-3 before:content-[''] before:absolute before:left-[11px] before:top-3 before:bottom-3 before:w-0.5 before:bg-brand/25">
-                <li className="relative">
-                  <span
-                    aria-hidden="true"
-                    className="absolute -left-6 top-1 size-6 rounded-full bg-surface-2 border-2 border-brand/50 flex items-center justify-center text-brand"
-                  >
-                    <Lock className="size-3" />
-                  </span>
-                  <div className="rounded-xl border border-dashed border-line bg-surface-2/50 px-3 py-2 flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-bold text-fg">
-                      GENESIS · Awal Rantai Segel
-                    </span>
-                    <span className="font-mono text-[10px] text-fg-muted">
-                      SHA-256
-                    </span>
-                  </div>
-                </li>
-
-                {timelineEntries.map((entry, idx) => {
-                  const isLast = idx === timelineEntries.length - 1;
-                  const isVerifiedGreen = Boolean(audit?.verifiedChain);
-                  return (
-                    <li key={entry.id} className="relative">
-                      <span
-                        aria-hidden="true"
-                        className={[
-                          "absolute -left-6 top-2 size-6 rounded-full border-2 flex items-center justify-center",
-                          isVerifiedGreen
-                            ? "bg-green-600 border-green-100 text-white"
-                            : isLast
-                              ? "bg-brand border-brand-soft text-brand-fg"
-                              : "bg-surface border-brand text-brand",
-                        ].join(" ")}
-                      >
-                        <CheckCircle2 className="size-3.5" />
-                      </span>
-                      <div className="rounded-xl border border-line bg-surface px-3.5 py-2.5 flex flex-col gap-1">
-                        <div className="flex flex-wrap items-center justify-between gap-1.5">
-                          <span className="font-head font-semibold text-xs sm:text-[13px] text-fg">
-                            {idx + 1}. {entry.toStatusLabel || entry.action}
-                          </span>
-                          <span className="font-mono text-[10px] text-fg-muted">
-                            {formatWib(entry.createdAt)}
-                          </span>
-                        </div>
-                        {entry.note && (
-                          <p className="font-sans text-xs text-fg-muted leading-snug">
-                            {entry.note}
-                          </p>
-                        )}
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[10px] font-mono text-fg-muted">
-                          <span>{entry.actorDisplayLabel || "Sistem LaporPAK!"}</span>
-                          <span className="rounded bg-surface-2 px-1.5 py-0.5 text-fg">
-                            #{(entry.currentHash || "").slice(0, 14)}…
-                          </span>
-                        </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-
-              {/* Tombol Verifikasi + Simpan Kartu Bukti PNG */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-line/80">
-                <Button
-                  variant="secondary"
-                  size="md"
-                  loading={auditLoading}
-                  leftIcon={<ShieldCheck className="size-4" />}
-                  onClick={handleVerifyAudit}
-                  className="w-full min-h-11"
-                >
-                  Verifikasi Keaslian Log
-                </Button>
-                <Button
-                  variant="primary"
-                  size="md"
-                  loading={downloadingProof}
-                  leftIcon={<Download className="size-4" />}
-                  onClick={handleDownloadProof}
-                  className="w-full min-h-11"
-                >
-                  Simpan Kartu Bukti (PNG)
-                </Button>
-              </div>
-            </Card>
           </div>
 
-          {/* KOLOM KANAN (5 kolom di desktop, sticky): Ringkasan, Aksi, Uji Publik & Rating */}
-          <div className="lg:col-span-5 flex flex-col gap-4 md:gap-5 lg:sticky lg:top-20 self-start">
-            <Card density="none" className="p-4 md:p-5 flex flex-col gap-4">
+          {/* 2. Ringkasan, Aksi, Uji Publik & Rating (Mobile #2 tepat di bawah foto, Desktop Kanan Sticky) */}
+          <div className="lg:col-start-8 lg:col-span-5 lg:row-start-1 lg:row-span-2 flex flex-col gap-4 md:gap-5 lg:sticky lg:top-20 self-start">
+            <Card density="none" className="p-3.5 md:p-5 flex flex-col gap-3.5 md:gap-4">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge status={detail.status} />
                 <Badge status={detail.tier} size="sm" />
@@ -1040,10 +900,10 @@ export function WargaTiketPage() {
                 </div>
               </div>
 
-              {/* Aksi rapi & sejajar di mobile maupun desktop */}
+              {/* Aksi rapi & sejajar 2 kolom di HP maupun desktop */}
               {user ? (
                 <div className="flex flex-col gap-2">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     <Button
                       variant="primary"
                       size="md"
@@ -1051,7 +911,7 @@ export function WargaTiketPage() {
                       loading={actionLoading === "support"}
                       disabled={!detail.uiFlags.canSupport}
                       onClick={handleSupport}
-                      className="w-full min-h-11"
+                      className="w-full min-h-11 text-xs sm:text-sm"
                     >
                       Dukung · {detail.supportCount ?? 0}
                     </Button>
@@ -1061,7 +921,7 @@ export function WargaTiketPage() {
                       loading={downloadingProof}
                       leftIcon={<Download className="size-4" />}
                       onClick={handleDownloadProof}
-                      className="w-full min-h-11"
+                      className="w-full min-h-11 text-xs sm:text-sm"
                     >
                       Kartu PNG
                     </Button>
@@ -1073,25 +933,25 @@ export function WargaTiketPage() {
                   )}
                 </div>
               ) : (
-                <div className="flex flex-col gap-2.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="flex flex-col gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     <Link
                       to="/login"
                       state={{ from: `/tiket/${id}` }}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand text-brand-fg min-h-11 px-4 text-xs sm:text-sm font-head font-semibold shadow-card hover:brightness-110 transition"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand text-brand-fg min-h-11 px-3 text-xs sm:text-sm font-head font-semibold shadow-card hover:brightness-110 transition whitespace-nowrap"
                     >
-                      <ThumbsUp className="size-4 shrink-0" aria-hidden="true" />
+                      <ThumbsUp className="size-3.5 sm:size-4 shrink-0" aria-hidden="true" />
                       <span>Masuk &amp; Dukung</span>
                     </Link>
                     <Button
                       variant="secondary"
                       size="md"
                       loading={downloadingProof}
-                      leftIcon={<Download className="size-4" />}
+                      leftIcon={<Download className="size-3.5 sm:size-4" />}
                       onClick={handleDownloadProof}
-                      className="w-full min-h-11"
+                      className="w-full min-h-11 text-xs sm:text-sm whitespace-nowrap"
                     >
-                      Kartu Bukti PNG
+                      Kartu PNG
                     </Button>
                   </div>
                   <p className="font-sans text-[11px] text-fg-muted text-center">
@@ -1372,6 +1232,146 @@ export function WargaTiketPage() {
                 </p>
               </Card>
             )}
+          </div>
+
+          {/* 3. Visual Rantai Segel Audit Publik SHA-256 (Mobile #3 paling bawah, Desktop Kiri Bawah) */}
+          <div className="lg:col-start-1 lg:col-span-7">
+            <Card density="none" className="p-3.5 md:p-5 flex flex-col gap-4">
+              <div className="flex flex-wrap items-start justify-between gap-2.5">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <span className="size-9 rounded-xl bg-brand-soft text-brand flex items-center justify-center shrink-0">
+                    <ShieldCheck className="size-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="font-head font-bold text-sm sm:text-base text-fg leading-snug">
+                      Rantai Segel Audit Publik (SHA-256)
+                    </h2>
+                    <p className="font-sans text-xs text-fg-muted leading-relaxed">
+                      Setiap langkah terhubung dengan segel digital dari awal hingga tuntas agar tidak ada jam atau status yang bisa diubah diam-diam.
+                    </p>
+                  </div>
+                </div>
+                <Badge
+                  variant={
+                    audit
+                      ? audit.verifiedChain
+                        ? "success"
+                        : "error"
+                      : "brand"
+                  }
+                  size="sm"
+                >
+                  {audit
+                    ? audit.verifiedChain
+                      ? `100% Utuh · ${audit.totalEntries} Tahap`
+                      : `Anomali #${(audit.tamperedAtIndex ?? 0) + 1}`
+                    : `${timelineEntries.length} Tahap Tersegel`}
+                </Badge>
+              </div>
+
+              {audit && (
+                <div
+                  className={[
+                    "rounded-xl border px-3.5 py-2.5 text-xs font-medium flex items-center gap-2",
+                    audit.verifiedChain
+                      ? "border-green-200 bg-green-50 text-green-900"
+                      : "border-red-200 bg-red-50 text-red-900",
+                  ].join(" ")}
+                >
+                  <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {audit.verifiedChain
+                      ? `Verifikasi selesai — seluruh ${audit.totalEntries} catatan dari GENESIS hingga status terakhir cocok 100% tanpa perubahan diam-diam.`
+                      : `Peringatan — terdeteksi perubahan tidak sah pada catatan ke-${(audit.tamperedAtIndex ?? 0) + 1}.`}
+                  </span>
+                </div>
+              )}
+
+              <ol className="relative pl-6 flex flex-col gap-2.5 before:content-[''] before:absolute before:left-[11px] before:top-3 before:bottom-3 before:w-0.5 before:bg-brand/25">
+                <li className="relative">
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-6 top-1 size-6 rounded-full bg-surface-2 border-2 border-brand/50 flex items-center justify-center text-brand"
+                  >
+                    <Lock className="size-3" />
+                  </span>
+                  <div className="rounded-xl border border-dashed border-line bg-surface-2/50 px-3 py-2 flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] font-bold text-fg">
+                      GENESIS · Awal Rantai Segel
+                    </span>
+                    <span className="font-mono text-[10px] text-fg-muted">
+                      SHA-256
+                    </span>
+                  </div>
+                </li>
+
+                {timelineEntries.map((entry, idx) => {
+                  const isLast = idx === timelineEntries.length - 1;
+                  const isVerifiedGreen = Boolean(audit?.verifiedChain);
+                  return (
+                    <li key={entry.id} className="relative">
+                      <span
+                        aria-hidden="true"
+                        className={[
+                          "absolute -left-6 top-2 size-6 rounded-full border-2 flex items-center justify-center",
+                          isVerifiedGreen
+                            ? "bg-green-600 border-green-100 text-white"
+                            : isLast
+                              ? "bg-brand border-brand-soft text-brand-fg"
+                              : "bg-surface border-brand text-brand",
+                        ].join(" ")}
+                      >
+                        <CheckCircle2 className="size-3.5" />
+                      </span>
+                      <div className="rounded-xl border border-line bg-surface px-3 py-2.5 flex flex-col gap-1">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className="font-head font-semibold text-xs sm:text-[13px] text-fg">
+                            {idx + 1}. {entry.toStatusLabel || entry.action}
+                          </span>
+                          <span className="font-mono text-[10px] text-fg-muted">
+                            {formatWib(entry.createdAt)}
+                          </span>
+                        </div>
+                        {entry.note && (
+                          <p className="font-sans text-xs text-fg-muted leading-snug">
+                            {entry.note}
+                          </p>
+                        )}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[10px] font-mono text-fg-muted">
+                          <span>{entry.actorDisplayLabel || "Sistem LaporPAK!"}</span>
+                          <span className="rounded bg-surface-2 px-1.5 py-0.5 text-fg">
+                            #{(entry.currentHash || "").slice(0, 14)}…
+                          </span>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-line/80">
+                <Button
+                  variant="secondary"
+                  size="md"
+                  loading={auditLoading}
+                  leftIcon={<ShieldCheck className="size-4" />}
+                  onClick={handleVerifyAudit}
+                  className="w-full min-h-11"
+                >
+                  Verifikasi Keaslian Log
+                </Button>
+                <Button
+                  variant="primary"
+                  size="md"
+                  loading={downloadingProof}
+                  leftIcon={<Download className="size-4" />}
+                  onClick={handleDownloadProof}
+                  className="w-full min-h-11"
+                >
+                  Simpan Kartu Bukti (PNG)
+                </Button>
+              </div>
+            </Card>
           </div>
         </div>
       </main>
