@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
+  Award,
+  BarChart3,
+  Building2,
   Camera,
   CheckCircle2,
   ChevronRight,
@@ -13,6 +16,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Star,
   ThumbsUp,
   User,
   UserPlus,
@@ -23,6 +27,7 @@ import {
   Header,
   TopNavbar,
   requestLogoutConfirm,
+  type DinasQueueCounts,
 } from "../../components/layout/index.ts";
 import {
   Badge,
@@ -35,7 +40,9 @@ import {
 import {
   createTicket,
   getMyActivity,
+  getRapor,
   issueCaptureNonce,
+  listDinasTickets,
 } from "../../services/api.js";
 import { loadLaporDraft } from "../../utils/laporDraft.ts";
 import {
@@ -44,6 +51,11 @@ import {
   type OfflineQueuedReport,
 } from "../../utils/offlineQueue.ts";
 import { formatRelativeWib } from "../../utils/notifications.ts";
+import {
+  computeDinasQueueCounts,
+  mapRaporResponse,
+  type RaporDinasCardView,
+} from "../../utils/ticketMappers.ts";
 
 type ActivityTab = "reported" | "supported" | "validations";
 
@@ -244,12 +256,29 @@ export function WargaProfilPage() {
   const [activityLoading, setActivityLoading] = useState(false);
   const [offlineItems, setOfflineItems] = useState<OfflineQueuedReport[]>([]);
   const [syncingOffline, setSyncingOffline] = useState(false);
+  const [dinasLoading, setDinasLoading] = useState(false);
+  const [dinasCard, setDinasCard] = useState<RaporDinasCardView | null>(null);
+  const [dinasQueueCounts, setDinasQueueCounts] = useState<DinasQueueCounts>(() =>
+    computeDinasQueueCounts([])
+  );
+  const [dinasTickets, setDinasTickets] = useState<
+    Array<{
+      id: string;
+      code: string;
+      title: string;
+      status: string;
+      categoryLabel?: string;
+      slaDeadline?: string;
+      syncedAt?: string;
+    }>
+  >([]);
 
   const userKey = user?.aliasName ?? null;
   const userRole = user?.role ?? null;
+  const userDepartmentId = user?.departmentId ?? null;
 
   useEffect(() => {
-    if (!userKey || !accessToken) return;
+    if (!userKey || !accessToken || userRole !== "WARGA") return;
     let active = true;
     setActivityLoading(true);
     getMyActivity(accessToken)
@@ -272,7 +301,39 @@ export function WargaProfilPage() {
     return () => {
       active = false;
     };
-  }, [userKey, accessToken]);
+  }, [userKey, userRole, accessToken]);
+
+  useEffect(() => {
+    if (userRole !== "ADMIN_DINAS" || !accessToken) {
+      setDinasCard(null);
+      setDinasTickets([]);
+      return;
+    }
+    let active = true;
+    setDinasLoading(true);
+    Promise.all([
+      getRapor().catch(() => null),
+      listDinasTickets({}, accessToken).catch(() => []),
+    ])
+      .then(([raporPayload, ticketRows]) => {
+        if (!active) return;
+        const rows = Array.isArray(ticketRows) ? ticketRows : [];
+        setDinasQueueCounts(computeDinasQueueCounts(rows));
+        setDinasTickets(rows.slice(0, 5));
+        if (raporPayload) {
+          const mapped = mapRaporResponse(raporPayload);
+          const matched =
+            mapped.departments.find((d) => d.id === userDepartmentId) || null;
+          setDinasCard(matched);
+        }
+      })
+      .finally(() => {
+        if (active) setDinasLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [userRole, userDepartmentId, accessToken]);
 
   useEffect(() => {
     if (userRole !== "WARGA") {
@@ -378,17 +439,24 @@ export function WargaProfilPage() {
         <Card density="none" className="p-5 md:p-6 flex flex-col gap-5">
           <div className="flex items-center gap-3.5">
             <img
-              src={adalahWarga ? "/mascots/pipit.webp" : "/mascots/bero.webp"}
+              src={adalahWarga ? "/mascots/pipit.webp" : "/mascots/bero-pose1.webp"}
               alt={adalahWarga ? "Pipit, maskot warga" : "Bero, maskot dinas"}
-              width={52}
-              height={52}
-              className="size-[52px] rounded-full border border-line bg-surface-2 object-contain p-0.5 shrink-0 shadow-card"
+              width={56}
+              height={56}
+              className="size-14 rounded-full border border-line bg-surface-2 object-contain p-0.5 shrink-0 shadow-card"
             />
-            <div className="min-w-0">
-              <h1 className="font-head font-bold text-xl text-fg truncate">
-                {user.aliasName}
-              </h1>
-              <p className="font-sans text-sm text-fg-muted">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-head font-bold text-xl text-fg truncate">
+                  {user.aliasName}
+                </h1>
+                {!adalahWarga && (
+                  <Badge variant="brand" size="sm" icon={<ShieldCheck className="size-3" />}>
+                    Mitra Terverifikasi
+                  </Badge>
+                )}
+              </div>
+              <p className="font-sans text-sm text-fg-muted truncate">
                 {adalahWarga
                   ? "Akun Warga Pelapor & Validator"
                   : user.departmentName || "Petugas Instansi Mitra"}
@@ -397,16 +465,160 @@ export function WargaProfilPage() {
           </div>
 
           <div className="rounded-xl bg-surface-2 border border-line p-3.5 flex items-start gap-2.5">
-            <ShieldCheck
-              className="size-4 text-brand mt-0.5 shrink-0"
-              aria-hidden="true"
-            />
+            {adalahWarga ? (
+              <ShieldCheck
+                className="size-4 text-brand mt-0.5 shrink-0"
+                aria-hidden="true"
+              />
+            ) : (
+              <Building2
+                className="size-4 text-brand mt-0.5 shrink-0"
+                aria-hidden="true"
+              />
+            )}
             <p className="font-sans text-xs leading-relaxed text-fg-muted">
-              Nama asli dan emailmu tidak pernah tampil di peta maupun dinas.
-              Publik hanya melihat alias{" "}
-              <strong className="text-fg">{user.aliasName}</strong>.
+              {adalahWarga ? (
+                <>
+                  Nama asli dan emailmu tidak pernah tampil di peta maupun dinas.
+                  Publik hanya melihat alias{" "}
+                  <strong className="text-fg">{user.aliasName}</strong>.
+                </>
+              ) : (
+                <>
+                  Akun resmi petugas{" "}
+                  <strong className="text-fg">
+                    {user.departmentName || user.departmentShortName || "Instansi Mitra"}
+                  </strong>
+                  {dinasCard ? ` · Wilayah ${dinasCard.regionLabel} (${dinasCard.scope})` : ""}.
+                  Setiap tindak lanjut dan foto bukti perbaikan otomatis tercatat pada log transparansi publik.
+                </>
+              )}
             </p>
           </div>
+
+          {!adalahWarga && (
+            dinasLoading ? (
+              <div className="flex flex-col gap-3" aria-busy="true">
+                <Skeleton className="h-24 w-full rounded-xl" />
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <Skeleton className="h-20 w-full rounded-xl" />
+                  <Skeleton className="h-20 w-full rounded-xl" />
+                  <Skeleton className="h-20 w-full rounded-xl" />
+                  <Skeleton className="h-20 w-full rounded-xl" />
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="rounded-xl border border-line bg-surface p-4 flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-head font-semibold text-sm text-fg inline-flex items-center gap-1.5">
+                      <Award className="size-4 text-brand" aria-hidden="true" />
+                      Nilai Kerja Instansi
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <Badge
+                        variant={
+                          (dinasCard?.score ?? 80) >= 80
+                            ? "success"
+                            : (dinasCard?.score ?? 80) >= 60
+                              ? "warning"
+                              : "error"
+                        }
+                        size="sm"
+                        icon={null}
+                      >
+                        {(dinasCard?.score ?? 80) >= 80
+                          ? "Standar Baik"
+                          : (dinasCard?.score ?? 80) >= 60
+                            ? "Perlu Perhatian"
+                            : "Perlu Evaluasi"}
+                      </Badge>
+                      <span className="font-mono font-bold text-base text-brand tabular-nums">
+                        {dinasCard?.score ?? 80} / 100
+                      </span>
+                    </div>
+                  </div>
+                  <div
+                    role="progressbar"
+                    aria-valuenow={dinasCard?.score ?? 80}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label="Nilai kerja instansi"
+                    className="h-2.5 w-full rounded-full bg-surface-2 overflow-hidden"
+                  >
+                    <div
+                      className={`h-full rounded-full transition-[width] duration-300 ${
+                        (dinasCard?.score ?? 80) >= 80
+                          ? "bg-green-600"
+                          : (dinasCard?.score ?? 80) >= 60
+                            ? "bg-amber-600"
+                            : "bg-red-600"
+                      }`}
+                      style={{ width: `${Math.max(0, Math.min(100, dinasCard?.score ?? 80))}%` }}
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
+                    <span>
+                      Tepat waktu:{" "}
+                      <strong className="font-mono text-fg">
+                        {dinasCard && dinasCard.totalResolved > 0
+                          ? dinasCard.slaCompliance
+                          : "—"}
+                      </strong>{" "}
+                      · Tuntas:{" "}
+                      <strong className="font-mono text-fg">
+                        {dinasCard?.totalResolved ?? 0}
+                      </strong>
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Star className="size-3.5 text-amber-500 fill-amber-500" aria-hidden="true" />
+                      <strong className="font-mono text-fg">
+                        {dinasCard?.ratingAverage != null
+                          ? dinasCard.ratingAverage.toFixed(1)
+                          : "—"}
+                      </strong>
+                      <span>({dinasCard?.ratingCount ?? 0} ulasan)</span>
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div className="rounded-xl border border-line bg-surface-2 p-3">
+                    <span className="block font-sans text-[11px] text-fg-muted">
+                      Semua Antrean
+                    </span>
+                    <span className="font-mono font-bold text-lg text-fg tabular-nums">
+                      {dinasQueueCounts.ALL}
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-line bg-surface-2 p-3">
+                    <span className="block font-sans text-[11px] text-fg-muted">
+                      Lewat Tenggat
+                    </span>
+                    <span className="font-mono font-bold text-lg text-semantic-error tabular-nums">
+                      {dinasQueueCounts.OVERDUE}
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-line bg-surface-2 p-3">
+                    <span className="block font-sans text-[11px] text-fg-muted">
+                      Dibantah / Eskalasi
+                    </span>
+                    <span className="font-mono font-bold text-lg text-purple-800 tabular-nums">
+                      {dinasQueueCounts.DISPUTED + dinasQueueCounts.ESCALATED}
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-line bg-surface-2 p-3">
+                    <span className="block font-sans text-[11px] text-fg-muted">
+                      Uji Publik
+                    </span>
+                    <span className="font-mono font-bold text-lg text-brand tabular-nums">
+                      {dinasQueueCounts.PENDING_VALIDATION}
+                    </span>
+                  </div>
+                </div>
+              </>
+            )
+          )}
 
           {adalahWarga && (
             <>
@@ -569,14 +781,25 @@ export function WargaProfilPage() {
 
           <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
             {!adalahWarga ? (
-              <Button
-                variant="primary"
-                size="md"
-                onClick={() => navigate("/dinas")}
-                className="flex-1 min-h-11"
-              >
-                Buka Meja Kerja Dinas
-              </Button>
+              <>
+                <Button
+                  variant="primary"
+                  size="md"
+                  onClick={() => navigate("/dinas")}
+                  className="flex-1 min-h-11"
+                >
+                  Buka Meja Kerja Dinas
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  leftIcon={<BarChart3 className="size-4" />}
+                  onClick={() => navigate("/dinas/catatan")}
+                  className="flex-1 min-h-11"
+                >
+                  Papan Kinerja
+                </Button>
+              </>
             ) : (
               <Link
                 to="/peta"
@@ -597,6 +820,121 @@ export function WargaProfilPage() {
             </Button>
           </div>
         </Card>
+
+        {/* Antrean Prioritas & Ulasan untuk Petugas Dinas */}
+        {!adalahWarga && (
+          <>
+            <Card density="none" className="p-5 md:p-6 flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-head font-bold text-lg text-fg">
+                    Antrean Prioritas Instansi
+                  </h2>
+                  <p className="font-sans text-xs text-fg-muted">
+                    Tiket teratas yang otomatis diarahkan GPS ke wilayah tugasmu.
+                  </p>
+                </div>
+                <Link
+                  to="/dinas"
+                  className="font-head font-semibold text-xs text-brand hover:underline shrink-0"
+                >
+                  Semua Antrean
+                </Link>
+              </div>
+
+              {dinasLoading ? (
+                <div className="flex flex-col gap-2.5">
+                  <Skeleton className="h-16 w-full rounded-xl" />
+                  <Skeleton className="h-16 w-full rounded-xl" />
+                </div>
+              ) : dinasTickets.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-line bg-surface-2/50 p-6 text-center flex flex-col items-center gap-2">
+                  <img
+                    src="/mascots/bero-pose1.webp"
+                    alt="Bero"
+                    width={60}
+                    height={60}
+                    className="size-[60px] object-contain"
+                  />
+                  <p className="font-head font-semibold text-sm text-fg">
+                    Antrean wilayahmu sedang bersih!
+                  </p>
+                  <p className="font-sans text-xs text-fg-muted max-w-xs">
+                    Belum ada tiket aktif yang menunggu tindak lanjut untuk instansi ini.
+                  </p>
+                </div>
+              ) : (
+                <ul className="divide-y divide-line border border-line rounded-2xl overflow-hidden bg-surface">
+                  {dinasTickets.map((ticket) => {
+                    const badge = getStatusBadge(ticket.status);
+                    return (
+                      <li key={ticket.id}>
+                        <Link
+                          to={`/tiket/${ticket.id}`}
+                          className="p-4 flex items-center justify-between gap-3 hover:bg-surface-2/60 transition"
+                        >
+                          <div className="min-w-0 flex-1 flex flex-col gap-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge variant={badge.variant} size="sm">
+                                {badge.label}
+                              </Badge>
+                              <span className="font-mono text-[11px] text-fg-muted">
+                                {ticket.code}
+                              </span>
+                            </div>
+                            <p className="font-head font-semibold text-sm text-fg truncate">
+                              {ticket.title}
+                            </p>
+                            <p className="font-sans text-xs text-fg-muted">
+                              {ticket.categoryLabel || "Laporan Publik"} ·{" "}
+                              {formatRelativeWib(ticket.syncedAt)}
+                            </p>
+                          </div>
+                          <ChevronRight
+                            className="size-4 text-fg-muted shrink-0"
+                            aria-hidden="true"
+                          />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Card>
+
+            <Card density="none" className="p-5 md:p-6 flex flex-col gap-3">
+              <h2 className="font-head font-bold text-lg text-fg">
+                Ulasan Warga Terbaru
+              </h2>
+              {!dinasCard || dinasCard.recentRatings.length === 0 ? (
+                <p className="font-sans text-xs text-fg-muted">
+                  Belum ada ulasan warga untuk instansi ini. Ulasan muncul setelah laporan tuntas dinilai pelapor.
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-2.5">
+                  {dinasCard.recentRatings.map((rating) => (
+                    <li
+                      key={rating.id}
+                      className="rounded-xl border border-line bg-surface-2/50 p-3.5 flex flex-col gap-1"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-mono font-bold text-amber-600">
+                          {"★".repeat(Math.max(1, Math.min(5, rating.stars)))}
+                        </span>
+                        <span className="font-mono text-[11px] text-fg-muted">
+                          {rating.citizenAlias} · {rating.ticketCode}
+                        </span>
+                      </div>
+                      <p className="font-sans text-xs text-fg leading-relaxed">
+                        “{rating.comment}”
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </>
+        )}
 
         {/* Riwayat Aktivitas Warga */}
         {adalahWarga && (
