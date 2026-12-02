@@ -18,6 +18,7 @@ import {
   myActivityController,
   myNotificationsController,
   raporController,
+  recentPublicActivityController,
   rateTicketController,
   supportTicketController,
   validateTicketController,
@@ -63,6 +64,7 @@ router.get("/tickets/:id", getTicketDetailController);
 router.get("/tickets/:id/media-signed-url", enforceSignedMediaRateLimit, getMediaSignedUrlController);
 router.get("/tickets/:id/audit-verify", verifyAuditController);
 router.get("/rapor", raporController);
+router.get("/activity/recent", recentPublicActivityController);
 
 // 3. Kamera & Aksi Warga (4 endpoint)
 router.post("/capture-nonce", requireAuth, enforceCaptureNonceRateLimit, captureNonceController);

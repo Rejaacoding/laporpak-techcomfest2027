@@ -1,5 +1,6 @@
 import { prisma } from "../lib/prisma.js";
 import { DEPARTMENTS } from "../shared/constants.js";
+import { getPublicCacheVersion, redis } from "../lib/redis.js";
 
 function deptLabel(departmentId) {
   return DEPARTMENTS[departmentId]?.shortName || DEPARTMENTS[departmentId]?.name || departmentId || "Dinas";
@@ -315,4 +316,58 @@ export async function getMyNotifications(user) {
     });
 
   return { items, total: items.length };
+}
+
+export async function getRecentPublicActivity(limit = 6) {
+  const safeLimit = Math.max(1, Math.min(12, Number(limit) || 6));
+  const ver = await getPublicCacheVersion();
+  const cacheKey = `cache:v${ver}:activity:recent:${safeLimit}`;
+  const cached = await redis.safeGetJson(cacheKey);
+  if (cached) return cached;
+
+  const logs = await prisma.auditLog.findMany({
+    where: {
+      ticket: { status: { not: "REJECTED_SPAM" } },
+    },
+    orderBy: { createdAt: "desc" },
+    take: safeLimit * 2,
+    include: {
+      ticket: {
+        select: {
+          id: true,
+          code: true,
+          title: true,
+          status: true,
+          departmentId: true,
+        },
+      },
+    },
+  });
+
+  // Deduplikasi per tiket agar feed bervariasi lintas kejadian
+  const seenTickets = new Set();
+  const items = [];
+  for (const log of logs) {
+    if (!log.ticket || seenTickets.has(log.ticket.id)) continue;
+    seenTickets.add(log.ticket.id);
+    const dept = DEPARTMENTS[log.ticket.departmentId];
+    items.push({
+      id: log.id,
+      ticketId: log.ticket.id,
+      ticketCode: log.ticket.code,
+      ticketTitle: log.ticket.title,
+      status: log.toStatus || log.ticket.status,
+      departmentLabel: dept?.shortName || log.ticket.departmentId,
+      regionLabel: dept?.regionLabel || (log.ticket.departmentId.endsWith("_SDA") ? "Kab. Sidoarjo" : "Kota Surabaya"),
+      actorRole: log.actorRole,
+      actorDisplayLabel: log.actorDisplayLabel,
+      summary: log.note || `${log.actorDisplayLabel} memperbarui status laporan.`,
+      createdAt: log.createdAt,
+    });
+    if (items.length >= safeLimit) break;
+  }
+
+  const payload = { items, total: items.length };
+  await redis.safeSetJson(cacheKey, payload, 20);
+  return payload;
 }

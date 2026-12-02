@@ -31,9 +31,13 @@ const DEMO_USERS = [
   { id: "demo-warga-2", email: "warga.2@laporpak.id", aliasName: "Warga-Brantas-201", role: "WARGA", departmentId: null, isVerifiedPartner: false, trustScore: 1.3, hasGraduatedToOne: true },
   { id: "demo-warga-3", email: "warga.3@laporpak.id", aliasName: "Warga-Tunjungan-202", role: "WARGA", departmentId: null, isVerifiedPartner: false, trustScore: 1.0, hasGraduatedToOne: true },
   { id: "demo-warga-4", email: "warga.4@laporpak.id", aliasName: "Warga-Kencana-203", role: "WARGA", departmentId: null, isVerifiedPartner: false, trustScore: 1.4, hasGraduatedToOne: true },
+  { id: "demo-warga-5", email: "warga.5@laporpak.id", aliasName: "Warga-Kenjeran-304", role: "WARGA", departmentId: null, isVerifiedPartner: false, trustScore: 1.2, hasGraduatedToOne: true },
+  { id: "demo-warga-6", email: "warga.6@laporpak.id", aliasName: "Warga-Rungkut-305", role: "WARGA", departmentId: null, isVerifiedPartner: false, trustScore: 1.1, hasGraduatedToOne: true },
+  { id: "demo-warga-7", email: "warga.7@laporpak.id", aliasName: "Warga-Sedati-306", role: "WARGA", departmentId: null, isVerifiedPartner: false, trustScore: 1.0, hasGraduatedToOne: true },
+  { id: "demo-warga-8", email: "warga.8@laporpak.id", aliasName: "Warga-Buduran-307", role: "WARGA", departmentId: null, isVerifiedPartner: false, trustScore: 1.2, hasGraduatedToOne: true },
 ];
 
-// 29 tiket nyata wilayah Surabaya & Sidoarjo mencakup seluruh 10 status & 8 instansi wilayah.
+// 34 tiket nyata wilayah Surabaya & Sidoarjo mencakup seluruh 10 status & 8 instansi wilayah (semua punya tuntas + ulasan).
 // PRD v3.4 #28: demo-warga-pelapor HANYA memegang 2 tiket aktif (seed-tkt-01 & seed-tkt-02 jam ke-50).
 const SEED_TICKETS = [
   { id: "seed-tkt-01", code: "LPK-2026-1001", title: "Jalan Berlubang Depan Alun-Alun Sidoarjo", category: "JALAN_BERLUBANG", status: "OPEN", reporterId: "demo-warga-pelapor", lat: -7.4468, lng: 112.7183, ageHours: 2 },
@@ -65,7 +69,73 @@ const SEED_TICKETS = [
   { id: "seed-tkt-27", code: "LPK-2026-1027", title: "Jalan Ambles Jalur Lingkar Timur Sidoarjo", category: "JALAN_AMBLES", status: "IN_PROGRESS", reporterId: "demo-warga-4", lat: -7.4544, lng: 112.7425, ageHours: 4 },
   { id: "seed-tkt-28", code: "LPK-2026-1028", title: "Kabel Tiang Miring Kawasan Wiyung", category: "KABEL_MENJUNTAI", status: "CLOSED", reporterId: "demo-warga-3", lat: -7.3114, lng: 112.6912, ageHours: 20, repairDistanceMeters: 12 },
   { id: "seed-tkt-29", code: "LPK-2026-1029", title: "Reklame Liar Tutupi Rambu Simpang Waru Sidoarjo", category: "REKLAME_LIAR", status: "OPEN", reporterId: "demo-warga-3", lat: -7.3585, lng: 112.7282, ageHours: 5 },
+  { id: "seed-tkt-30", code: "LPK-2026-1030", title: "Tambal Jalan Berlubang Jl. Raya Kertajaya Surabaya", category: "JALAN_BERLUBANG", status: "CLOSED", reporterId: "demo-warga-5", lat: -7.2795, lng: 112.7618, ageHours: 28, repairDistanceMeters: 13 },
+  { id: "seed-tkt-31", code: "LPK-2026-1031", title: "Perbaikan Lampu PJU Jl. Raya Porong Sidoarjo", category: "PJU_MATI", status: "CLOSED", reporterId: "demo-warga-7", lat: -7.529, lng: 112.7124, ageHours: 34, repairDistanceMeters: 15 },
+  { id: "seed-tkt-32", code: "LPK-2026-1032", title: "Angkut Sampah Liar Dekat Pasar Krian Sidoarjo", category: "SAMPAH_LIAR", status: "CLOSED", reporterId: "demo-warga-8", lat: -7.4071, lng: 112.5825, ageHours: 22, repairDistanceMeters: 17 },
+  { id: "seed-tkt-33", code: "LPK-2026-1033", title: "Penertiban Reklame Liar Simpang Darmo Surabaya", category: "REKLAME_LIAR", status: "CLOSED", reporterId: "demo-warga-6", lat: -7.2896, lng: 112.7392, ageHours: 36, repairDistanceMeters: 10 },
+  { id: "seed-tkt-34", code: "LPK-2026-1034", title: "Penertiban Reklame Liar Jl. Gajah Mada Sidoarjo", category: "REKLAME_LIAR", status: "CLOSED", reporterId: "demo-warga-7", lat: -7.4508, lng: 112.7176, ageHours: 32, repairDistanceMeters: 14 },
 ];
+
+// Dukungan warga riil per tiket -> supportCount & baris TicketSupport selalu 100% sinkron.
+const SEED_SUPPORTS_BY_TICKET = {
+  "seed-tkt-01": ["demo-warga-2", "demo-warga-3", "demo-warga-4", "demo-warga-7", "demo-warga-8"],
+  "seed-tkt-02": ["demo-warga-validator", "demo-warga-2", "demo-warga-5", "demo-warga-7"],
+  "seed-tkt-03": ["demo-warga-pelapor", "demo-warga-validator", "demo-warga-3", "demo-warga-4", "demo-warga-5", "demo-warga-6", "demo-warga-7", "demo-warga-8"],
+  "seed-tkt-04": ["demo-warga-pelapor", "demo-warga-3", "demo-warga-5", "demo-warga-6"],
+  "seed-tkt-05": ["demo-warga-2", "demo-warga-4", "demo-warga-6"],
+  "seed-tkt-06": ["demo-warga-pelapor", "demo-warga-2", "demo-warga-7", "demo-warga-8"],
+  "seed-tkt-07": ["demo-warga-2", "demo-warga-3", "demo-warga-5", "demo-warga-6"],
+  "seed-tkt-08": ["demo-warga-2", "demo-warga-5"],
+  "seed-tkt-09": ["demo-warga-pelapor", "demo-warga-validator", "demo-warga-3", "demo-warga-4", "demo-warga-7", "demo-warga-8"],
+  "seed-tkt-10": ["demo-warga-validator", "demo-warga-2", "demo-warga-4", "demo-warga-5", "demo-warga-6"],
+  "seed-tkt-11": ["demo-warga-3", "demo-warga-5", "demo-warga-6"],
+  "seed-tkt-12": ["demo-warga-2", "demo-warga-5"],
+  "seed-tkt-13": ["demo-warga-pelapor", "demo-warga-4", "demo-warga-7", "demo-warga-8"],
+  "seed-tkt-14": ["demo-warga-2", "demo-warga-3", "demo-warga-5"],
+  "seed-tkt-15": ["demo-warga-validator", "demo-warga-3", "demo-warga-5", "demo-warga-6"],
+  "seed-tkt-22": ["demo-warga-4", "demo-warga-5"],
+  "seed-tkt-25": ["demo-warga-7", "demo-warga-8", "demo-warga-3"],
+  "seed-tkt-27": ["demo-warga-2", "demo-warga-7", "demo-warga-8"],
+  "seed-tkt-29": ["demo-warga-7", "demo-warga-8"],
+};
+
+const SEED_VALIDATIONS = [
+  { id: "seed-val-01", ticketId: "seed-tkt-15", validatorId: "demo-warga-pelapor", validationRound: 1, type: "CONFIRM_RESOLVED", weightAtVote: 1.2, distanceMeters: 24, ageHours: 14 },
+  { id: "seed-val-02", ticketId: "seed-tkt-15", validatorId: "demo-warga-validator", validationRound: 1, type: "CONFIRM_RESOLVED", weightAtVote: 1.1, distanceMeters: 19, ageHours: 13 },
+  { id: "seed-val-03", ticketId: "seed-tkt-16", validatorId: "demo-warga-validator", validationRound: 1, type: "CONFIRM_RESOLVED", weightAtVote: 1.1, distanceMeters: 31, ageHours: 10 },
+  { id: "seed-val-04", ticketId: "seed-tkt-16", validatorId: "demo-warga-6", validationRound: 1, type: "CONFIRM_RESOLVED", weightAtVote: 1.1, distanceMeters: 22, ageHours: 9 },
+  { id: "seed-val-05", ticketId: "seed-tkt-17", validatorId: "demo-warga-7", validationRound: 1, type: "CONFIRM_RESOLVED", weightAtVote: 1.0, distanceMeters: 27, ageHours: 18 },
+  { id: "seed-val-06", ticketId: "seed-tkt-17", validatorId: "demo-warga-8", validationRound: 1, type: "CONFIRM_RESOLVED", weightAtVote: 1.2, distanceMeters: 35, ageHours: 17 },
+  { id: "seed-val-07", ticketId: "seed-tkt-13", validatorId: "demo-warga-pelapor", validationRound: 1, type: "DISPUTE_FALSE", weightAtVote: 1.2, distanceMeters: 18, ageHours: 4, evidencePhotoUrl: "/samples/jalan_berlubang.webp" },
+  { id: "seed-val-08", ticketId: "seed-tkt-14", validatorId: "demo-warga-validator", validationRound: 1, type: "DISPUTE_FALSE", weightAtVote: 1.1, distanceMeters: 26, ageHours: 12, evidencePhotoUrl: "/samples/reklame_liar.webp" },
+  { id: "seed-val-09", ticketId: "seed-tkt-30", validatorId: "demo-warga-6", validationRound: 1, type: "CONFIRM_RESOLVED", weightAtVote: 1.1, distanceMeters: 16, ageHours: 8 },
+  { id: "seed-val-10", ticketId: "seed-tkt-31", validatorId: "demo-warga-8", validationRound: 1, type: "CONFIRM_RESOLVED", weightAtVote: 1.2, distanceMeters: 21, ageHours: 11 },
+];
+
+function buildHumanSeedTransitionNote(item, deptShort) {
+  switch (item.status) {
+    case "IN_PROGRESS":
+      return `${deptShort} mulai menurunkan tim lapangan untuk menangani laporan ini.`;
+    case "PENDING_VALIDATION":
+      return `${deptShort} mengunggah foto hasil perbaikan — dibuka untuk Uji Publik warga sekitar.`;
+    case "DISPUTED":
+      return `Warga mengirim bukti foto bantahan karena hasil perbaikan di lapangan belum tuntas.`;
+    case "ESCALATED":
+      return `Bantahan berulang naik ke status Eskalasi Pengawasan; ${deptShort} wajib menyertakan Berita Acara.`;
+    case "OVERDUE":
+      return `Batas waktu tenggat SLA ${deptShort} telah terlampaui dan tercatat di papan kinerja publik.`;
+    case "CLOSED":
+      return `Kuorum warga sekitar mengonfirmasi perbaikan oleh ${deptShort} benar-benar tuntas.`;
+    case "AUTO_CLOSED":
+      return `Masa tayang Uji Publik 72 jam berakhir tanpa bantahan; laporan ditutup otomatis.`;
+    case "OUT_OF_SCOPE":
+      return item.outOfScopeReason || `${deptShort} merujuk laporan ke instansi berwenang terkait.`;
+    case "REJECTED_SPAM":
+      return item.rejectedSpamReason || `Laporan ditolak karena tidak sesuai objek fasilitas publik.`;
+    default:
+      return `Status laporan diperbarui oleh ${deptShort}.`;
+  }
+}
 
 // Atomic batch transaction: < 1 detik di Supabase Cloud & kebal timeout P2028!
 export async function seedDemoData(db, { resetOnlyDemo = false } = {}) {
@@ -91,6 +161,7 @@ export async function seedDemoData(db, { resetOnlyDemo = false } = {}) {
 
   const routedTickets = SEED_TICKETS.map((item) => {
     const departmentId = resolveDepartmentForTicket(item.category, item.lat, item.lng);
+    const supportUsers = SEED_SUPPORTS_BY_TICKET[item.id] || [];
     const stat = deptStats.get(departmentId);
     if (stat) {
       if (item.status === "CLOSED") {
@@ -112,7 +183,7 @@ export async function seedDemoData(db, { resetOnlyDemo = false } = {}) {
         stat.rejectedSpamCount += 1;
       }
     }
-    return { ...item, departmentId };
+    return { ...item, departmentId, supportCount: supportUsers.length };
   });
 
   const deptTuples = Object.values(DEPARTMENTS).map((d) => {
@@ -128,6 +199,7 @@ export async function seedDemoData(db, { resetOnlyDemo = false } = {}) {
   const auditRows = [];
   const ticketTuples = routedTickets.map((item) => {
     const cat = CATEGORIES[item.category];
+    const deptShort = DEPARTMENTS[item.departmentId]?.shortName || item.departmentId;
     const syncedAt = new Date(nowMs - item.ageHours * 3600 * 1000);
     const slaDeadline = new Date(syncedAt.getTime() + cat.slaHours * 3600 * 1000);
     const reporter = userMap.get(item.reporterId);
@@ -159,7 +231,7 @@ export async function seedDemoData(db, { resetOnlyDemo = false } = {}) {
       }
     }
     if (item.status === "CLOSED" || item.status === "AUTO_CLOSED") {
-      repairCapturedAt = new Date(nowMs - 2 * 3600 * 1000);
+      repairCapturedAt = new Date(nowMs - Math.max(2, Math.floor(item.ageHours / 3)) * 3600 * 1000);
       repairDistanceMeters = item.repairDistanceMeters ?? 14;
       afterPhotoUrl = `/samples/${item.category.toLowerCase()}-fixed.webp`;
       afterPhotoKey = `samples/${item.id}-after.webp`;
@@ -183,7 +255,7 @@ export async function seedDemoData(db, { resetOnlyDemo = false } = {}) {
       action: "TICKET_CREATED",
       fromStatus: null,
       toStatus: "OPEN",
-      note: `Laporan awal ${cat.label} diarahkan otomatis ke ${DEPARTMENTS[item.departmentId]?.shortName || item.departmentId}.`,
+      note: `Laporan ${cat.label} dikirim dan otomatis diarahkan ke ${deptShort}.`,
       timestampMs: ts1,
       prevHash: "GENESIS",
       currentHash: hash1,
@@ -191,9 +263,26 @@ export async function seedDemoData(db, { resetOnlyDemo = false } = {}) {
     });
 
     if (item.status !== "OPEN") {
-      const ts2 = BigInt(syncedAt.getTime() + 60000);
-      const ref2 = computeActorPublicRef("SYSTEM_LAPORPAK");
-      const action2 = `SEED_STATE_${item.status}`;
+      const transitionDate =
+        item.status === "DISPUTED" && disputedAt
+          ? disputedAt
+          : item.status === "PENDING_VALIDATION" && validationStartedAt
+            ? validationStartedAt
+            : item.status === "CLOSED" && repairCapturedAt
+              ? new Date(repairCapturedAt.getTime() + 1800 * 1000)
+              : new Date(syncedAt.getTime() + 2 * 3600 * 1000);
+      const safeTransitionMs = Math.min(nowMs - 60000, Math.max(syncedAt.getTime() + 60000, transitionDate.getTime()));
+      const ts2 = BigInt(safeTransitionMs);
+      const isOfficerAction = ["IN_PROGRESS", "PENDING_VALIDATION", "OUT_OF_SCOPE", "REJECTED_SPAM"].includes(item.status);
+      const isCitizenAction = ["DISPUTED", "CLOSED"].includes(item.status);
+      const actorRole = isOfficerAction ? "ADMIN_DINAS" : isCitizenAction ? "WARGA" : "SYSTEM";
+      const actorDisplayLabel = isOfficerAction
+        ? deptShort
+        : isCitizenAction
+          ? "Kuorum Warga Sekitar"
+          : "Sistem LaporPAK!";
+      const ref2 = computeActorPublicRef(isOfficerAction ? item.departmentId : "SYSTEM_LAPORPAK");
+      const action2 = `STATUS_${item.status}`;
       const hash2 = computeAuditHash({
         ticketId: item.id,
         actorPublicRef: ref2,
@@ -205,16 +294,16 @@ export async function seedDemoData(db, { resetOnlyDemo = false } = {}) {
         id: `aud_${crypto.randomBytes(8).toString("hex")}`,
         ticketId: item.id,
         actorPublicRef: ref2,
-        actorRole: "SYSTEM",
-        actorDisplayLabel: "Sistem LaporPAK!",
+        actorRole,
+        actorDisplayLabel,
         action: action2,
         fromStatus: "OPEN",
         toStatus: item.status,
-        note: `Status simulasi awal ${item.status} untuk pengujian menyeluruh.`,
+        note: buildHumanSeedTransitionNote(item, deptShort),
         timestampMs: ts2,
         prevHash: hash1,
         currentHash: hash2,
-        createdAt: new Date(syncedAt.getTime() + 60000),
+        createdAt: new Date(safeTransitionMs),
       });
     }
 
@@ -235,9 +324,37 @@ export async function seedDemoData(db, { resetOnlyDemo = false } = {}) {
       ${Boolean(item.disputeCount)}, ${Boolean((item.disputeCount || 0) >= 2)},
       ${item.outOfScopeAgency || null}::"OutOfScopeAgency",
       ${item.outOfScopeReason || null}, ${item.rejectedSpamReason || null},
+      ${item.supportCount},
       1, ${syncedAt}, ${syncedAt}
     )`;
   });
+
+  const supportRows = [];
+  for (const [ticketId, userIds] of Object.entries(SEED_SUPPORTS_BY_TICKET)) {
+    userIds.forEach((userId, idx) => {
+      supportRows.push({
+        id: `seed-sup-${ticketId}-${idx + 1}`,
+        ticketId,
+        userId,
+        createdAt: new Date(nowMs - (idx + 1) * 45 * 60 * 1000),
+      });
+    });
+  }
+
+  const validationRows = SEED_VALIDATIONS.map((v) => ({
+    id: v.id,
+    ticketId: v.ticketId,
+    validatorId: v.validatorId,
+    validationRound: v.validationRound,
+    type: v.type,
+    weightAtVote: v.weightAtVote,
+    effectiveWeight: v.weightAtVote,
+    deviceFingerprint: `seed-fp-${v.validatorId}-${v.ticketId}`,
+    gpsAccuracyMeters: 12,
+    distanceMeters: v.distanceMeters,
+    evidencePhotoUrl: v.evidencePhotoUrl || null,
+    createdAt: new Date(nowMs - v.ageHours * 3600 * 1000),
+  }));
 
   await db.$transaction([
     db.$executeRaw(Prisma.sql`
@@ -298,9 +415,12 @@ export async function seedDemoData(db, { resetOnlyDemo = false } = {}) {
         "isChronicOverdue", "everOverdue",
         "everDisputed", "everEscalated",
         "outOfScopeAgency", "outOfScopeReason", "rejectedSpamReason",
+        "supportCount",
         version, "createdAt", "updatedAt"
       ) VALUES ${Prisma.join(ticketTuples)}
     `),
+    db.ticketSupport.createMany({ data: supportRows, skipDuplicates: true }),
+    db.ticketValidation.createMany({ data: validationRows, skipDuplicates: true }),
     db.auditLog.createMany({ data: auditRows }),
     db.departmentRating.createMany({
       data: [
@@ -340,10 +460,54 @@ export async function seedDemoData(db, { resetOnlyDemo = false } = {}) {
           comment: "Kabel miring Wiyung sudah dirapikan petugas di hari yang sama.",
           isDemoData: true,
         },
+        {
+          id: "seed-rate-05",
+          ticketId: "seed-tkt-30",
+          departmentId: "DPU_SBY",
+          userId: "demo-warga-5",
+          stars: 5,
+          comment: "Tambalan aspal Jl. Kertajaya rata dan mulus, tidak membahayakan pemotor lagi.",
+          isDemoData: true,
+        },
+        {
+          id: "seed-rate-06",
+          ticketId: "seed-tkt-31",
+          departmentId: "DISHUB_SDA",
+          userId: "demo-warga-7",
+          stars: 5,
+          comment: "Lampu jalan Porong cepat diperbaiki sebelum akhir pekan, perjalanan malam lebih aman.",
+          isDemoData: true,
+        },
+        {
+          id: "seed-rate-07",
+          ticketId: "seed-tkt-32",
+          departmentId: "DLH_SDA",
+          userId: "demo-warga-8",
+          stars: 4,
+          comment: "Tumpukan sampah dekat Pasar Krian langsung diangkut bersih dan area disapu.",
+          isDemoData: true,
+        },
+        {
+          id: "seed-rate-08",
+          ticketId: "seed-tkt-33",
+          departmentId: "SATPOLPP_SBY",
+          userId: "demo-warga-6",
+          stars: 4,
+          comment: "Reklame miring di Simpang Darmo diturunkan tertib tanpa mengganggu lalu lintas.",
+          isDemoData: true,
+        },
+        {
+          id: "seed-rate-09",
+          ticketId: "seed-tkt-34",
+          departmentId: "SATPOLPP_SDA",
+          userId: "demo-warga-7",
+          stars: 5,
+          comment: "Spanduk liar yang menutupi rambu Jl. Gajah Mada langsung dibersihkan petugas.",
+          isDemoData: true,
+        },
       ],
       skipDuplicates: true,
     }),
-    // Hapus 4 baris instansi lama tanpa suffix wilayah jika sudah kosong dari relasi
     db.$executeRaw(Prisma.sql`
       DELETE FROM "Department" d
       WHERE d.id IN (${Prisma.join(LEGACY_DEPARTMENT_IDS)})
@@ -357,6 +521,8 @@ export async function seedDemoData(db, { resetOnlyDemo = false } = {}) {
     departmentsSeeded: Object.keys(DEPARTMENTS).length,
     demoUsersSeeded: DEMO_USERS.length,
     demoTicketsSeeded: SEED_TICKETS.length,
+    demoSupportsSeeded: supportRows.length,
+    demoValidationsSeeded: validationRows.length,
     wargaPelaporActiveTickets: 2,
   };
 }

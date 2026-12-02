@@ -25,7 +25,11 @@ import { redis } from "../lib/redis.js";
 import { AppError, okResponse } from "../lib/errors.js";
 import { evaluateActiveTicketsBatch } from "../services/lazy-eval.service.js";
 import { cleanupStorageKeys, getSignedNsfwMediaUrl } from "../services/media.service.js";
-import { getMyActivity, getMyNotifications } from "../services/me.service.js";
+import {
+  getMyActivity,
+  getMyNotifications,
+  getRecentPublicActivity,
+} from "../services/me.service.js";
 import {
   checkRadiusPreCamera,
   createTicket,
@@ -121,6 +125,17 @@ export async function myActivityController(req, res, next) {
 export async function myNotificationsController(req, res, next) {
   try {
     const data = await getMyNotifications(req.user);
+    return okResponse(res, data);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function recentPublicActivityController(req, res, next) {
+  try {
+    const limit = Number(req.query?.limit) || 6;
+    const data = await getRecentPublicActivity(limit);
+    res.set("Cache-Control", "public, s-maxage=15, stale-while-revalidate=60");
     return okResponse(res, data);
   } catch (err) {
     return next(err);

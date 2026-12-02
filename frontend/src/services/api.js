@@ -228,6 +228,8 @@ export const verifyTicketAudit = (ticketId) =>
   apiRequest(`/tickets/${encodeURIComponent(ticketId)}/audit-verify`);
 export const getRapor = (filters = {}) =>
   apiRequest(`/rapor${toQueryString(filters)}`);
+export const getRecentActivity = (limit = 6) =>
+  apiRequest(`/activity/recent${toQueryString({ limit })}`);
 
 // 3. Aksi Warga & Kamera
 /** @type {(options: { actionType: string, ticketId?: string | null }, token?: string | null) => Promise<any>} */

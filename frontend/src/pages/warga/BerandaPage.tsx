@@ -1,13 +1,16 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
+  Activity,
   ArrowRight,
   Camera,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Eye,
   LocateFixed,
   Map as MapIcon,
+  MapPin,
   ThumbsUp,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.tsx";
@@ -34,16 +37,19 @@ const CivicLeafletMap = lazy(() =>
 );
 import { useLiveSync } from "../../hooks/useLiveSync.ts";
 import {
+  getRecentActivity,
   getTicketMediaSignedUrl,
   listTickets,
   onJuryEvent,
 } from "../../services/api.js";
 import {
   distanceMeters,
+  inferRegionFromCoords,
   mapPublicTicketsToWargaPins,
   type ApiPublicTicket,
   type WargaMapPinView,
 } from "../../utils/ticketMappers.ts";
+import { formatRelativeWib } from "../../utils/notifications.ts";
 import { CATEGORIES, TICKET_STATUSES } from "../../constants/designTokens.js";
 import { BerandaTamu } from "./BerandaTamu.tsx";
 
@@ -89,6 +95,19 @@ const SLA_CHIP_CLASS: Record<WargaMapPinView["slaTone"], string> = {
   normal: "bg-blue-50 text-blue-800",
   muted: "bg-surface-2 text-fg-muted",
 };
+
+interface PublicActivityItem {
+  id: string;
+  ticketId: string;
+  ticketCode: string;
+  ticketTitle: string;
+  status: string;
+  departmentLabel: string;
+  regionLabel: string;
+  actorDisplayLabel: string;
+  summary: string;
+  createdAt: string;
+}
 
 /** Koordinat posisi GPS pengguna (lintang dan bujur). */
 interface KoordinatPengguna {
@@ -154,6 +173,7 @@ function BerandaWargaMasuk() {
     new URLSearchParams(location.search).get("filter") === "uji-publik";
 
   const [rawTickets, setRawTickets] = useState<ApiPublicTicket[]>([]);
+  const [recentFeed, setRecentFeed] = useState<PublicActivityItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
   const [activeCategory, setActiveCategory] = useState<string>("Semua");
@@ -173,8 +193,14 @@ function BerandaWargaMasuk() {
       if (!silent) setLoading(true);
       setError(null);
       try {
-        const data = await listTickets();
+        const [data, activityData] = await Promise.all([
+          listTickets(),
+          getRecentActivity(4).catch(() => null),
+        ]);
         setRawTickets(Array.isArray(data) ? data : []);
+        if (Array.isArray(activityData?.items)) {
+          setRecentFeed(activityData.items);
+        }
       } catch (err) {
         if (!silent) setError(err);
         if (silent) showToast({ type: "error", error: err });
@@ -758,6 +784,63 @@ function BerandaWargaMasuk() {
           </section>
         )}
 
+        {/* Kabar Lapangan Terkini dari AuditLog publik */}
+        {recentFeed.length > 0 && (
+          <section
+            aria-label="Kabar lapangan terkini Surabaya dan Sidoarjo"
+            className="flex flex-col gap-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Activity className="size-4 text-brand shrink-0" aria-hidden="true" />
+                <h2 className="font-head font-semibold text-base md:text-lg text-fg">
+                  Kabar Lapangan Terkini
+                </h2>
+              </div>
+              <Link
+                to="/catatan"
+                className="inline-flex items-center gap-1 font-head text-xs font-semibold text-brand hover:underline"
+              >
+                <span>Papan Kinerja</span>
+                <ChevronRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {recentFeed.map((item) => (
+                <Link
+                  key={item.id}
+                  to={`/tiket/${item.ticketId}`}
+                  className="group rounded-2xl border border-line bg-surface p-3.5 flex items-start justify-between gap-3 hover:border-brand/45 hover:bg-surface-2/40 transition"
+                >
+                  <div className="min-w-0 flex-1 flex flex-col gap-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge status={item.status} size="sm" />
+                      <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 font-sans text-[10px] font-semibold text-fg-muted">
+                        <MapPin className="size-2.5 text-brand" aria-hidden="true" />
+                        {item.regionLabel}
+                      </span>
+                      <span className="font-sans text-[11px] text-fg-muted ml-auto">
+                        {formatRelativeWib(item.createdAt)}
+                      </span>
+                    </div>
+                    <p className="font-head font-semibold text-xs sm:text-[13px] text-fg group-hover:text-brand transition-colors truncate">
+                      {item.ticketTitle}
+                    </p>
+                    <p className="font-sans text-xs text-fg-muted leading-snug line-clamp-1">
+                      {item.summary}
+                    </p>
+                  </div>
+                  <ChevronRight
+                    className="size-4 text-fg-muted shrink-0 mt-1 group-hover:text-brand transition-colors"
+                    aria-hidden="true"
+                  />
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         <section
           ref={listSectionRef}
           aria-label="Daftar laporan sekitar"
@@ -905,6 +988,12 @@ function BerandaWargaMasuk() {
                           <div className="absolute top-2.5 left-2.5">
                             <Badge status={ticket.status} size="sm" />
                           </div>
+                          {ticket.publicLat != null && ticket.publicLng != null && (
+                            <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-surface/92 backdrop-blur-sm border border-line/80 px-2 py-0.5 font-head text-[10px] font-semibold text-fg shadow-sm">
+                              <MapPin className="size-2.5 text-brand shrink-0" aria-hidden="true" />
+                              {inferRegionFromCoords(ticket.publicLat, ticket.publicLng)}
+                            </span>
+                          )}
                         </>
                       ) : (
                         <div className="p-3">
@@ -939,12 +1028,23 @@ function BerandaWargaMasuk() {
                         <span>{ticket.slaText}</span>
                       </span>
 
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-surface-2 px-2 py-1 font-sans font-semibold text-xs text-fg">
+                      <span
+                        className={[
+                          "inline-flex items-center gap-1 rounded-lg px-2 py-1 font-sans font-semibold text-xs",
+                          ticket.supportCount > 0
+                            ? "bg-brand-soft/75 text-brand"
+                            : "bg-surface-2 text-fg-muted",
+                        ].join(" ")}
+                      >
                         <ThumbsUp
-                          className="size-3 text-brand shrink-0"
+                          className="size-3 shrink-0"
                           aria-hidden="true"
                         />
-                        <span>{ticket.supportCount} Dukungan</span>
+                        <span>
+                          {ticket.supportCount > 0
+                            ? `${ticket.supportCount} warga mengawal`
+                            : "0 dukungan"}
+                        </span>
                       </span>
                     </div>
                   </Card>
