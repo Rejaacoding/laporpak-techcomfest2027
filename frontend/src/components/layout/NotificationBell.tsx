@@ -129,11 +129,11 @@ export function NotificationBell({ compact = false, className = "" }: Notificati
           <div className="px-4 py-3 border-b border-line flex items-center justify-between gap-2 bg-surface-2/50">
             <div className="flex items-center gap-2">
               <img
-                src="/mascots/pipit.webp"
+                src="/mascots/pipit-pose1.webp"
                 alt="Pipit"
-                width={28}
-                height={28}
-                className="size-7 rounded-full border border-line bg-surface object-contain p-0.5 shrink-0"
+                width={32}
+                height={32}
+                className="size-8 rounded-full border border-line bg-surface object-contain p-0.5 shrink-0"
               />
               <div>
                 <p className="font-head font-bold text-sm text-fg leading-tight">
@@ -160,11 +160,11 @@ export function NotificationBell({ compact = false, className = "" }: Notificati
             ) : items.length === 0 ? (
               <div className="px-5 py-7 text-center flex flex-col items-center gap-2.5">
                 <img
-                  src="/mascots/pipit.webp"
+                  src="/mascots/pipit-pose2.webp"
                   alt="Pipit menunggu kabar"
-                  width={56}
-                  height={56}
-                  className="size-14 object-contain"
+                  width={60}
+                  height={60}
+                  className="size-[60px] object-contain"
                 />
                 <p className="font-head font-semibold text-sm text-fg">
                   Belum ada kabar baru

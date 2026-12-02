@@ -26,7 +26,7 @@ export function LogoutConfirmModal() {
   if (!user) return null;
 
   const isDinas = user.role === "ADMIN_DINAS";
-  const mascot = isDinas ? "bero" : "pipit";
+  const mascotPose = isDinas ? "bero-pose2" : "pipit-pose2";
   const displayName = isDinas
     ? user.departmentShortName || user.departmentName || "Akun Dinas"
     : user.aliasName;
@@ -39,7 +39,7 @@ export function LogoutConfirmModal() {
       setOpen(false);
       showToast({
         type: "info",
-        mascot,
+        mascot: isDinas ? "bero-pose1" : "pipit-pose2",
         title: "Sampai jumpa lagi!",
         message: `${displayName} sudah keluar. Masuk lagi kapan pun siap mengawal kota.`,
       });
@@ -62,11 +62,11 @@ export function LogoutConfirmModal() {
       <div className="flex flex-col gap-4">
         <div className="rounded-2xl border border-line bg-surface-2/70 p-3.5 flex items-center gap-3">
           <img
-            src={`/mascots/${mascot}.webp`}
+            src={`/mascots/${mascotPose}.webp`}
             alt={isDinas ? "Bero" : "Pipit"}
-            width={48}
-            height={48}
-            className="size-12 rounded-full border border-line bg-surface object-contain p-0.5 shrink-0"
+            width={56}
+            height={56}
+            className="size-14 rounded-full border border-line bg-surface object-contain p-0.5 shrink-0"
           />
           <p className="font-sans text-xs leading-relaxed text-fg-muted">
             {isDinas

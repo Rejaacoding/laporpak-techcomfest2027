@@ -179,7 +179,7 @@ export function WargaTiketPage() {
   const [ratingStars, setRatingStars] = useState(5);
   const [ratingComment, setRatingComment] = useState("");
   const [celebration, setCelebration] = useState<{
-    mascot: "pipit" | "bero";
+    mascot: "pipit-pose1" | "bero-pose1";
     badge: string;
     title: string;
     message: string;
@@ -354,7 +354,7 @@ export function WargaTiketPage() {
       await supportTicket(detail.id, accessToken);
       showToast({
         type: "success",
-        mascot: "pipit",
+        mascot: "pipit-pose1",
         title: "Dukungan tercatat!",
         message: "Pipit mencatat suaramu — dukungan warga ikut mendorong dinas lebih sigap.",
       });
@@ -402,12 +402,12 @@ export function WargaTiketPage() {
           : `Kuorum sementara ${result?.quorumWeight ?? 0} / ${result?.targetWeight ?? quorum?.targetWeight ?? 2} poin.`;
       showToast({
         type: "success",
-        mascot: "pipit",
+        mascot: result?.closed ? "bero-pose1" : "pipit-pose1",
         title: confirmTitle,
         message: confirmMessage,
       });
       setCelebration({
-        mascot: "pipit",
+        mascot: result?.closed ? "bero-pose1" : "pipit-pose1",
         badge: result?.closed ? "Laporan Tuntas" : "Uji Publik Tercatat",
         title: confirmTitle,
         message: confirmMessage,
@@ -468,12 +468,12 @@ export function WargaTiketPage() {
       setNote("");
       showToast({
         type: "success",
-        mascot: "pipit",
+        mascot: "pipit-pose1",
         title: "Bantahan terkirim!",
         message: "Dinas wajib menanggapi bukti lapanganmu maksimal 24 jam.",
       });
       setCelebration({
-        mascot: "pipit",
+        mascot: "pipit-pose1",
         badge: "Bantahan Warga Aktif",
         title: "Terima kasih sudah mengawal jujur!",
         message: "Foto bukti lapanganmu sudah tercatat di log publik. Dinas wajib merespons maksimal 24 jam.",
@@ -505,12 +505,12 @@ export function WargaTiketPage() {
       setRatingComment("");
       showToast({
         type: "success",
-        mascot: "pipit",
+        mascot: "pipit-pose1",
         title: "Ulasan tersimpan!",
         message: "Terima kasih, penilaianmu membantu warga lain memantau kinerja dinas.",
       });
       setCelebration({
-        mascot: "pipit",
+        mascot: "pipit-pose1",
         badge: `Penilaian ${ratingStars} Bintang`,
         title: "Terima kasih atas ulasanmu!",
         message: "Penilaianmu masuk ke catatan publik instansi supaya layanan kota makin transparan.",
@@ -1173,10 +1173,10 @@ export function WargaTiketPage() {
           <div className="flex flex-col items-center text-center gap-3.5 pt-1">
             <img
               src={`/mascots/${celebration.mascot}.webp`}
-              alt={celebration.mascot === "bero" ? "Bero" : "Pipit"}
-              width={84}
-              height={84}
-              className="size-[84px] rounded-full border border-line bg-brand-soft/40 object-contain p-1.5 shadow-card"
+              alt={celebration.mascot.startsWith("bero") ? "Bero" : "Pipit"}
+              width={92}
+              height={92}
+              className="size-[92px] rounded-full border border-line bg-brand-soft/40 object-contain p-1.5 shadow-card"
             />
             <Badge variant="success" size="sm">
               {celebration.badge}

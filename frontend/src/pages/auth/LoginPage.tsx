@@ -247,7 +247,7 @@ export default function LoginPage() {
         const isDinas = profile.role === "ADMIN_DINAS";
         showToast({
           type: "success",
-          mascot: isDinas ? "bero" : "pipit",
+          mascot: isDinas ? "bero-pose1" : "pipit-pose1",
           title: isDinas
             ? `Selamat bertugas, ${profile.departmentShortName || "Petugas"}!`
             : `Halo lagi, ${profile.aliasName}!`,
@@ -261,7 +261,7 @@ export default function LoginPage() {
         if (result.needsEmailConfirm) {
           showToast({
             type: "info",
-            mascot: "pipit",
+            mascot: "pipit-pose2",
             title: "Cek emailmu dulu ya!",
             message: "Buka tautan konfirmasi di kotak masuk agar akunmu langsung aktif.",
           });
@@ -269,7 +269,7 @@ export default function LoginPage() {
         } else if (result.profile) {
           showToast({
             type: "success",
-            mascot: "pipit",
+            mascot: "pipit-pose1",
             title: `Selamat bergabung, ${result.profile.aliasName}!`,
             message: "Identitas samaranmu sudah aktif. Yuk jaga fasilitas kota bareng Pipit!",
           });

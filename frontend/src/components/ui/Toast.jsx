@@ -32,14 +32,25 @@ const TOAST_STYLES = {
   },
 };
 
+const ALLOWED_MASCOTS = new Set([
+  "pipit",
+  "pipit-pose1",
+  "pipit-pose2",
+  "bero",
+  "bero-pose1",
+  "bero-pose2",
+  "bero-pose3",
+]);
+
 /**
+ * @typedef {"pipit"|"pipit-pose1"|"pipit-pose2"|"bero"|"bero-pose1"|"bero-pose2"|"bero-pose3"} ToastMascot
  * @typedef {Object} ShowToastOptions
  * @property {"success"|"warning"|"error"|"info"} [type]
  * @property {string} [title]
  * @property {string} [message]
  * @property {unknown} [error]
  * @property {number} [duration]
- * @property {"pipit"|"bero"} [mascot]
+ * @property {ToastMascot} [mascot]
  */
 
 /**
@@ -85,7 +96,7 @@ export function ToastProvider({ children }) {
           type: payload.type,
           title: payload.title,
           message: payload.message,
-          mascot: mascot === "pipit" || mascot === "bero" ? mascot : undefined,
+          mascot: typeof mascot === "string" && ALLOWED_MASCOTS.has(mascot) ? mascot : undefined,
         },
       ]);
 
@@ -133,7 +144,7 @@ export function ToastProvider({ children }) {
               {toast.mascot ? (
                 <img
                   src={`/mascots/${toast.mascot}.webp`}
-                  alt={toast.mascot === "bero" ? "Bero" : "Pipit"}
+                  alt={toast.mascot.startsWith("bero") ? "Bero" : "Pipit"}
                   width={36}
                   height={36}
                   className="size-9 rounded-full border border-current/20 bg-surface object-contain p-0.5 shrink-0"

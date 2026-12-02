@@ -305,7 +305,7 @@ export function WargaProfilPage() {
       setOfflineItems(remaining);
       showToast({
         type: "success",
-        mascot: "pipit",
+        mascot: "pipit-pose1",
         title: "Sinkronisasi selesai!",
         message: `${syncedCount} laporan offline berhasil dikirim ke server.`,
       });
@@ -656,11 +656,11 @@ export function WargaProfilPage() {
               activity.reported.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-line bg-surface-2/50 p-6 text-center flex flex-col items-center gap-2.5">
                   <img
-                    src="/mascots/pipit.webp"
+                    src="/mascots/pipit-pose2.webp"
                     alt="Pipit"
-                    width={56}
-                    height={56}
-                    className="size-14 object-contain"
+                    width={60}
+                    height={60}
+                    className="size-[60px] object-contain"
                   />
                   <p className="font-head font-semibold text-sm text-fg">
                     Belum ada laporan yang kamu buat
@@ -721,11 +721,11 @@ export function WargaProfilPage() {
               activity.supported.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-line bg-surface-2/50 p-6 text-center flex flex-col items-center gap-2.5">
                   <img
-                    src="/mascots/pipit.webp"
+                    src="/mascots/pipit-pose2.webp"
                     alt="Pipit"
-                    width={56}
-                    height={56}
-                    className="size-14 object-contain"
+                    width={60}
+                    height={60}
+                    className="size-[60px] object-contain"
                   />
                   <p className="font-head font-semibold text-sm text-fg">
                     Belum ada laporan yang kamu dukung

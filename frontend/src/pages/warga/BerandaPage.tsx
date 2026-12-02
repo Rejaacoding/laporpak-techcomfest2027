@@ -332,6 +332,19 @@ function BerandaWargaMasuk() {
   );
 
   const currentDialogue = mascotDialogues[dialogIndex] ?? mascotDialogues[0];
+  const pipitPoseSrc =
+    activeSpeaker === "pipit"
+      ? "/mascots/pipit-pose1.webp"
+      : "/mascots/pipit-pose2.webp";
+  const beroSpeakingPoses = [
+    "/mascots/bero-pose1.webp",
+    "/mascots/bero-pose2.webp",
+    "/mascots/bero-pose3.webp",
+  ];
+  const beroPoseSrc =
+    activeSpeaker === "bero"
+      ? beroSpeakingPoses[dialogIndex % beroSpeakingPoses.length]
+      : "/mascots/bero-pose3.webp";
 
   const mapPins = useMemo(
     () =>
@@ -458,12 +471,12 @@ function BerandaWargaMasuk() {
               className="group relative flex flex-col items-center w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-2xl transition-transform duration-150 hover:-translate-y-1 active:scale-95 motion-reduce:transition-none"
             >
               <img
-                src="/mascots/pipit.webp"
+                src={pipitPoseSrc}
                 alt="Pipit, maskot warga pelapor"
                 width={144}
                 height={144}
                 decoding="async"
-                className="relative z-10 w-full h-auto object-contain drop-shadow-[0_10px_14px_rgba(28,25,23,0.14)]"
+                className="relative z-10 w-full aspect-square object-contain drop-shadow-[0_10px_14px_rgba(28,25,23,0.14)]"
               />
               <span
                 aria-hidden="true"
@@ -496,12 +509,12 @@ function BerandaWargaMasuk() {
               className="group relative flex flex-col items-center w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-2xl transition-transform duration-150 hover:-translate-y-1 active:scale-95 motion-reduce:transition-none"
             >
               <img
-                src="/mascots/bero.webp"
+                src={beroPoseSrc}
                 alt="Bero, maskot petugas dinas"
                 width={144}
                 height={144}
                 decoding="async"
-                className="relative z-10 w-full h-auto object-contain drop-shadow-[0_10px_14px_rgba(28,25,23,0.14)]"
+                className="relative z-10 w-full aspect-square object-contain drop-shadow-[0_10px_14px_rgba(28,25,23,0.14)]"
               />
               <span
                 aria-hidden="true"
@@ -580,12 +593,12 @@ function BerandaWargaMasuk() {
                     className="inline-flex items-end justify-center p-1 cursor-pointer rounded-xl active:scale-90 transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   >
                     <img
-                      src="/mascots/pipit.webp"
+                      src={pipitPoseSrc}
                       alt="Pipit, maskot warga"
                       width={60}
                       height={60}
                       decoding="async"
-                      className="w-14 h-auto object-contain drop-shadow-[0_6px_10px_rgba(28,25,23,0.14)]"
+                      className="size-14 object-contain drop-shadow-[0_6px_10px_rgba(28,25,23,0.14)]"
                     />
                   </button>
                   <button
@@ -595,12 +608,12 @@ function BerandaWargaMasuk() {
                     className="inline-flex items-end justify-center p-1 cursor-pointer rounded-xl active:scale-90 transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   >
                     <img
-                      src="/mascots/bero.webp"
+                      src={beroPoseSrc}
                       alt="Bero, maskot dinas"
                       width={60}
                       height={60}
                       decoding="async"
-                      className="w-14 h-auto object-contain drop-shadow-[0_6px_10px_rgba(28,25,23,0.14)]"
+                      className="size-14 object-contain drop-shadow-[0_6px_10px_rgba(28,25,23,0.14)]"
                     />
                   </button>
                 </div>
