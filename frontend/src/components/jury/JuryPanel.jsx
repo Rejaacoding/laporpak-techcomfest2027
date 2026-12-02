@@ -27,10 +27,14 @@ export default function JuryPanel({
     'WARGA_VALIDATOR',
     'WARGA_VALIDATOR_2',
     'WARGA_BARU',
-    'ADMIN_DISHUB',
-    'ADMIN_DPU',
-    'ADMIN_DLH',
-    'ADMIN_SATPOLPP',
+    'ADMIN_DISHUB_SBY',
+    'ADMIN_DPU_SBY',
+    'ADMIN_DLH_SBY',
+    'ADMIN_SATPOLPP_SBY',
+    'ADMIN_DISHUB_SDA',
+    'ADMIN_DPU_SDA',
+    'ADMIN_DLH_SDA',
+    'ADMIN_SATPOLPP_SDA',
   ]);
   const [activeRole, setActiveRole] = useState(
     () => sessionStorage.getItem(JURY_ROLE_KEY) || 'WARGA_PELAPOR'

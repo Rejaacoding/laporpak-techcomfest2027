@@ -17,10 +17,14 @@ import type {
 import LiveCameraCapture from "../../components/camera/LiveCameraCapture.jsx";
 
 const DEPARTMENT_OPTIONS = [
-  { id: "DISHUB", label: "Dinas Perhubungan (Dishub)" },
-  { id: "DPU", label: "Dinas PU Bina Marga (DPU)" },
-  { id: "DLH", label: "Dinas Lingkungan Hidup (DLH)" },
-  { id: "SATPOLPP", label: "Satuan Polisi Pamong Praja (Satpol PP)" },
+  { id: "DISHUB_SBY", label: "Dishub Kota Surabaya" },
+  { id: "DPU_SBY", label: "Dinas PU Kota Surabaya" },
+  { id: "DLH_SBY", label: "DLH Kota Surabaya" },
+  { id: "SATPOLPP_SBY", label: "Satpol PP Kota Surabaya" },
+  { id: "DISHUB_SDA", label: "Dishub Kab. Sidoarjo" },
+  { id: "DPU_SDA", label: "Dinas PU Kab. Sidoarjo" },
+  { id: "DLH_SDA", label: "DLH Kab. Sidoarjo" },
+  { id: "SATPOLPP_SDA", label: "Satpol PP Kab. Sidoarjo" },
 ];
 
 const OUT_OF_SCOPE_OPTIONS = [

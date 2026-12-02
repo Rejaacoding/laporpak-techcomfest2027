@@ -6,6 +6,21 @@ import { JURY_ROLE_USER_MAP } from "../middlewares/auth.middleware.js";
 import { evaluateTicketLazy } from "./lazy-eval.service.js";
 import { seedDemoData } from "../../../prisma/seed-core.js";
 
+const VISIBLE_JURY_ROLES = [
+  "WARGA_PELAPOR",
+  "WARGA_VALIDATOR",
+  "WARGA_VALIDATOR_2",
+  "WARGA_BARU",
+  "ADMIN_DISHUB_SBY",
+  "ADMIN_DPU_SBY",
+  "ADMIN_DLH_SBY",
+  "ADMIN_SATPOLPP_SBY",
+  "ADMIN_DISHUB_SDA",
+  "ADMIN_DPU_SDA",
+  "ADMIN_DLH_SDA",
+  "ADMIN_SATPOLPP_SDA",
+];
+
 export function createJurySession(juryToken) {
   const expected = getJurySecret();
   if (!safeEqual(juryToken, expected)) {
@@ -14,7 +29,7 @@ export function createJurySession(juryToken) {
   const session = signJurySession("WARGA_PELAPOR");
   return {
     ...session,
-    availableRoles: Object.keys(JURY_ROLE_USER_MAP),
+    availableRoles: VISIBLE_JURY_ROLES.filter((role) => Boolean(JURY_ROLE_USER_MAP[role])),
   };
 }
 

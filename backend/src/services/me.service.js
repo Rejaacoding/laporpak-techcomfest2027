@@ -166,7 +166,93 @@ export async function getMyActivity(user) {
   };
 }
 
+function buildDinasNotificationCopy(log) {
+  const actor = log.actorDisplayLabel || "Warga";
+  if (log.action === "TICKET_CREATED" || log.action === "CREATE_TICKET") {
+    return {
+      title: "Laporan baru masuk antrean",
+      message: `${actor} mengirim laporan baru ke wilayah tugas instansimu.`,
+    };
+  }
+  if (log.action === "TRANSFER") {
+    return {
+      title: "Tiket dialihkan ke instansimu",
+      message: log.note || "Ada laporan lintas instansi yang diteruskan untuk ditindak.",
+    };
+  }
+  switch (log.toStatus) {
+    case "DISPUTED":
+      return {
+        title: "Warga membantah foto perbaikan!",
+        message: `${actor} mengunggah bukti bantahan. Wajib respons maksimal 24 jam.`,
+      };
+    case "ESCALATED":
+      return {
+        title: "Tiket masuk eskalasi pengawasan",
+        message: "Laporan memerlukan penyelesaian disertai Berita Acara resmi.",
+      };
+    case "OVERDUE":
+      return {
+        title: "Tenggat SLA terlampaui",
+        message: "Segera proses dan selesaikan laporan untuk mencegah penalti lanjutan.",
+      };
+    case "CLOSED":
+      return {
+        title: "Perbaikan diverifikasi tuntas warga",
+        message: "Kuorum uji publik terpenuhi dan poin kinerja instansi diperbarui.",
+      };
+    default:
+      return {
+        title: "Aktivitas tiket instansi",
+        message: log.note || `Status tiket diperbarui oleh ${actor}.`,
+      };
+  }
+}
+
 export async function getMyNotifications(user) {
+  if (user.role === "ADMIN_DINAS" && user.departmentId) {
+    const logs = await prisma.auditLog.findMany({
+      where: {
+        ticket: { departmentId: user.departmentId },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 25,
+      include: {
+        ticket: {
+          select: {
+            id: true,
+            code: true,
+            title: true,
+            status: true,
+            departmentId: true,
+          },
+        },
+      },
+    });
+
+    const items = logs
+      .filter((log) => Boolean(log.ticket))
+      .map((log) => {
+        const copy = buildDinasNotificationCopy(log);
+        return {
+          id: log.id,
+          ticketId: log.ticket.id,
+          ticketCode: log.ticket.code,
+          ticketTitle: log.ticket.title,
+          toStatus: log.toStatus,
+          action: log.action,
+          actorRole: log.actorRole,
+          actorDisplayLabel: log.actorDisplayLabel,
+          relation: "reported",
+          title: copy.title,
+          message: copy.message,
+          createdAt: log.createdAt,
+        };
+      });
+
+    return { items, total: items.length };
+  }
+
   const relatedTickets = await prisma.ticket.findMany({
     where: {
       OR: [
@@ -190,7 +276,7 @@ export async function getMyNotifications(user) {
   const logs = await prisma.auditLog.findMany({
     where: {
       ticketId: { in: ticketIds },
-      action: { not: "CREATE_TICKET" },
+      action: { notIn: ["CREATE_TICKET", "TICKET_CREATED"] },
     },
     orderBy: { createdAt: "desc" },
     take: 25,

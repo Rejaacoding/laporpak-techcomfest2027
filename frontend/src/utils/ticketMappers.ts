@@ -160,6 +160,8 @@ export interface RaporDinasCardView {
   name: string;
   mobileName: string;
   fullName: string;
+  region: "SURABAYA" | "SIDOARJO";
+  regionLabel: string;
   scope: string;
   score: number;
   slaCompliance: string;
@@ -198,6 +200,9 @@ export interface ApiRaporDepartment {
   code: string;
   name: string;
   shortName: string;
+  jurisdiction?: string;
+  region?: "SURABAYA" | "SIDOARJO";
+  regionLabel?: string;
   integrityScore: number;
   totalTickets: number;
   totalResolved: number;
@@ -266,6 +271,14 @@ const DEPARTMENT_SCOPES: Record<string, string> = {
   DPU: "Jalan, Trotoar, Jembatan & Drainase",
   DLH: "Sampah, TPS, Pohon & Taman Publik",
   SATPOLPP: "Reklame Liar, Bangunan & Ketertiban",
+  DISHUB_SBY: "PJU, Rambu, Marka & Kabel Jalan",
+  DPU_SBY: "Jalan, Trotoar, Jembatan & Drainase",
+  DLH_SBY: "Sampah, TPS, Pohon & Taman Publik",
+  SATPOLPP_SBY: "Reklame Liar, Bangunan & Ketertiban",
+  DISHUB_SDA: "PJU, Rambu, Marka & Kabel Jalan",
+  DPU_SDA: "Jalan, Trotoar, Jembatan & Drainase",
+  DLH_SDA: "Sampah, TPS, Pohon & Taman Publik",
+  SATPOLPP_SDA: "Reklame Liar, Bangunan & Ketertiban",
 };
 
 const CLUSTER_BUCKET_DEG = 0.02;
@@ -292,7 +305,7 @@ export function inferRegionFromCoords(
   lng: number
 ): "Surabaya" | "Sidoarjo" {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return "Surabaya";
-  return lat <= -7.35 ? "Sidoarjo" : "Surabaya";
+  return lat <= -7.345 ? "Sidoarjo" : "Surabaya";
 }
 
 /** Great-circle distance in meters (rounded) for citizen/officer radius checks. */
@@ -715,12 +728,21 @@ export function mapRaporResponse(
         : 1;
     const score = Math.max(0, Math.min(100, Math.round(Number(department.integrityScore) || 0)));
     const code = String(department.code || department.id || "");
+    const region: "SURABAYA" | "SIDOARJO" =
+      department.region === "SIDOARJO" || code.endsWith("_SDA")
+        ? "SIDOARJO"
+        : "SURABAYA";
+    const regionLabel =
+      department.regionLabel ||
+      (region === "SIDOARJO" ? "Kab. Sidoarjo" : "Kota Surabaya");
     return {
       id: department.id,
       name: department.name,
       mobileName: department.shortName || department.name,
       fullName: department.name,
-      scope: DEPARTMENT_SCOPES[code] || `${department.shortName || department.name} · ${totalTickets} tiket`,
+      region,
+      regionLabel,
+      scope: DEPARTMENT_SCOPES[code] || department.jurisdiction || `${department.shortName || department.name} · ${totalTickets} tiket`,
       score,
       slaCompliance: `${(slaRatio * 100).toFixed(1)}%`,
       overdueEscalated: `${Number(department.overdueCount || 0)} / ${Number(department.escalatedCount || 0)}`,
