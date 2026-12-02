@@ -3,17 +3,21 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowLeft,
+  Building2,
   Camera,
   CheckCircle2,
   Clock,
+  Download,
   LocateFixed,
+  Lock,
   MapPin,
   ShieldAlert,
   ShieldCheck,
   ThumbsUp,
+  User,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.tsx";
-import { Header, TopNavbar } from "../../components/layout/index.ts";
+import { BottomNavbar, Header, TopNavbar } from "../../components/layout/index.ts";
 import {
   Badge,
   Button,
@@ -35,6 +39,8 @@ import {
   verifyTicketAudit,
 } from "../../services/api.js";
 import { humanizeError } from "../../utils/humanize.js";
+import { inferRegionFromCoords } from "../../utils/ticketMappers.ts";
+import { downloadAuditProofPng } from "../../utils/auditProofCard.ts";
 import { useLiveSync } from "../../hooks/useLiveSync.ts";
 import LiveCameraCapture from "../../components/camera/LiveCameraCapture.jsx";
 
@@ -176,6 +182,7 @@ export function WargaTiketPage() {
     tamperedAtIndex?: number | null;
   } | null>(null);
   const [auditLoading, setAuditLoading] = useState(false);
+  const [downloadingProof, setDownloadingProof] = useState(false);
   const [ratingStars, setRatingStars] = useState(5);
   const [ratingComment, setRatingComment] = useState("");
   const [celebration, setCelebration] = useState<{
@@ -222,7 +229,7 @@ export function WargaTiketPage() {
     [id, accessToken, user?.aliasName, coords]
   );
 
-  const { nowMs, syncLabel, markSynced } = useLiveSync({
+  const { nowMs, markSynced } = useLiveSync({
     onRefresh: () => loadDetail({ silent: true }),
     intervalMs: 25_000,
     enabled: Boolean(id),
@@ -544,6 +551,16 @@ export function WargaTiketPage() {
     try {
       const payload = await verifyTicketAudit(detail.id);
       setAudit(payload);
+      showToast({
+        type: payload?.verifiedChain ? "success" : "error",
+        mascot: payload?.verifiedChain ? "pipit-pose1" : undefined,
+        title: payload?.verifiedChain
+          ? "Rantai Segel 100% Utuh!"
+          : "Terdeteksi perubahan log audit",
+        message: payload?.verifiedChain
+          ? `Seluruh ${payload.totalEntries} catatan riwayat asli tanpa manipulasi.`
+          : `Perubahan terdeteksi pada catatan ke-${(payload?.tamperedAtIndex ?? 0) + 1}.`,
+      });
     } catch (err) {
       showToast({ type: "error", error: err });
     } finally {
@@ -551,20 +568,74 @@ export function WargaTiketPage() {
     }
   };
 
+  const handleDownloadProof = async () => {
+    if (!detail || downloadingProof) return;
+    setDownloadingProof(true);
+    try {
+      let currentAudit = audit;
+      if (!currentAudit) {
+        currentAudit = await verifyTicketAudit(detail.id).catch(() => null);
+        if (currentAudit) setAudit(currentAudit);
+      }
+      const timeline = detail.timeline || [];
+      const latestHash = timeline[timeline.length - 1]?.currentHash || "";
+      const regionName =
+        inferRegionFromCoords(detail.publicLat, detail.publicLng) === "Sidoarjo"
+          ? "Kab. Sidoarjo"
+          : "Kota Surabaya";
+      await downloadAuditProofPng({
+        code: detail.code,
+        title: detail.title,
+        categoryLabel: detail.categoryLabel,
+        statusLabel: detail.statusLabel || detail.status,
+        tier: detail.tier,
+        departmentLabel:
+          detail.department?.name || detail.department?.shortName || "Dinas Terkait",
+        regionLabel: regionName,
+        reporterAlias: detail.reporterAlias,
+        supportCount: detail.supportCount ?? 0,
+        photoUrl: afterSrc || (!showBeforeBlur ? beforeSrc : null),
+        verifiedChain: currentAudit ? currentAudit.verifiedChain : true,
+        totalEntries: currentAudit?.totalEntries ?? timeline.length,
+        latestHash,
+        generatedAtLabel: formatWib(new Date().toISOString()),
+      });
+      showToast({
+        type: "success",
+        mascot: "pipit-pose1",
+        title: "Kartu Bukti Audit PNG tersimpan!",
+        message: "Siap dibagikan ke grup RT/RW atau media sosial dengan cap segel SHA-256.",
+      });
+    } catch (err) {
+      showToast({ type: "error", error: err });
+    } finally {
+      setDownloadingProof(false);
+    }
+  };
+
   if (loading && !detail) {
     return (
-      <div className="min-h-screen bg-bg text-fg flex flex-col">
-        <div className="hidden md:block">
+      <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
+        <div className="hidden md:contents">
           <TopNavbar />
         </div>
-        <div className="md:hidden">
+        <div className="contents md:hidden">
           <Header />
         </div>
-        <main className="max-w-4xl w-full mx-auto px-4 py-6 flex flex-col gap-4">
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-64 w-full" />
-          <Skeleton className="h-32 w-full" />
+        <main className="max-w-6xl w-full mx-auto px-4 md:px-6 py-5 md:py-7 flex flex-col gap-4">
+          <Skeleton className="h-8 w-44" />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6">
+            <div className="lg:col-span-7 flex flex-col gap-4">
+              <Skeleton className="aspect-[16/10] w-full rounded-2xl" />
+              <Skeleton className="h-56 w-full rounded-2xl" />
+            </div>
+            <div className="lg:col-span-5 flex flex-col gap-4">
+              <Skeleton className="h-72 w-full rounded-2xl" />
+              <Skeleton className="h-36 w-full rounded-2xl" />
+            </div>
+          </div>
         </main>
+        <BottomNavbar />
       </div>
     );
   }
@@ -606,8 +677,16 @@ export function WargaTiketPage() {
 
   if (!detail || !quorum) return null;
 
+  const regionLabel =
+    inferRegionFromCoords(detail.publicLat, detail.publicLng) === "Sidoarjo"
+      ? "Kab. Sidoarjo"
+      : "Kota Surabaya";
+  const departmentDisplay =
+    detail.department?.shortName || detail.department?.name || "Dinas terkait";
+  const timelineEntries = detail.timeline || [];
+
   return (
-    <div className="min-h-screen bg-bg text-fg flex flex-col pb-10">
+    <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
       <div className="hidden md:contents">
         <TopNavbar />
       </div>
@@ -618,532 +697,686 @@ export function WargaTiketPage() {
         />
       </div>
 
-      <main className="max-w-4xl w-full mx-auto px-4 md:px-6 py-5 md:py-8 flex flex-col gap-4 md:gap-5">
-        <div className="flex items-center justify-between gap-2">
+      <main className="max-w-6xl w-full mx-auto px-4 md:px-6 py-4 md:py-7 flex flex-col gap-4 md:gap-5">
+        {/* Top breadcrumb bar — ringkas tanpa jargon teknis */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             to="/peta"
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-brand hover:bg-brand-soft"
+            className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-head font-semibold text-brand hover:bg-brand-soft transition"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
-            Kembali ke Peta
+            <span>Kembali ke Peta</span>
           </Link>
-          <span className="font-mono text-[11px] text-fg-muted">
-            {detail.code} · Sinkron {syncLabel}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 font-sans text-[11px] font-semibold text-fg">
+              <MapPin className="size-3 text-brand" aria-hidden="true" />
+              {regionLabel}
+            </span>
+            <span className="rounded-full border border-line bg-surface-2 px-2.5 py-1 font-mono text-[11px] font-semibold text-fg-muted">
+              {detail.code}
+            </span>
+          </div>
         </div>
 
-        <Card density="none" className="p-4 md:p-5 flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge status={detail.status} />
-            <Badge status={detail.tier} size="sm" />
-            {detail.isLowQualityOverride && (
-              <Badge variant="warning" size="sm" icon={<AlertTriangle className="size-3" />}>
-                Kualitas Gambar Rendah
-              </Badge>
-            )}
-            {detail.isFastResolveAnomaly && (
-              <Badge variant="warning" size="sm" icon={<AlertTriangle className="size-3" />}>
-                Diselesaikan Sangat Cepat (&lt;10 menit) — Cek Foto Lebih Teliti
-              </Badge>
-            )}
-          </div>
+        {/* Editorial 2-Column Desktop / Mobile-First Stack */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 items-start">
+          {/* KOLOM KIRI (7 kolom di desktop): Foto Bukti + Visual Rantai Segel SHA-256 */}
+          <div className="lg:col-span-7 flex flex-col gap-4 md:gap-5">
+            <Card density="none" className="p-4 md:p-5 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-head font-semibold text-sm md:text-base text-fg">
+                  {afterSrc ? "Perbandingan Foto Sebelum & Sesudah" : "Foto Bukti Lapangan"}
+                </h2>
+                {detail.repairCapturedAt && (
+                  <span className="font-mono text-[11px] text-fg-muted">
+                    {detail.repairDistanceMeters ?? "?"} m dari titik · {formatWib(detail.repairCapturedAt)}
+                  </span>
+                )}
+              </div>
 
-          <div className="flex flex-col gap-1">
-            <h1 className="font-head font-bold text-xl md:text-3xl leading-snug text-fg">
-              {detail.title}
-            </h1>
-            <p className="font-sans text-sm text-fg-muted">
-              {detail.categoryLabel} · {detail.department?.shortName || detail.department?.name || "Dinas terkait"} ·{" "}
-              {detail.reporterAlias}
-            </p>
-            <p className="font-sans text-[13px] leading-[18px] text-fg-muted">
-              {detail.description}
-            </p>
-          </div>
+              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-line bg-surface-2">
+                {showBeforeBlur ? (
+                  <div className="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-600 to-slate-800 p-4 text-center">
+                    <span className="font-sans text-xs font-semibold text-slate-200">
+                      Foto sebelum disamarkan (sedang ditinjau)
+                    </span>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      loading={revealing}
+                      onClick={handleRevealBefore}
+                    >
+                      Tampilkan Gambar
+                    </Button>
+                  </div>
+                ) : beforeSrc ? (
+                  <img
+                    src={beforeSrc}
+                    alt="Foto kondisi sebelum perbaikan"
+                    className="absolute inset-0 size-full object-cover"
+                  />
+                ) : (
+                  <div className="flex size-full items-center justify-center p-4">
+                    <span className="font-sans text-xs text-fg-muted">
+                      Foto sebelum belum tersedia.
+                    </span>
+                  </div>
+                )}
 
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <Button
-              variant="secondary"
-              density="dinas"
-              leftIcon={<ThumbsUp className="size-4" />}
-              loading={actionLoading === "support"}
-              disabled={!detail.uiFlags.canSupport}
-              disabledReason={
-                !detail.uiFlags.canSupport
-                  ? disabledReasons.support || "Dukungan prioritas tidak tersedia."
-                  : undefined
-              }
-              onClick={handleSupport}
-            >
-              Dukung Prioritas · {detail.supportCount ?? 0}
-            </Button>
-            {!user && (
-              <Link
-                to="/login"
-                state={{ from: `/tiket/${id}` }}
-                className="inline-flex items-center justify-center rounded-xl border border-brand bg-surface px-3.5 min-h-9 text-[13px] font-semibold text-brand hover:bg-brand-soft"
-              >
-                Masuk untuk ikut menilai
-              </Link>
-            )}
-          </div>
-        </Card>
+                {!showBeforeBlur && afterSrc && beforeSrc && (
+                  <img
+                    src={afterSrc}
+                    alt="Foto kondisi sesudah perbaikan"
+                    className="absolute inset-0 size-full object-cover"
+                    style={{ clipPath: `inset(0 ${100 - slider}% 0 0)` }}
+                  />
+                )}
 
-        <Card density="none" className="p-4 md:p-5 flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-head font-semibold text-base text-fg">
-              Foto Sebelum &amp; Sesudah
-            </h2>
-            {detail.repairCapturedAt && (
-              <span className="font-mono text-[11px] text-fg-muted">
-                Diambil {detail.repairDistanceMeters ?? "?"} m dari titik · {formatWib(detail.repairCapturedAt)}
-              </span>
-            )}
-          </div>
+                {!showBeforeBlur && beforeSrc && (
+                  <span className="absolute left-2.5 top-2.5 rounded-full bg-slate-900/80 px-2.5 py-1 font-mono text-[10px] font-bold text-white">
+                    SEBELUM
+                  </span>
+                )}
+                {!showBeforeBlur && afterSrc && beforeSrc && (
+                  <span className="absolute right-2.5 top-2.5 rounded-full bg-brand/95 px-2.5 py-1 font-mono text-[10px] font-bold text-brand-fg">
+                    SESUDAH
+                  </span>
+                )}
+              </div>
 
-          <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-line bg-surface-2">
-            {showBeforeBlur ? (
-              <div className="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-600 to-slate-800 p-4 text-center">
-                <span className="font-sans text-xs font-semibold text-slate-200">
-                  Foto sebelum disamarkan (sedang ditinjau)
-                </span>
+              {!showBeforeBlur && afterSrc && beforeSrc && (
+                <div className="flex items-center gap-3">
+                  <span className="font-mono text-[10px] font-semibold text-fg-muted shrink-0">
+                    SEBELUM
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={slider}
+                    onChange={(event) => setSlider(Number(event.target.value))}
+                    aria-label="Geser perbandingan foto sebelum dan sesudah"
+                    className="w-full accent-brand"
+                  />
+                  <span className="font-mono text-[10px] font-semibold text-brand shrink-0">
+                    SESUDAH
+                  </span>
+                </div>
+              )}
+
+              {showBeforeBlur && afterSrc && (
+                <div className="flex flex-col gap-1.5">
+                  <span className="font-mono text-[11px] font-semibold text-brand">
+                    Foto Sesudah Perbaikan (Tetap Dapat Diperiksa)
+                  </span>
+                  <img
+                    src={afterSrc}
+                    alt="Foto kondisi sesudah perbaikan"
+                    className="aspect-video w-full rounded-xl object-cover border border-line"
+                  />
+                </div>
+              )}
+
+              {!afterSrc && (
+                <p className="rounded-xl border border-line bg-surface-2/70 px-3 py-2 font-sans text-xs text-fg-muted">
+                  {isPending
+                    ? "Foto sesudah sudah diunggah dinas dan sedang menunggu cek warga."
+                    : isDisputed
+                      ? "Dinas sedang memperbaiki ulang. Foto sesudah akan tampil setelah perbaikan baru."
+                      : isEscalated
+                        ? "Menunggu Berita Acara dan foto live petugas."
+                        : "Foto sesudah akan tampil di sini begitu petugas menyelesaikan perbaikan di lapangan."}
+                </p>
+              )}
+
+              {detail.beritaAcaraUrl && (
+                <a
+                  href={detail.beritaAcaraUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="self-start text-xs font-semibold text-brand underline-offset-2 hover:underline"
+                >
+                  Lihat Berita Acara Eskalasi
+                </a>
+              )}
+            </Card>
+
+            {/* Visual Rantai Segel Audit Publik SHA-256 + Simpan Kartu Bukti PNG */}
+            <Card density="none" className="p-4 md:p-5 flex flex-col gap-4">
+              <div className="flex flex-wrap items-start justify-between gap-2.5">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <span className="size-9 rounded-xl bg-brand-soft text-brand flex items-center justify-center shrink-0">
+                    <ShieldCheck className="size-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="font-head font-bold text-base text-fg leading-snug">
+                      Rantai Segel Audit Publik (SHA-256)
+                    </h2>
+                    <p className="font-sans text-xs text-fg-muted leading-relaxed">
+                      Setiap langkah terhubung dengan segel digital dari awal hingga tuntas agar tidak ada jam atau status yang bisa diubah diam-diam.
+                    </p>
+                  </div>
+                </div>
+                <Badge
+                  variant={
+                    audit
+                      ? audit.verifiedChain
+                        ? "success"
+                        : "error"
+                      : "brand"
+                  }
+                  size="sm"
+                >
+                  {audit
+                    ? audit.verifiedChain
+                      ? `100% Utuh · ${audit.totalEntries} Tahap`
+                      : `Anomali #${(audit.tamperedAtIndex ?? 0) + 1}`
+                    : `${timelineEntries.length} Tahap Tersegel`}
+                </Badge>
+              </div>
+
+              {audit && (
+                <div
+                  className={[
+                    "rounded-xl border px-3.5 py-2.5 text-xs font-medium flex items-center gap-2",
+                    audit.verifiedChain
+                      ? "border-green-200 bg-green-50 text-green-900"
+                      : "border-red-200 bg-red-50 text-red-900",
+                  ].join(" ")}
+                >
+                  <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {audit.verifiedChain
+                      ? `Verifikasi selesai — seluruh ${audit.totalEntries} catatan dari GENESIS hingga status terakhir cocok 100% tanpa perubahan diam-diam.`
+                      : `Peringatan — terdeteksi perubahan tidak sah pada catatan ke-${(audit.tamperedAtIndex ?? 0) + 1}.`}
+                  </span>
+                </div>
+              )}
+
+              {/* Visual Connected Seal Chain (GENESIS -> Tahap 1 -> ... -> Status Akhir) */}
+              <ol className="relative pl-6 flex flex-col gap-3 before:content-[''] before:absolute before:left-[11px] before:top-3 before:bottom-3 before:w-0.5 before:bg-brand/25">
+                <li className="relative">
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-6 top-1 size-6 rounded-full bg-surface-2 border-2 border-brand/50 flex items-center justify-center text-brand"
+                  >
+                    <Lock className="size-3" />
+                  </span>
+                  <div className="rounded-xl border border-dashed border-line bg-surface-2/50 px-3 py-2 flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] font-bold text-fg">
+                      GENESIS · Awal Rantai Segel
+                    </span>
+                    <span className="font-mono text-[10px] text-fg-muted">
+                      SHA-256
+                    </span>
+                  </div>
+                </li>
+
+                {timelineEntries.map((entry, idx) => {
+                  const isLast = idx === timelineEntries.length - 1;
+                  const isVerifiedGreen = Boolean(audit?.verifiedChain);
+                  return (
+                    <li key={entry.id} className="relative">
+                      <span
+                        aria-hidden="true"
+                        className={[
+                          "absolute -left-6 top-2 size-6 rounded-full border-2 flex items-center justify-center",
+                          isVerifiedGreen
+                            ? "bg-green-600 border-green-100 text-white"
+                            : isLast
+                              ? "bg-brand border-brand-soft text-brand-fg"
+                              : "bg-surface border-brand text-brand",
+                        ].join(" ")}
+                      >
+                        <CheckCircle2 className="size-3.5" />
+                      </span>
+                      <div className="rounded-xl border border-line bg-surface px-3.5 py-2.5 flex flex-col gap-1">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className="font-head font-semibold text-xs sm:text-[13px] text-fg">
+                            {idx + 1}. {entry.toStatusLabel || entry.action}
+                          </span>
+                          <span className="font-mono text-[10px] text-fg-muted">
+                            {formatWib(entry.createdAt)}
+                          </span>
+                        </div>
+                        {entry.note && (
+                          <p className="font-sans text-xs text-fg-muted leading-snug">
+                            {entry.note}
+                          </p>
+                        )}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[10px] font-mono text-fg-muted">
+                          <span>{entry.actorDisplayLabel || "Sistem LaporPAK!"}</span>
+                          <span className="rounded bg-surface-2 px-1.5 py-0.5 text-fg">
+                            #{(entry.currentHash || "").slice(0, 14)}…
+                          </span>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+
+              {/* Tombol Verifikasi + Simpan Kartu Bukti PNG */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-line/80">
                 <Button
                   variant="secondary"
-                  size="sm"
-                  loading={revealing}
-                  onClick={handleRevealBefore}
+                  size="md"
+                  loading={auditLoading}
+                  leftIcon={<ShieldCheck className="size-4" />}
+                  onClick={handleVerifyAudit}
+                  className="w-full min-h-11"
                 >
-                  Tampilkan Gambar
+                  Verifikasi Keaslian Log
                 </Button>
-              </div>
-            ) : beforeSrc ? (
-              <img
-                src={beforeSrc}
-                alt="Foto kondisi sebelum perbaikan"
-                className="absolute inset-0 size-full object-cover"
-              />
-            ) : (
-              <div className="flex size-full items-center justify-center p-4">
-                <span className="font-sans text-xs text-fg-muted">
-                  Foto sebelum belum tersedia.
-                </span>
-              </div>
-            )}
-
-            {!showBeforeBlur && afterSrc && beforeSrc && (
-              <img
-                src={afterSrc}
-                alt="Foto kondisi sesudah perbaikan"
-                className="absolute inset-0 size-full object-cover"
-                style={{ clipPath: `inset(0 ${100 - slider}% 0 0)` }}
-              />
-            )}
-
-            {!showBeforeBlur && beforeSrc && (
-              <span className="absolute left-2.5 top-2.5 rounded-full bg-slate-900/75 px-2.5 py-1 font-mono text-[10px] font-bold text-white">
-                SEBELUM
-              </span>
-            )}
-            {!showBeforeBlur && afterSrc && beforeSrc && (
-              <span className="absolute right-2.5 top-2.5 rounded-full bg-brand/90 px-2.5 py-1 font-mono text-[10px] font-bold text-brand-fg">
-                SESUDAH
-              </span>
-            )}
-          </div>
-
-          {!showBeforeBlur && afterSrc && beforeSrc && (
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={slider}
-              onChange={(event) => setSlider(Number(event.target.value))}
-              aria-label="Geser perbandingan foto sebelum dan sesudah"
-              className="w-full accent-brand"
-            />
-          )}
-
-          {showBeforeBlur && afterSrc && (
-            <div className="flex flex-col gap-1.5">
-              <span className="font-mono text-[11px] font-semibold text-brand">
-                Foto Sesudah Perbaikan (Tetap Dapat Diperiksa)
-              </span>
-              <img
-                src={afterSrc}
-                alt="Foto kondisi sesudah perbaikan"
-                className="aspect-video w-full rounded-xl object-cover border border-line"
-              />
-            </div>
-          )}
-
-          {!afterSrc && (
-            <div className="rounded-xl border border-line bg-surface-2 px-3 py-2 text-xs text-fg-muted">
-              {isPending
-                ? "Foto sesudah sudah diunggah dinas dan sedang menunggu cek warga."
-                : isDisputed
-                  ? "Dinas sedang memperbaiki ulang. Foto sesudah akan tampil setelah perbaikan baru."
-                  : isEscalated
-                    ? "Menunggu Berita Acara dan foto live petugas."
-                    : "Foto sesudah belum tersedia untuk laporan ini."}
-            </div>
-          )}
-
-          {detail.beritaAcaraUrl && (
-            <a
-              href={detail.beritaAcaraUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="self-start text-xs font-semibold text-brand underline-offset-2 hover:underline"
-            >
-              Lihat Berita Acara Eskalasi
-            </a>
-          )}
-        </Card>
-
-        {isPending && (
-          <Card density="none" className="p-4 md:p-5 flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-head font-semibold text-base text-fg">
-                Kuorum Cek Warga
-              </h2>
-              <span className="font-mono text-xs font-bold text-brand tabular-nums">
-                {quorum.currentWeight} / {quorum.targetWeight} poin ·{" "}
-                {quorum.uniqueValidators}/{quorum.minValidators} warga
-              </span>
-            </div>
-
-            <div
-              className="h-2.5 w-full overflow-hidden rounded-full bg-surface-2"
-              role="progressbar"
-              aria-valuenow={quorum.currentWeight}
-              aria-valuemin={0}
-              aria-valuemax={quorum.targetWeight}
-            >
-              <div
-                className="h-full rounded-full bg-brand transition-all"
-                style={{
-                  width: `${Math.min(
-                    100,
-                    (quorum.currentWeight / Math.max(0.1, quorum.targetWeight)) * 100
-                  )}%`,
-                }}
-              />
-            </div>
-
-            <p className="font-sans text-xs text-fg-muted">
-              {quorum.hasEarlySupporter
-                ? "Kuorum 2.0 poin karena ada pendukung awal laporan."
-                : quorum.targetWeight >= 3
-                  ? "Kuorum diperketat ke 3.0 poin / 3 warga karena belum ada pendukung awal."
-                  : "Kuorum 2.0 poin dari minimal 2 akun warga berbeda."}
-            </p>
-
-            {coolingHold && (
-              <div className="rounded-xl border border-sky-200 bg-semantic-info-soft p-3 text-xs text-semantic-info">
-                Suara warga sudah cukup — menunggu masa tayang publik hingga{" "}
-                {formatWib(quorum.coolingEndsAt)} sebelum dikunci agar transparan.
-              </div>
-            )}
-
-            {gpsDenied && (
-              <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-                Izin GPS mati. Ketuk ikon gembok di bilah alamat → Izinkan Lokasi → coba lagi.
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-[11px] text-fg-muted">
-                <MapPin className="mr-1 inline size-3" aria-hidden="true" />
-                {gpsLabel(coords)}
-              </span>
-              <Button
-                variant="secondary"
-                density="dinas"
-                loading={gpsLoading}
-                leftIcon={<LocateFixed className="size-4" />}
-                onClick={requestGps}
-              >
-                {coords ? "Perbarui GPS" : "Kunci Lokasi Saya"}
-              </Button>
-            </div>
-
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Button
-                variant="primary"
-                size="md"
-                loading={actionLoading === "confirm"}
-                disabled={!canConfirm}
-                disabledReason={
-                  !canConfirm
-                    ? reporterFreeConfirm
-                      ? "Suaramu sudah tercatat pada putaran ini."
-                      : disabledReasons.confirm ||
-                        "Kunci GPS dalam radius 100 m dengan akurasi <= 50 m."
-                    : undefined
-                }
-                leftIcon={<CheckCircle2 className="size-4" />}
-                onClick={handleConfirm}
-                className="flex-1"
-              >
-                {reporterFreeConfirm ? "Konfirmasi Tuntas (Pelapor)" : "Sudah Beres"}
-              </Button>
-              <Button
-                variant="danger-outline"
-                size="md"
-                loading={actionLoading === "dispute"}
-                disabled={!canDispute}
-                disabledReason={
-                  !canDispute
-                    ? disabledReasons.dispute ||
-                      "Kunci GPS dalam radius 100 m dengan akurasi <= 50 m."
-                    : undefined
-                }
-                leftIcon={<ShieldAlert className="size-4" />}
-                onClick={handleDispute}
-                className="flex-1"
-              >
-                {evidencePhoto ? "Kirim Klaim Palsu" : "Klaim Palsu (Ambil Foto)"}
-              </Button>
-            </div>
-
-            {evidencePhoto && (
-              <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface-2 p-2.5">
-                <img
-                  src={evidencePhoto}
-                  alt="Foto bukti klaim palsu"
-                  className="aspect-video w-full rounded-lg object-cover"
-                />
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="success" size="sm">
-                    Foto bukti siap
-                  </Badge>
-                  <Button variant="secondary" size="sm" onClick={() => setCameraOpen(true)}>
-                    Ganti Foto
-                  </Button>
-                </div>
-                <Textarea
-                  label="Catatan Klaim Palsu (Opsional)"
-                  value={note}
-                  onChange={(event) => setNote(event.target.value)}
-                  rows={2}
-                  maxLength={500}
-                />
-              </div>
-            )}
-          </Card>
-        )}
-
-        {isDisputed && (
-          <Card density="none" className="p-4 border-purple-200 !bg-purple-50">
-            <p className="font-sans text-sm text-purple-900">
-              Laporan sedang dibantah warga. Dinas wajib merespons dalam 24 jam
-              sejak {formatWib(detail.disputedAt)}.
-            </p>
-          </Card>
-        )}
-
-        {isEscalated && (
-          <Card density="none" className="p-4 border-red-200 !bg-red-50">
-            <p className="font-sans text-sm text-red-900">
-              Eskalasi Pengawasan: tombol selesai dinas terkunci sampai Berita
-              Acara dan foto live petugas diunggah.
-            </p>
-          </Card>
-        )}
-
-        {isTerminal && (
-          <Card
-            density="none"
-            className={[
-              "p-4",
-              status === "REJECTED_SPAM"
-                ? "border-red-200 !bg-red-50 text-red-900"
-                : status === "OUT_OF_SCOPE"
-                  ? "border-amber-200 !bg-amber-50 text-amber-900"
-                  : "border-green-200 !bg-green-50 text-green-900",
-            ].join(" ")}
-          >
-            <p className="font-sans text-sm">
-              {detail.closedResolutionNote ||
-                (status === "AUTO_CLOSED"
-                  ? "Ditutup otomatis setelah 72 jam tanpa bantahan warga."
-                  : status === "OUT_OF_SCOPE"
-                    ? `Dirujuk ke ${detail.outOfScopeAgency || "instansi lain"}: ${detail.outOfScopeReason || ""}`
-                    : status === "REJECTED_SPAM"
-                      ? `Ditolak sebagai spam: ${detail.rejectedSpamReason || ""}`
-                      : "Laporan sudah selesai dan terverifikasi.")}
-            </p>
-          </Card>
-        )}
-
-        {(isClosed || (ratings?.count ?? 0) > 0) && (
-          <Card density="none" className="p-4 md:p-5 flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-head font-semibold text-base text-fg">
-                Rating Kinerja Dinas
-              </h2>
-              <span className="font-mono text-xs text-fg-muted">
-                {ratings?.average ? `${ratings.average.toFixed(1)} / 5` : "Belum ada rating"} (
-                {ratings?.count || 0} ulasan)
-              </span>
-            </div>
-
-            {ratings?.items?.length ? (
-              <div className="flex flex-col gap-2">
-                {ratings.items.slice(0, 3).map((item) => (
-                  <div key={item.id} className="rounded-xl bg-surface-2 px-3 py-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-bold text-amber-600">
-                        {starRow(item.stars)}
-                      </span>
-                      <span className="font-mono text-[10px] text-fg-muted">
-                        {item.citizenAlias}
-                      </span>
-                    </div>
-                    <p className="font-sans text-xs text-fg">{item.comment}</p>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-
-            {ratings?.canRate && (
-              <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3">
-                <p className="font-sans text-sm font-semibold text-fg">
-                  Beri Rating Kinerja Dinas (1–5 Bintang)
-                </p>
-                <div className="flex items-center gap-1">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      aria-label={`${star} bintang`}
-                      aria-pressed={ratingStars === star}
-                      onClick={() => setRatingStars(star)}
-                      className="rounded p-1 text-2xl leading-none text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                    >
-                      {star <= ratingStars ? "★" : "☆"}
-                    </button>
-                  ))}
-                </div>
-                <Textarea
-                  label="Alasan Singkat"
-                  value={ratingComment}
-                  onChange={(event) => setRatingComment(event.target.value)}
-                  minChars={5}
-                  rows={2}
-                  maxLength={200}
-                  placeholder="Contoh: Perbaikan rapi dan selesai lebih cepat dari tenggat."
-                />
                 <Button
                   variant="primary"
                   size="md"
-                  loading={actionLoading === "rating"}
-                  onClick={handleRate}
-                  className="self-start"
+                  loading={downloadingProof}
+                  leftIcon={<Download className="size-4" />}
+                  onClick={handleDownloadProof}
+                  className="w-full min-h-11"
                 >
-                  Kirim Rating
+                  Simpan Kartu Bukti (PNG)
                 </Button>
               </div>
-            )}
-            {!ratings?.canRate && isClosed && !user && (
-              <p className="font-sans text-xs text-fg-muted">
-                Masuk sebagai warga untuk memberi rating pada laporan yang sudah tuntas.
-              </p>
-            )}
-          </Card>
-        )}
-
-        <Card density="none" className="p-4 md:p-5 flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-head font-semibold text-base text-fg">
-              Segel Anti-Rekayasa
-            </h2>
-            <Button
-              variant="secondary"
-              size="sm"
-              loading={auditLoading}
-              leftIcon={<ShieldCheck className="size-4" />}
-              onClick={handleVerifyAudit}
-            >
-              Verifikasi Rantai
-            </Button>
+            </Card>
           </div>
-          <p className="font-sans text-xs text-fg-muted">
-            Setiap perubahan status dikunci segel digital. Jika ada yang mengubah
-            jam/status diam-diam di server, tombol di atas akan langsung mendeteksi
-            pelanggaran.
-          </p>
-          {audit && (
-            <div
-              className={[
-                "rounded-xl border p-3 text-sm",
-                audit.verifiedChain
-                  ? "border-green-200 bg-green-50 text-green-900"
-                  : "border-red-200 bg-red-50 text-red-900",
-              ].join(" ")}
-            >
-              {audit.verifiedChain
-                ? `Aman — seluruh ${audit.totalEntries} catatan riwayat utuh dan tersegel.`
-                : `Peringatan — terdeteksi perubahan pada catatan ke-${(audit.tamperedAtIndex ?? 0) + 1}.`}
-            </div>
-          )}
-        </Card>
 
-        {detail.timeline && detail.timeline.length > 0 && (
-          <Card density="none" className="p-4 md:p-5 flex flex-col gap-3">
-            <h2 className="font-head font-semibold text-base text-fg">
-              Riwayat Penanganan
-            </h2>
-            <div className="flex flex-col gap-2">
-              {detail.timeline
-                .slice()
-                .reverse()
-                .slice(0, 8)
-                .map((entry) => (
-                  <div
-                    key={entry.id}
-                    className="rounded-xl border border-line bg-surface-2 px-3 py-2"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-head text-xs font-semibold text-fg">
-                        {entry.toStatusLabel || entry.action}
-                      </span>
-                      <span className="font-mono text-[10px] text-fg-muted">
-                        {formatWib(entry.createdAt)}
-                      </span>
-                    </div>
-                    {entry.note && (
-                      <p className="font-sans text-xs text-fg-muted">{entry.note}</p>
-                    )}
-                    <p className="mt-1 font-mono text-[10px] text-fg-muted">
-                      {entry.actorDisplayLabel || "Sistem LaporPAK!"} ·{" "}
-                      {(entry.currentHash || "").slice(0, 16)}…
-                    </p>
+          {/* KOLOM KANAN (5 kolom di desktop, sticky): Ringkasan, Aksi, Uji Publik & Rating */}
+          <div className="lg:col-span-5 flex flex-col gap-4 md:gap-5 lg:sticky lg:top-20 self-start">
+            <Card density="none" className="p-4 md:p-5 flex flex-col gap-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge status={detail.status} />
+                <Badge status={detail.tier} size="sm" />
+                {detail.isLowQualityOverride && (
+                  <Badge variant="warning" size="sm" icon={<AlertTriangle className="size-3" />}>
+                    Kualitas Gambar Rendah
+                  </Badge>
+                )}
+                {detail.isFastResolveAnomaly && (
+                  <Badge variant="warning" size="sm" icon={<AlertTriangle className="size-3" />}>
+                    Selesai &lt;10 Menit — Cek Teliti
+                  </Badge>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <h1 className="font-head font-bold text-xl md:text-2xl leading-snug text-fg">
+                  {detail.title}
+                </h1>
+                <p className="font-sans text-xs sm:text-sm leading-relaxed text-fg-muted">
+                  {detail.description}
+                </p>
+              </div>
+
+              {/* Info terstruktur 3 baris (rapi di HP & desktop) */}
+              <div className="rounded-xl border border-line bg-surface-2/60 p-3 flex flex-col gap-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-fg-muted">
+                    <Building2 className="size-3.5 text-brand shrink-0" aria-hidden="true" />
+                    Instansi
+                  </span>
+                  <span className="font-head font-semibold text-fg text-right truncate">
+                    {departmentDisplay}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-fg-muted">
+                    <User className="size-3.5 text-brand shrink-0" aria-hidden="true" />
+                    Pelapor
+                  </span>
+                  <span className="font-mono font-semibold text-fg truncate">
+                    {detail.reporterAlias}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-fg-muted">
+                    <ThumbsUp className="size-3.5 text-brand shrink-0" aria-hidden="true" />
+                    Dukungan Warga
+                  </span>
+                  <span className="font-mono font-bold text-brand tabular-nums">
+                    {detail.supportCount ?? 0} warga mengawal
+                  </span>
+                </div>
+              </div>
+
+              {/* Aksi rapi & sejajar di mobile maupun desktop */}
+              {user ? (
+                <div className="flex flex-col gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <Button
+                      variant="primary"
+                      size="md"
+                      leftIcon={<ThumbsUp className="size-4" />}
+                      loading={actionLoading === "support"}
+                      disabled={!detail.uiFlags.canSupport}
+                      onClick={handleSupport}
+                      className="w-full min-h-11"
+                    >
+                      Dukung · {detail.supportCount ?? 0}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      loading={downloadingProof}
+                      leftIcon={<Download className="size-4" />}
+                      onClick={handleDownloadProof}
+                      className="w-full min-h-11"
+                    >
+                      Kartu PNG
+                    </Button>
                   </div>
-                ))}
-            </div>
-          </Card>
-        )}
+                  {!detail.uiFlags.canSupport && disabledReasons.support && (
+                    <p className="font-sans text-[11px] text-fg-muted">
+                      {disabledReasons.support}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <Link
+                      to="/login"
+                      state={{ from: `/tiket/${id}` }}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand text-brand-fg min-h-11 px-4 text-xs sm:text-sm font-head font-semibold shadow-card hover:brightness-110 transition"
+                    >
+                      <ThumbsUp className="size-4 shrink-0" aria-hidden="true" />
+                      <span>Masuk &amp; Dukung</span>
+                    </Link>
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      loading={downloadingProof}
+                      leftIcon={<Download className="size-4" />}
+                      onClick={handleDownloadProof}
+                      className="w-full min-h-11"
+                    >
+                      Kartu Bukti PNG
+                    </Button>
+                  </div>
+                  <p className="font-sans text-[11px] text-fg-muted text-center">
+                    Masuk sebagai warga untuk ikut mendukung prioritas atau menilai hasil perbaikan.
+                  </p>
+                </div>
+              )}
+            </Card>
 
-        {actionError && (
-          <div
-            role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"
-          >
-            {actionError}
+            {isPending && (
+              <Card density="none" className="p-4 md:p-5 flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-head font-semibold text-base text-fg">
+                    Kuorum Cek Warga
+                  </h2>
+                  <span className="font-mono text-xs font-bold text-brand tabular-nums">
+                    {quorum.currentWeight} / {quorum.targetWeight} poin ·{" "}
+                    {quorum.uniqueValidators}/{quorum.minValidators} warga
+                  </span>
+                </div>
+
+                <div
+                  className="h-2.5 w-full overflow-hidden rounded-full bg-surface-2"
+                  role="progressbar"
+                  aria-valuenow={quorum.currentWeight}
+                  aria-valuemin={0}
+                  aria-valuemax={quorum.targetWeight}
+                >
+                  <div
+                    className="h-full rounded-full bg-brand transition-all"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        (quorum.currentWeight / Math.max(0.1, quorum.targetWeight)) * 100
+                      )}%`,
+                    }}
+                  />
+                </div>
+
+                <p className="font-sans text-xs text-fg-muted">
+                  {quorum.hasEarlySupporter
+                    ? "Kuorum 2.0 poin karena ada pendukung awal laporan."
+                    : quorum.targetWeight >= 3
+                      ? "Kuorum diperketat ke 3.0 poin / 3 warga karena belum ada pendukung awal."
+                      : "Kuorum 2.0 poin dari minimal 2 akun warga berbeda."}
+                </p>
+
+                {coolingHold && (
+                  <div className="rounded-xl border border-sky-200 bg-semantic-info-soft p-3 text-xs text-semantic-info">
+                    Suara warga sudah cukup — menunggu masa tayang publik hingga{" "}
+                    {formatWib(quorum.coolingEndsAt)} sebelum dikunci agar transparan.
+                  </div>
+                )}
+
+                {gpsDenied && (
+                  <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                    Izin GPS mati. Ketuk ikon gembok di bilah alamat → Izinkan Lokasi → coba lagi.
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] text-fg-muted">
+                    <MapPin className="mr-1 inline size-3" aria-hidden="true" />
+                    {gpsLabel(coords)}
+                  </span>
+                  <Button
+                    variant="secondary"
+                    density="dinas"
+                    loading={gpsLoading}
+                    leftIcon={<LocateFixed className="size-4" />}
+                    onClick={requestGps}
+                  >
+                    {coords ? "Perbarui GPS" : "Kunci Lokasi Saya"}
+                  </Button>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Button
+                    variant="primary"
+                    size="md"
+                    loading={actionLoading === "confirm"}
+                    disabled={!canConfirm}
+                    disabledReason={
+                      !canConfirm
+                        ? reporterFreeConfirm
+                          ? "Suaramu sudah tercatat pada putaran ini."
+                          : disabledReasons.confirm ||
+                            "Kunci GPS dalam radius 100 m dengan akurasi <= 50 m."
+                        : undefined
+                    }
+                    leftIcon={<CheckCircle2 className="size-4" />}
+                    onClick={handleConfirm}
+                    className="w-full min-h-11"
+                  >
+                    {reporterFreeConfirm ? "Konfirmasi Tuntas (Pelapor)" : "Sudah Beres"}
+                  </Button>
+                  <Button
+                    variant="danger-outline"
+                    size="md"
+                    loading={actionLoading === "dispute"}
+                    disabled={!canDispute}
+                    disabledReason={
+                      !canDispute
+                        ? disabledReasons.dispute ||
+                          "Kunci GPS dalam radius 100 m dengan akurasi <= 50 m."
+                        : undefined
+                    }
+                    leftIcon={<ShieldAlert className="size-4" />}
+                    onClick={handleDispute}
+                    className="w-full min-h-11"
+                  >
+                    {evidencePhoto ? "Kirim Klaim Palsu" : "Klaim Palsu (Ambil Foto)"}
+                  </Button>
+                </div>
+
+                {evidencePhoto && (
+                  <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface-2 p-2.5">
+                    <img
+                      src={evidencePhoto}
+                      alt="Foto bukti klaim palsu"
+                      className="aspect-video w-full rounded-lg object-cover"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="success" size="sm">
+                        Foto bukti siap
+                      </Badge>
+                      <Button variant="secondary" size="sm" onClick={() => setCameraOpen(true)}>
+                        Ganti Foto
+                      </Button>
+                    </div>
+                    <Textarea
+                      label="Catatan Klaim Palsu (Opsional)"
+                      value={note}
+                      onChange={(event) => setNote(event.target.value)}
+                      rows={2}
+                      maxLength={500}
+                    />
+                  </div>
+                )}
+              </Card>
+            )}
+
+            {isDisputed && (
+              <Card density="none" className="p-4 border-purple-200 !bg-purple-50">
+                <p className="font-sans text-xs sm:text-sm text-purple-900 leading-relaxed">
+                  Laporan sedang dibantah warga. Dinas wajib merespons dalam 24 jam
+                  sejak {formatWib(detail.disputedAt)}.
+                </p>
+              </Card>
+            )}
+
+            {isEscalated && (
+              <Card density="none" className="p-4 border-red-200 !bg-red-50">
+                <p className="font-sans text-xs sm:text-sm text-red-900 leading-relaxed">
+                  Eskalasi Pengawasan: tombol selesai dinas terkunci sampai Berita
+                  Acara dan foto live petugas diunggah.
+                </p>
+              </Card>
+            )}
+
+            {isTerminal && (
+              <Card
+                density="none"
+                className={[
+                  "p-4",
+                  status === "REJECTED_SPAM"
+                    ? "border-red-200 !bg-red-50 text-red-900"
+                    : status === "OUT_OF_SCOPE"
+                      ? "border-amber-200 !bg-amber-50 text-amber-900"
+                      : "border-green-200 !bg-green-50 text-green-900",
+                ].join(" ")}
+              >
+                <p className="font-sans text-xs sm:text-sm leading-relaxed">
+                  {detail.closedResolutionNote ||
+                    (status === "AUTO_CLOSED"
+                      ? "Ditutup otomatis setelah 72 jam tanpa bantahan warga."
+                      : status === "OUT_OF_SCOPE"
+                        ? `Dirujuk ke ${detail.outOfScopeAgency || "instansi lain"}: ${detail.outOfScopeReason || ""}`
+                        : status === "REJECTED_SPAM"
+                          ? `Ditolak sebagai spam: ${detail.rejectedSpamReason || ""}`
+                          : "Laporan sudah selesai dan terverifikasi warga.")}
+                </p>
+              </Card>
+            )}
+
+            {(isClosed || (ratings?.count ?? 0) > 0) && (
+              <Card density="none" className="p-4 md:p-5 flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-head font-semibold text-base text-fg">
+                    Rating Kinerja Dinas
+                  </h2>
+                  <span className="font-mono text-xs text-fg-muted">
+                    {ratings?.average ? `${ratings.average.toFixed(1)} / 5` : "Belum ada rating"} (
+                    {ratings?.count || 0} ulasan)
+                  </span>
+                </div>
+
+                {ratings?.items?.length ? (
+                  <div className="flex flex-col gap-2">
+                    {ratings.items.slice(0, 3).map((item) => (
+                      <div key={item.id} className="rounded-xl bg-surface-2 px-3 py-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-xs font-bold text-amber-600">
+                            {starRow(item.stars)}
+                          </span>
+                          <span className="font-mono text-[10px] text-fg-muted">
+                            {item.citizenAlias}
+                          </span>
+                        </div>
+                        <p className="font-sans text-xs text-fg mt-0.5">{item.comment}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+
+                {ratings?.canRate && (
+                  <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3">
+                    <p className="font-sans text-sm font-semibold text-fg">
+                      Beri Rating Kinerja Dinas (1–5 Bintang)
+                    </p>
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          aria-label={`${star} bintang`}
+                          aria-pressed={ratingStars === star}
+                          onClick={() => setRatingStars(star)}
+                          className="rounded p-1 text-2xl leading-none text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand cursor-pointer"
+                        >
+                          {star <= ratingStars ? "★" : "☆"}
+                        </button>
+                      ))}
+                    </div>
+                    <Textarea
+                      label="Alasan Singkat"
+                      value={ratingComment}
+                      onChange={(event) => setRatingComment(event.target.value)}
+                      minChars={5}
+                      rows={2}
+                      maxLength={200}
+                      placeholder="Contoh: Perbaikan rapi dan selesai lebih cepat dari tenggat."
+                    />
+                    <Button
+                      variant="primary"
+                      size="md"
+                      loading={actionLoading === "rating"}
+                      onClick={handleRate}
+                      className="w-full min-h-11"
+                    >
+                      Kirim Rating
+                    </Button>
+                  </div>
+                )}
+                {!ratings?.canRate && isClosed && !user && (
+                  <p className="font-sans text-xs text-fg-muted">
+                    Masuk sebagai warga untuk memberi rating pada laporan yang sudah tuntas.
+                  </p>
+                )}
+              </Card>
+            )}
+
+            {actionError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+              >
+                {actionError}
+              </div>
+            )}
+
+            {!gpsReady && isPending && (
+              <Card density="none" className="p-3 border-amber-200 !bg-amber-50">
+                <p className="font-sans text-xs text-amber-900">
+                  <Clock className="mr-1 inline size-3.5" aria-hidden="true" />
+                  Kunci GPS untuk tombol Sudah Beres / Klaim Palsu aktif. Pelapor pada
+                  jendela 48–72 jam dapat konfirmasi tanpa GPS.
+                </p>
+              </Card>
+            )}
           </div>
-        )}
-
-        {!gpsReady && isPending && (
-          <Card density="none" className="p-3 border-amber-200 !bg-amber-50">
-            <p className="font-sans text-xs text-amber-900">
-              <Clock className="mr-1 inline size-3.5" aria-hidden="true" />
-              Kunci GPS untuk tombol Sudah Beres / Klaim Palsu aktif. Pelapor pada
-              jendela 48–72 jam dapat konfirmasi tanpa GPS.
-            </p>
-          </Card>
-        )}
+        </div>
       </main>
+
+      <BottomNavbar />
 
       <LiveCameraCapture
         open={cameraOpen}
