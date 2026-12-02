@@ -18,6 +18,7 @@ import {
   Badge,
   Button,
   Card,
+  Modal,
   Skeleton,
   Textarea,
   useToast,
@@ -177,6 +178,12 @@ export function WargaTiketPage() {
   const [auditLoading, setAuditLoading] = useState(false);
   const [ratingStars, setRatingStars] = useState(5);
   const [ratingComment, setRatingComment] = useState("");
+  const [celebration, setCelebration] = useState<{
+    mascot: "pipit" | "bero";
+    badge: string;
+    title: string;
+    message: string;
+  } | null>(null);
   const requestIdRef = useRef(0);
   const cameraOpenRef = useRef(false);
   cameraOpenRef.current = cameraOpen;
@@ -347,8 +354,9 @@ export function WargaTiketPage() {
       await supportTicket(detail.id, accessToken);
       showToast({
         type: "success",
-        title: "Dukungan tercatat",
-        message: "Dukungan membantu mempercepat batas SLA dinas.",
+        mascot: "pipit",
+        title: "Dukungan tercatat!",
+        message: "Pipit mencatat suaramu — dukungan warga ikut mendorong dinas lebih sigap.",
       });
       await loadDetail();
     } catch (err) {
@@ -382,18 +390,27 @@ export function WargaTiketPage() {
         body.gpsAccuracyMeters = coords.accuracy;
       }
       const result = await validateTicket(detail.id, body, accessToken);
+      const confirmTitle = result?.closed
+        ? "Laporan tuntas terverifikasi!"
+        : result?.coolingHold
+          ? "Kuorum tercapai!"
+          : "Suara 'Sudah Beres' tercatat!";
+      const confirmMessage = result?.closed
+        ? "Kuorum warga terpenuhi. Terima kasih sudah menjaga fasilitas publik bareng Pipit."
+        : result?.coolingHold
+          ? "Suara warga sudah cukup — laporan menunggu masa tayang publik 6 jam sebelum dikunci agar transparan."
+          : `Kuorum sementara ${result?.quorumWeight ?? 0} / ${result?.targetWeight ?? quorum?.targetWeight ?? 2} poin.`;
       showToast({
         type: "success",
-        title: result?.closed
-          ? "Laporan tuntas"
-          : result?.coolingHold
-            ? "Kuorum tercapai (masa tayang 6 jam)"
-            : "Suara 'Sudah Beres' tercatat",
-        message: result?.closed
-          ? "Kuorum warga terpenuhi. Terima kasih sudah menjaga fasilitas publik."
-          : result?.coolingHold
-            ? "Suara warga sudah cukup — laporan menunggu masa tayang publik 6 jam sebelum dikunci agar transparan."
-            : `Kuorum sementara ${result?.quorumWeight ?? 0} / ${result?.targetWeight ?? quorum?.targetWeight ?? 2} poin.`,
+        mascot: "pipit",
+        title: confirmTitle,
+        message: confirmMessage,
+      });
+      setCelebration({
+        mascot: "pipit",
+        badge: result?.closed ? "Laporan Tuntas" : "Uji Publik Tercatat",
+        title: confirmTitle,
+        message: confirmMessage,
       });
       await loadDetail();
     } catch (err) {
@@ -451,8 +468,15 @@ export function WargaTiketPage() {
       setNote("");
       showToast({
         type: "success",
-        title: "Klaim Palsu terkirim",
-        message: "Dinas wajib merespons maksimal 24 jam.",
+        mascot: "pipit",
+        title: "Bantahan terkirim!",
+        message: "Dinas wajib menanggapi bukti lapanganmu maksimal 24 jam.",
+      });
+      setCelebration({
+        mascot: "pipit",
+        badge: "Bantahan Warga Aktif",
+        title: "Terima kasih sudah mengawal jujur!",
+        message: "Foto bukti lapanganmu sudah tercatat di log publik. Dinas wajib merespons maksimal 24 jam.",
       });
       await loadDetail();
     } catch (err) {
@@ -481,8 +505,15 @@ export function WargaTiketPage() {
       setRatingComment("");
       showToast({
         type: "success",
-        title: "Rating terkirim",
-        message: "Terima kasih, ulasanmu membantu warga lain menilai layanan dinas.",
+        mascot: "pipit",
+        title: "Ulasan tersimpan!",
+        message: "Terima kasih, penilaianmu membantu warga lain memantau kinerja dinas.",
+      });
+      setCelebration({
+        mascot: "pipit",
+        badge: `Penilaian ${ratingStars} Bintang`,
+        title: "Terima kasih atas ulasanmu!",
+        message: "Penilaianmu masuk ke catatan publik instansi supaya layanan kota makin transparan.",
       });
       await loadDetail();
     } catch (err) {
@@ -1132,6 +1163,51 @@ export function WargaTiketPage() {
           }
         }}
       />
+      <Modal
+        open={Boolean(celebration)}
+        onClose={() => setCelebration(null)}
+        title={celebration?.title || "Terima kasih!"}
+        description={undefined}
+      >
+        {celebration && (
+          <div className="flex flex-col items-center text-center gap-3.5 pt-1">
+            <img
+              src={`/mascots/${celebration.mascot}.webp`}
+              alt={celebration.mascot === "bero" ? "Bero" : "Pipit"}
+              width={84}
+              height={84}
+              className="size-[84px] rounded-full border border-line bg-brand-soft/40 object-contain p-1.5 shadow-card"
+            />
+            <Badge variant="success" size="sm">
+              {celebration.badge}
+            </Badge>
+            <p className="font-sans text-sm text-fg-muted leading-relaxed">
+              {celebration.message}
+            </p>
+            <div className="w-full flex flex-col sm:flex-row gap-2 pt-1">
+              <Button
+                variant="primary"
+                size="md"
+                onClick={() => setCelebration(null)}
+                className="flex-1 min-h-11"
+              >
+                Mantap, Lanjut!
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => {
+                  setCelebration(null);
+                  navigate("/profil");
+                }}
+                className="flex-1 min-h-11"
+              >
+                Lihat Riwayatku
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

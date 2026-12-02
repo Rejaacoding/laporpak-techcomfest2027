@@ -8,6 +8,7 @@ import { OverlayPanel, type LoginViewMode } from "../../components/auth/login/Ov
 import { PasswordRecoveryForm } from "../../components/auth/login/PasswordRecoveryForm.tsx";
 import { RegisterForm } from "../../components/auth/login/RegisterForm.tsx";
 import { useAuth } from "../../context/AuthContext.tsx";
+import { useToast } from "../../components/ui/index.js";
 import { getRememberSession, setRememberSession } from "../../services/supabase.ts";
 import { humanizeError } from "../../utils/humanize.js";
 
@@ -54,6 +55,7 @@ function useIsDesktop() {
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { showToast } = useToast();
   const {
     user,
     loading: authLoading,
@@ -242,12 +244,35 @@ export default function LoginPage() {
       clearSessionExpired();
       if (mode === "masuk") {
         const profile = await signInWithPassword(trimmedEmail, password, rememberMe);
+        const isDinas = profile.role === "ADMIN_DINAS";
+        showToast({
+          type: "success",
+          mascot: isDinas ? "bero" : "pipit",
+          title: isDinas
+            ? `Selamat bertugas, ${profile.departmentShortName || "Petugas"}!`
+            : `Halo lagi, ${profile.aliasName}!`,
+          message: isDinas
+            ? "Bero sudah menyiapkan antrean laporan instansimu."
+            : "Siap pantau perbaikan fasilitas kota bareng Pipit?",
+        });
         navigate(resolvePostLoginPath(profile.role, rawFrom), { replace: true });
       } else {
         const result = await signUpWarga(trimmedEmail, password);
         if (result.needsEmailConfirm) {
+          showToast({
+            type: "info",
+            mascot: "pipit",
+            title: "Cek emailmu dulu ya!",
+            message: "Buka tautan konfirmasi di kotak masuk agar akunmu langsung aktif.",
+          });
           switchMode("masuk", "Pendaftaran berhasil! Cek kotak masuk emailmu untuk konfirmasi sebelum masuk.");
         } else if (result.profile) {
+          showToast({
+            type: "success",
+            mascot: "pipit",
+            title: `Selamat bergabung, ${result.profile.aliasName}!`,
+            message: "Identitas samaranmu sudah aktif. Yuk jaga fasilitas kota bareng Pipit!",
+          });
           navigate(resolvePostLoginPath(result.profile.role, rawFrom), { replace: true });
         }
       }

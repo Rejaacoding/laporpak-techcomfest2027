@@ -1,7 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { BarChart3, Camera, Home, Map, User } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.tsx";
-import { openProfileDrawer } from "./ProfileDrawer.tsx";
 
 export type BottomNavTabKey = "beranda" | "peta" | "lapor" | "rapor" | "profil";
 
@@ -132,16 +131,14 @@ export function BottomNavbar({
           <span className="font-sans text-[11px] leading-[14px]">Catatan</span>
         </Link>
 
-        {/* 5. Profil: jika belum login arahkan ke halaman /profil sendiri, jika sudah login buka laci profil */}
+        {/* 5. Profil: arahkan langsung ke halaman /profil lengkap */}
         <button
           type="button"
           onClick={() => {
             if (onProfileClick) {
               onProfileClick();
-            } else if (!user) {
-              navigate("/profil");
             } else {
-              openProfileDrawer();
+              navigate("/profil");
             }
           }}
           aria-label={user ? `Profil ${user.aliasName}` : "Buka halaman profil warga"}

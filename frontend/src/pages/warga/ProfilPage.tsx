@@ -1,13 +1,19 @@
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Camera,
   CheckCircle2,
+  ChevronRight,
+  Clock,
   FileEdit,
+  FileText,
   LogIn,
   LogOut,
   MapPin,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
+  ThumbsUp,
   User,
   UserPlus,
 } from "lucide-react";
@@ -16,27 +22,99 @@ import {
   BottomNavbar,
   Header,
   TopNavbar,
+  requestLogoutConfirm,
 } from "../../components/layout/index.ts";
-import { Badge, Button, Card, ProfilSkeleton } from "../../components/ui/index.js";
+import {
+  Badge,
+  Button,
+  Card,
+  ProfilSkeleton,
+  Skeleton,
+  useToast,
+} from "../../components/ui/index.js";
+import {
+  createTicket,
+  getMyActivity,
+  issueCaptureNonce,
+} from "../../services/api.js";
 import { loadLaporDraft } from "../../utils/laporDraft.ts";
+import {
+  listOfflineReports,
+  removeOfflineReport,
+  type OfflineQueuedReport,
+} from "../../utils/offlineQueue.ts";
+import { formatRelativeWib } from "../../utils/notifications.ts";
+
+type ActivityTab = "reported" | "supported" | "validations";
+
+interface ActivityTicketSummary {
+  id: string;
+  code: string;
+  title: string;
+  category: string;
+  status: string;
+  departmentId: string;
+  departmentLabel: string;
+  supportCount?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+interface ActivityData {
+  reported: ActivityTicketSummary[];
+  supported: Array<{
+    id: string;
+    supportedAt: string;
+    ticket: ActivityTicketSummary;
+  }>;
+  validations: Array<{
+    id: string;
+    type: "CONFIRM_RESOLVED" | "DISPUTE_FALSE";
+    validationRound: number;
+    createdAt: string;
+    ticket: ActivityTicketSummary;
+  }>;
+}
+
+const STATUS_META: Record<
+  string,
+  { label: string; variant: "neutral" | "brand" | "warning" | "error" | "success" }
+> = {
+  OPEN: { label: "Laporan Masuk", variant: "brand" },
+  IN_PROGRESS: { label: "Sedang Dikerjakan", variant: "brand" },
+  OVERDUE: { label: "Melewati Tenggat", variant: "error" },
+  PENDING_VALIDATION: { label: "Uji Publik", variant: "warning" },
+  DISPUTED: { label: "Dibantah Warga", variant: "error" },
+  ESCALATED: { label: "Eskalasi", variant: "error" },
+  CLOSED: { label: "Tuntas", variant: "success" },
+  OUT_OF_SCOPE: { label: "Di Luar Kewenangan", variant: "neutral" },
+  REJECTED_SPAM: { label: "Ditolak", variant: "neutral" },
+};
 
 const TINGKAT_KEPERCAYAAN = [
   {
     skor: "0.5",
     judul: "Akun Baru",
-    penjelasan: "Sudah bisa melapor kerusakan, mendukung laporan tetangga, dan memberi konfirmasi selesai.",
+    penjelasan:
+      "Sudah bisa melapor kerusakan, mendukung laporan tetangga, dan memberi konfirmasi selesai.",
   },
   {
     skor: "1.0",
     judul: "Warga Terpercaya",
-    penjelasan: "Terbuka setelah riwayat laporan valid. Berhak membantah foto selesai dinas bila di lapangan masih rusak.",
+    penjelasan:
+      "Terbuka setelah riwayat laporan valid. Berhak membantah foto selesai dinas bila di lapangan masih rusak.",
   },
   {
     skor: "2.0",
     judul: "Bobot Maksimal",
-    penjelasan: "Suara verifikasi lapangan bernilai lebih kuat sehingga hasil kerja cepat mencapai kuorum warga.",
+    penjelasan:
+      "Suara verifikasi lapangan bernilai lebih kuat sehingga hasil kerja cepat mencapai kuorum warga.",
   },
 ];
+
+function getStatusBadge(status: string) {
+  return STATUS_META[status] || { label: "Dipantau", variant: "neutral" as const };
+}
 
 /**
  * Tampilan halaman Profil untuk pengunjung yang BELUM login:
@@ -54,7 +132,6 @@ function ProfilTamu() {
   return (
     <main className="max-w-5xl w-full mx-auto px-4 md:px-6 py-7 md:py-12 flex flex-col gap-6">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Kiri: Penjelasan Identitas Samaran & Ajakan Masuk */}
         <Card density="none" className="lg:col-span-6 p-6 md:p-7 flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <span className="inline-flex items-center gap-1.5 font-head text-xs font-semibold text-brand">
@@ -101,7 +178,6 @@ function ProfilTamu() {
           </div>
         </Card>
 
-        {/* Kanan: Pratinjau Kartu Alias & Tangga Skor Kepercayaan */}
         <Card density="none" className="lg:col-span-6 p-6 md:p-7 flex flex-col gap-5">
           <div className="rounded-2xl border border-line bg-surface-2/50 p-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -153,15 +229,93 @@ function ProfilTamu() {
 /**
  * Halaman Profil (/profil).
  * - Jika BELUM login: menampilkan halaman profil tamu yang mengajak buat akun dulu.
- * - Jika SUDAH login: menampilkan ringkasan akun aktif pengguna.
+ * - Jika SUDAH login: menampilkan ringkasan akun, antrean offline, dan riwayat lengkap aktivitas warga.
  */
 export function WargaProfilPage() {
   const navigate = useNavigate();
-  const { user, loading: authLoading, isJuryMode, signOut } = useAuth();
+  const { user, loading: authLoading, isJuryMode, accessToken } = useAuth();
+  const { showToast } = useToast();
+  const [activityTab, setActivityTab] = useState<ActivityTab>("reported");
+  const [activity, setActivity] = useState<ActivityData>({
+    reported: [],
+    supported: [],
+    validations: [],
+  });
+  const [activityLoading, setActivityLoading] = useState(false);
+  const [offlineItems, setOfflineItems] = useState<OfflineQueuedReport[]>([]);
+  const [syncingOffline, setSyncingOffline] = useState(false);
 
-  const handleKeluar = async () => {
-    await signOut();
-    navigate("/");
+  const userKey = user?.aliasName ?? null;
+  const userRole = user?.role ?? null;
+
+  useEffect(() => {
+    if (!userKey || !accessToken) return;
+    let active = true;
+    setActivityLoading(true);
+    getMyActivity(accessToken)
+      .then((data) => {
+        if (!active) return;
+        setActivity({
+          reported: Array.isArray(data?.reported) ? data.reported : [],
+          supported: Array.isArray(data?.supported) ? data.supported : [],
+          validations: Array.isArray(data?.validations) ? data.validations : [],
+        });
+      })
+      .catch(() => {
+        if (active) {
+          setActivity({ reported: [], supported: [], validations: [] });
+        }
+      })
+      .finally(() => {
+        if (active) setActivityLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [userKey, accessToken]);
+
+  useEffect(() => {
+    if (userRole !== "WARGA") {
+      setOfflineItems([]);
+      return;
+    }
+    listOfflineReports().then(setOfflineItems).catch(() => setOfflineItems([]));
+  }, [userRole]);
+
+  const handleSyncOffline = async () => {
+    if (syncingOffline || offlineItems.length === 0) return;
+    setSyncingOffline(true);
+    let syncedCount = 0;
+    try {
+      for (const item of offlineItems) {
+        const nonceRes = await issueCaptureNonce(
+          { actionType: "CREATE_TICKET" },
+          accessToken
+        );
+        const captureNonce = nonceRes?.captureNonce || nonceRes?.nonce;
+        if (!captureNonce) throw new Error("Kupon foto tidak diterima.");
+        await createTicket(
+          { ...item.payload, captureNonce },
+          { token: accessToken, idempotencyKey: item.idempotencyKey }
+        );
+        await removeOfflineReport(item.idempotencyKey);
+        syncedCount += 1;
+      }
+      const remaining = await listOfflineReports();
+      setOfflineItems(remaining);
+      showToast({
+        type: "success",
+        mascot: "pipit",
+        title: "Sinkronisasi selesai!",
+        message: `${syncedCount} laporan offline berhasil dikirim ke server.`,
+      });
+    } catch (err) {
+      const remaining = await listOfflineReports().catch(() => offlineItems);
+      setOfflineItems(remaining);
+      showToast({ type: "error", error: err });
+    } finally {
+      setSyncingOffline(false);
+    }
   };
 
   if (authLoading) {
@@ -179,7 +333,6 @@ export function WargaProfilPage() {
     );
   }
 
-  // Kondisi 1: Pengunjung belum login -> tampilkan halaman ajakan buat akun
   if (!user) {
     return (
       <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
@@ -195,7 +348,6 @@ export function WargaProfilPage() {
     );
   }
 
-  // Kondisi 2: Pengguna sudah login -> tampilkan ringkasan profil akun aktif
   const adalahWarga = user.role === "WARGA";
   const skorKepercayaan = Number(user.trustScore ?? 0.5);
   const persenSkor = Math.max(0, Math.min(100, (skorKepercayaan / 2.0) * 100));
@@ -207,6 +359,12 @@ export function WargaProfilPage() {
         drafLokal.photoBase64)
   );
 
+  const tabs: Array<{ key: ActivityTab; label: string; count: number }> = [
+    { key: "reported", label: "Dilaporkan", count: activity.reported.length },
+    { key: "supported", label: "Didukung", count: activity.supported.length },
+    { key: "validations", label: "Uji Publik & Bantahan", count: activity.validations.length },
+  ];
+
   return (
     <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
       <div className="hidden md:contents">
@@ -216,7 +374,7 @@ export function WargaProfilPage() {
         <Header />
       </div>
 
-      <main className="max-w-2xl w-full mx-auto px-4 md:px-6 py-6 md:py-10 flex flex-col gap-5">
+      <main className="max-w-3xl w-full mx-auto px-4 md:px-6 py-6 md:py-10 flex flex-col gap-5">
         <Card density="none" className="p-5 md:p-6 flex flex-col gap-5">
           <div className="flex items-center gap-3.5">
             <img
@@ -276,7 +434,6 @@ export function WargaProfilPage() {
                   />
                 </div>
 
-                {/* Tangga Manfaat Skor Kepercayaan (Mobile-first stack -> 3 kolom di tablet+) */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
                   {TINGKAT_KEPERCAYAAN.map((item) => {
                     const targetVal = Number(item.skor);
@@ -333,6 +490,28 @@ export function WargaProfilPage() {
                   </div>
                 </div>
               </div>
+
+              {offlineItems.length > 0 && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-amber-950">
+                  <div className="min-w-0">
+                    <p className="font-head font-semibold text-sm">
+                      Antrean Offline ({offlineItems.length} laporan)
+                    </p>
+                    <p className="font-sans text-xs leading-relaxed mt-0.5">
+                      Foto dan lokasi tersimpan di perangkat. Tekan tombol ini saat sinyal kembali.
+                    </p>
+                  </div>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={syncingOffline}
+                    onClick={handleSyncOffline}
+                    className="w-full sm:w-auto min-h-10 shrink-0"
+                  >
+                    {syncingOffline ? "Menyinkronkan..." : "Kirim Sekarang"}
+                  </Button>
+                </div>
+              )}
 
               {adaDrafTersimpan ? (
                 <div className="rounded-xl border border-brand/30 bg-brand-soft/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -411,13 +590,262 @@ export function WargaProfilPage() {
               variant="secondary"
               size="md"
               leftIcon={<LogOut className="size-4" />}
-              onClick={handleKeluar}
+              onClick={requestLogoutConfirm}
               className="flex-1 min-h-11"
             >
               Keluar dari Akun
             </Button>
           </div>
         </Card>
+
+        {/* Riwayat Aktivitas Warga */}
+        {adalahWarga && (
+          <Card density="none" className="p-5 md:p-6 flex flex-col gap-4">
+            <div className="flex flex-col gap-1">
+              <h2 className="font-head font-bold text-lg text-fg">
+                Riwayat Aktivitas Saya
+              </h2>
+              <p className="font-sans text-xs text-fg-muted">
+                Pantau semua laporan yang pernah kamu buat, dukung, konfirmasi, atau bantah.
+              </p>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="Kategori riwayat aktivitas"
+              className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1"
+            >
+              {tabs.map((tab) => {
+                const active = activityTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActivityTab(tab.key)}
+                    className={[
+                      "inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-10 text-xs font-head font-semibold whitespace-nowrap shrink-0 transition cursor-pointer",
+                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                      active
+                        ? "bg-brand text-brand-fg shadow-card"
+                        : "border border-line bg-surface-2 text-fg-muted hover:text-fg",
+                    ].join(" ")}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={[
+                        "font-mono text-[11px] px-1.5 py-0.5 rounded-full tabular-nums",
+                        active ? "bg-white/20 text-brand-fg" : "bg-surface text-fg",
+                      ].join(" ")}
+                    >
+                      {tab.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {activityLoading ? (
+              <div className="flex flex-col gap-3" aria-busy="true" aria-label="Memuat riwayat aktivitas">
+                <Skeleton className="h-20 w-full rounded-xl" />
+                <Skeleton className="h-20 w-full rounded-xl" />
+                <Skeleton className="h-20 w-full rounded-xl" />
+              </div>
+            ) : activityTab === "reported" ? (
+              activity.reported.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-line bg-surface-2/50 p-6 text-center flex flex-col items-center gap-2.5">
+                  <img
+                    src="/mascots/pipit.webp"
+                    alt="Pipit"
+                    width={56}
+                    height={56}
+                    className="size-14 object-contain"
+                  />
+                  <p className="font-head font-semibold text-sm text-fg">
+                    Belum ada laporan yang kamu buat
+                  </p>
+                  <p className="font-sans text-xs text-fg-muted max-w-xs">
+                    Temukan jalan berlubang, lampu PJU mati, atau drainase mampet di sekitarmu? Foto langsung bareng Pipit!
+                  </p>
+                  <Link
+                    to="/lapor"
+                    className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-brand text-brand-fg px-4 min-h-10 text-xs font-head font-semibold hover:brightness-110 transition"
+                  >
+                    <Camera className="size-3.5" aria-hidden="true" />
+                    <span>Buat Laporan Sekarang</span>
+                  </Link>
+                </div>
+              ) : (
+                <ul className="divide-y divide-line border border-line rounded-2xl overflow-hidden bg-surface">
+                  {activity.reported.map((ticket) => {
+                    const badge = getStatusBadge(ticket.status);
+                    return (
+                      <li key={ticket.id}>
+                        <Link
+                          to={`/tiket/${ticket.id}`}
+                          className="p-4 flex items-center justify-between gap-3 hover:bg-surface-2/60 transition"
+                        >
+                          <div className="min-w-0 flex-1 flex flex-col gap-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge variant={badge.variant} size="sm">
+                                {badge.label}
+                              </Badge>
+                              <span className="font-mono text-[11px] text-fg-muted">
+                                {ticket.code}
+                              </span>
+                            </div>
+                            <p className="font-head font-semibold text-sm text-fg truncate">
+                              {ticket.title}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2 font-sans text-xs text-fg-muted">
+                              <span className="inline-flex items-center gap-1">
+                                <FileText className="size-3 text-brand" aria-hidden="true" />
+                                {ticket.departmentLabel}
+                              </span>
+                              <span>·</span>
+                              <span className="inline-flex items-center gap-1">
+                                <Clock className="size-3" aria-hidden="true" />
+                                {formatRelativeWib(ticket.updatedAt || ticket.createdAt)}
+                              </span>
+                            </div>
+                          </div>
+                          <ChevronRight className="size-4 text-fg-muted shrink-0" aria-hidden="true" />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )
+            ) : activityTab === "supported" ? (
+              activity.supported.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-line bg-surface-2/50 p-6 text-center flex flex-col items-center gap-2.5">
+                  <img
+                    src="/mascots/pipit.webp"
+                    alt="Pipit"
+                    width={56}
+                    height={56}
+                    className="size-14 object-contain"
+                  />
+                  <p className="font-head font-semibold text-sm text-fg">
+                    Belum ada laporan yang kamu dukung
+                  </p>
+                  <p className="font-sans text-xs text-fg-muted max-w-xs">
+                    Dukunganmu membantu laporan warga sekitar mendapat prioritas tenggat lebih cepat dari dinas.
+                  </p>
+                  <Link
+                    to="/"
+                    className="mt-1 inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface text-fg px-4 min-h-10 text-xs font-head font-semibold hover:bg-surface-2 transition"
+                  >
+                    <ThumbsUp className="size-3.5 text-brand" aria-hidden="true" />
+                    <span>Lihat Laporan Sekitar</span>
+                  </Link>
+                </div>
+              ) : (
+                <ul className="divide-y divide-line border border-line rounded-2xl overflow-hidden bg-surface">
+                  {activity.supported.map((row) => {
+                    const badge = getStatusBadge(row.ticket.status);
+                    return (
+                      <li key={row.id}>
+                        <Link
+                          to={`/tiket/${row.ticket.id}`}
+                          className="p-4 flex items-center justify-between gap-3 hover:bg-surface-2/60 transition"
+                        >
+                          <div className="min-w-0 flex-1 flex flex-col gap-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge variant={badge.variant} size="sm">
+                                {badge.label}
+                              </Badge>
+                              <span className="font-sans text-[11px] text-fg-muted">
+                                Didukung {formatRelativeWib(row.supportedAt)}
+                              </span>
+                            </div>
+                            <p className="font-head font-semibold text-sm text-fg truncate">
+                              {row.ticket.title}
+                            </p>
+                            <p className="font-sans text-xs text-fg-muted truncate">
+                              {row.ticket.departmentLabel} · {row.ticket.code}
+                            </p>
+                          </div>
+                          <ChevronRight className="size-4 text-fg-muted shrink-0" aria-hidden="true" />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )
+            ) : activity.validations.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-line bg-surface-2/50 p-6 text-center flex flex-col items-center gap-2.5">
+                <img
+                  src="/mascots/pipit.webp"
+                  alt="Pipit"
+                  width={56}
+                  height={56}
+                  className="size-14 object-contain"
+                />
+                <p className="font-head font-semibold text-sm text-fg">
+                  Belum ada riwayat uji publik atau bantahan
+                </p>
+                <p className="font-sans text-xs text-fg-muted max-w-xs">
+                  Bantu cek foto perbaikan dinas di lapangan agar tidak ada klaim selesai palsu sekaligus menaikkan Skor Kepercayaanmu.
+                </p>
+                <Link
+                  to="/?filter=uji-publik"
+                  className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-brand text-brand-fg px-4 min-h-10 text-xs font-head font-semibold hover:brightness-110 transition"
+                >
+                  <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                  <span>Buka Antrean Uji Publik</span>
+                </Link>
+              </div>
+            ) : (
+              <ul className="divide-y divide-line border border-line rounded-2xl overflow-hidden bg-surface">
+                {activity.validations.map((row) => {
+                  const isDispute = row.type === "DISPUTE_FALSE";
+                  const badge = getStatusBadge(row.ticket.status);
+                  return (
+                    <li key={row.id}>
+                      <Link
+                        to={`/tiket/${row.ticket.id}`}
+                        className="p-4 flex items-center justify-between gap-3 hover:bg-surface-2/60 transition"
+                      >
+                        <div className="min-w-0 flex-1 flex flex-col gap-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={[
+                                "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-head font-semibold",
+                                isDispute
+                                  ? "bg-red-100 text-red-800"
+                                  : "bg-green-100 text-green-800",
+                              ].join(" ")}
+                            >
+                              {isDispute ? (
+                                <ShieldAlert className="size-3" aria-hidden="true" />
+                              ) : (
+                                <CheckCircle2 className="size-3" aria-hidden="true" />
+                              )}
+                              {isDispute ? "Bantahan Klaim Palsu" : "Konfirmasi Sudah Beres"}
+                            </span>
+                            <Badge variant={badge.variant} size="sm">
+                              {badge.label}
+                            </Badge>
+                          </div>
+                          <p className="font-head font-semibold text-sm text-fg truncate">
+                            {row.ticket.title}
+                          </p>
+                          <p className="font-sans text-xs text-fg-muted">
+                            {row.ticket.departmentLabel} · Putaran #{row.validationRound} ·{" "}
+                            {formatRelativeWib(row.createdAt)}
+                          </p>
+                        </div>
+                        <ChevronRight className="size-4 text-fg-muted shrink-0" aria-hidden="true" />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+        )}
       </main>
 
       <BottomNavbar activeTab="profil" />

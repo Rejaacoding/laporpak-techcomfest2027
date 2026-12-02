@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, LogOut, MapPin, User, UserPlus, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.tsx";
-import { openProfileDrawer } from "./ProfileDrawer.tsx";
+import { requestLogoutConfirm } from "./LogoutConfirmModal.tsx";
 
 export interface TopNavbarNavItem {
   to: string;
@@ -129,7 +129,8 @@ export function MobileMenuDrawer({
   onProfileClick,
 }: MobileMenuDrawerProps) {
   const { pathname } = useLocation();
-  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const prevPathnameRef = useRef(pathname);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -168,7 +169,7 @@ export function MobileMenuDrawer({
     if (onProfileClick) {
       onProfileClick();
     } else {
-      openProfileDrawer();
+      navigate("/profil");
     }
   };
 
@@ -279,7 +280,7 @@ export function MobileMenuDrawer({
                 type="button"
                 onClick={() => {
                   onClose();
-                  void signOut();
+                  requestLogoutConfirm();
                 }}
                 aria-label="Keluar dari akun"
                 className="inline-flex size-12 items-center justify-center rounded-2xl border border-line bg-surface text-fg hover:bg-surface-2 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
