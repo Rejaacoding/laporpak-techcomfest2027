@@ -209,16 +209,16 @@ export function WargaPetaPage() {
   }, [showToast]);
 
   return (
-    <div className="min-h-screen bg-bg text-fg flex flex-col pb-16 md:pb-0">
-      <div className="hidden md:contents">
+    <div className="h-dvh overflow-hidden bg-bg text-fg flex flex-col pb-16 md:pb-0">
+      <div className="hidden md:block shrink-0">
         <TopNavbar />
       </div>
-      <div className="contents md:hidden">
+      <div className="block md:hidden shrink-0">
         <Header />
       </div>
 
-      <div className="bg-surface border-b border-line px-4 md:px-6 py-3">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center gap-2.5">
+      <div className="shrink-0 bg-surface border-b border-line px-3.5 md:px-6 py-2.5">
+        <div className="max-w-7xl mx-auto flex items-center gap-2 md:gap-3">
           <Input
             density="dinas"
             type="search"
@@ -227,32 +227,34 @@ export function WargaPetaPage() {
             placeholder="Cari jalan, kecamatan, atau #ID..."
             aria-label="Cari jalan, kecamatan, atau ID tiket"
             leftIcon={<Search className="size-4" />}
-            wrapperClassName="w-full md:w-[320px]"
+            wrapperClassName="flex-1 min-w-0 md:max-w-[360px]"
             className="!bg-bg min-h-11"
           />
 
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:pb-0 flex-1">
+          <select
+            aria-label="Filter kategori laporan"
+            value={chip}
+            onChange={(event) => setChip(event.target.value)}
+            className={[
+              "min-h-11 rounded-xl border bg-bg px-3 text-xs sm:text-sm font-head font-medium text-fg cursor-pointer transition focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand shrink-0 max-w-[155px] sm:max-w-[260px] md:max-w-[300px] truncate",
+              chip !== "Semua" ? "border-brand text-brand bg-brand-soft/30" : "border-line",
+            ].join(" ")}
+          >
             {categoryOptions.map((category) => (
-              <Button
-                key={category.code}
-                variant={chip === category.code ? "primary" : "secondary"}
-                size="sm"
-                onClick={() => setChip(category.code)}
-                className="rounded-full shrink-0"
-              >
-                {category.label}
-              </Button>
+              <option key={category.code} value={category.code}>
+                {category.code === "Semua" ? `Semua Kategori (${tickets.length})` : category.label}
+              </option>
             ))}
-          </div>
+          </select>
 
-          <span className="hidden xl:inline-flex items-center gap-1.5 text-[11px] font-mono text-fg-muted shrink-0">
+          <span className="hidden md:inline-flex items-center gap-1.5 text-[11px] font-mono text-fg-muted shrink-0 ml-auto">
             <span className="size-2 rounded-full bg-green-600" aria-hidden="true" />
             {syncLabel}
           </span>
         </div>
       </div>
 
-      <main className="relative flex-1 min-h-[540px] bg-surface-2 overflow-hidden">
+      <main className="relative flex-1 min-h-0 bg-surface-2 overflow-hidden">
         <h1 className="sr-only">Peta Laporan Warga</h1>
 
         {error && tickets.length === 0 ? (
