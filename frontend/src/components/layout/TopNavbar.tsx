@@ -100,7 +100,10 @@ export function TopNavbar({
   }, [highlightedTo]);
 
   useLayoutEffect(() => {
-    measurePill();
+    const rafId = window.requestAnimationFrame(() => {
+      measurePill();
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, [measurePill, visibleItems]);
 
   useEffect(() => {

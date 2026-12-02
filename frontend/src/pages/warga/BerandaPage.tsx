@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -26,10 +26,12 @@ import {
   TicketCardSkeleton,
   useToast,
 } from "../../components/ui/index.js";
-import {
-  CivicLeafletMap,
-  type MapFocusTarget,
-} from "../../components/map/CivicLeafletMap.tsx";
+import type { MapFocusTarget } from "../../components/map/CivicLeafletMap.tsx";
+const CivicLeafletMap = lazy(() =>
+  import("../../components/map/CivicLeafletMap.tsx").then((m) => ({
+    default: m.CivicLeafletMap,
+  }))
+);
 import { useLiveSync } from "../../hooks/useLiveSync.ts";
 import {
   getTicketMediaSignedUrl,
@@ -690,16 +692,18 @@ function BerandaWargaMasuk() {
             </Card>
           ) : (
             <div className="relative h-[300px] md:h-[420px] w-full rounded-2xl border border-line overflow-hidden shadow-card">
-              <CivicLeafletMap
-                pins={mapPins}
-                showPhotoPins
-                selectedPinId={selectedPinId}
-                onSelectPin={setSelectedPinId}
-                onOpenDetail={(pinId) => navigate(`/tiket/${pinId}`)}
-                userCoords={userCoords}
-                focusTarget={focusTarget}
-                ariaLabel="Peta interaktif laporan warga Surabaya dan Sidoarjo"
-              />
+              <Suspense fallback={<MapSkeleton className="h-full" />}>
+                <CivicLeafletMap
+                  pins={mapPins}
+                  showPhotoPins
+                  selectedPinId={selectedPinId}
+                  onSelectPin={setSelectedPinId}
+                  onOpenDetail={(pinId) => navigate(`/tiket/${pinId}`)}
+                  userCoords={userCoords}
+                  focusTarget={focusTarget}
+                  ariaLabel="Peta interaktif laporan warga Surabaya dan Sidoarjo"
+                />
+              </Suspense>
 
               <div className="pointer-events-none absolute top-3 left-3 z-[400] hidden sm:inline-flex items-center gap-2 rounded-xl bg-surface/95 border border-line px-3 py-1.5 text-xs text-fg shadow-card">
                 <span className="font-head font-bold text-brand tabular-nums">{visiblePins.length}</span>

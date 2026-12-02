@@ -35,7 +35,7 @@ function buildAllowedOrigins() {
 const app = express();
 app.set("trust proxy", 1);
 
-app.use(helmet({ contentSecurityPolicy: false }));
+app.use(helmet({ contentSecurityPolicy: false, frameguard: { action: "deny" } }));
 app.use(
   cors({
     origin(origin, callback) {

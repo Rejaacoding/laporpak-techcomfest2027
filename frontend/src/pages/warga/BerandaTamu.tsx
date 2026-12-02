@@ -31,7 +31,7 @@ interface FaktaLayanan {
 
 const FAKTA_LAYANAN: FaktaLayanan[] = [
   { angka: "24 Jam", label: "Batas respon darurat" },
-  { angka: "4 Dinas", label: "Terhubung langsung" },
+  { angka: "8 Dinas", label: "Surabaya & Sidoarjo" },
   { angka: "100%", label: "Nama asli dirahasiakan" },
 ];
 
@@ -281,6 +281,7 @@ export function BerandaTamu() {
           width={1280}
           height={720}
           loading="eager"
+          fetchPriority="high"
           decoding="async"
           className="pointer-events-none select-none absolute inset-x-0 bottom-0 w-full h-full object-cover object-bottom"
         />
@@ -619,6 +620,9 @@ export function BerandaTamu() {
                 <img
                   src={activeSample.after}
                   alt={`Kondisi ${activeCategory.label} setelah diperbaiki dinas dan lolos uji warga`}
+                  width={640}
+                  height={400}
+                  loading="lazy"
                   decoding="async"
                   className="absolute inset-0 size-full object-cover"
                 />
@@ -626,6 +630,9 @@ export function BerandaTamu() {
                 <img
                   src={activeSample.before}
                   alt={`Kondisi ${activeCategory.label} saat pertama kali dilaporkan warga`}
+                  width={640}
+                  height={400}
+                  loading="lazy"
                   decoding="async"
                   className="absolute inset-0 size-full object-cover"
                   style={{ clipPath: `inset(0 ${100 - comparePos}% 0 0)` }}

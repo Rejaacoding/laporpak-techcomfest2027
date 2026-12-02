@@ -150,7 +150,7 @@ export async function jurySimulateTimeController(req, res, next) {
 export async function juryResetController(_req, res, next) {
   try {
     const data = await resetDemoData();
-    return okResponse(res, data, "Data simulasi demo dan skor 4 instansi telah direset bersih.");
+    return okResponse(res, data, "Data simulasi demo dan skor 8 instansi telah direset bersih.");
   } catch (err) {
     return next(err);
   }
@@ -160,6 +160,7 @@ export async function listTicketsController(req, res, next) {
   try {
     const query = listTicketsQuerySchema.parse(req.query || {});
     const data = await listPublicTickets(query);
+    res.set("Cache-Control", "public, s-maxage=15, stale-while-revalidate=60");
     return okResponse(res, data);
   } catch (err) {
     return next(err);
@@ -227,6 +228,7 @@ export async function raporController(req, res, next) {
   try {
     const query = raporQuerySchema.parse(req.query || {});
     const data = await getRaporData(query);
+    res.set("Cache-Control", "public, s-maxage=15, stale-while-revalidate=60");
     return okResponse(res, data);
   } catch (err) {
     return next(err);
