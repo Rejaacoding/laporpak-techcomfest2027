@@ -150,7 +150,7 @@
   justify-content: center;
   min-height: 100dvh;
   width: 100%;
-  padding: var(--lp-stage-pad-y) var(--lp-stage-pad-x);
+  padding: clamp(16px, 3vh, 40px) var(--lp-stage-pad-x);
   overflow: hidden;
 }
 
@@ -195,7 +195,7 @@
 }
 
 .lp-cloud--left {
-  top: clamp(36px, 5.5vh, 64px);
+  top: clamp(78px, 10.5vh, 112px);
   left: clamp(20px, 3.5vw, 64px);
   width: clamp(148px, 13.5vw, 216px);
   color: var(--lp-cloud-fill);
@@ -220,7 +220,8 @@
   z-index: 2;
   width: 100%;
   max-width: var(--lp-card-max-w);
-  height: var(--lp-card-h);
+  height: min(var(--lp-card-h), calc(100dvh - 48px));
+  min-height: 520px;
   background: var(--lp-white);
   border-radius: var(--lp-radius-card);
   overflow: hidden;
@@ -236,6 +237,13 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0);
+  transition:
+    opacity 0.32s ease 0.16s,
+    transform var(--lp-dur-slide) var(--lp-ease-slide),
+    visibility 0s linear 0s;
 }
 
 .lp-pane--left {
@@ -244,6 +252,24 @@
 
 .lp-pane--right {
   left: 50%;
+}
+
+.lp-pane--hidden {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity 0.22s ease,
+    transform var(--lp-dur-slide) var(--lp-ease-slide),
+    visibility 0s linear 0.32s;
+}
+
+.lp-pane--left.lp-pane--hidden {
+  transform: translateX(-24px);
+}
+
+.lp-pane--right.lp-pane--hidden {
+  transform: translateX(24px);
 }
 
 .lp-pane-inner {
@@ -357,6 +383,38 @@
   color: var(--lp-ink);
   text-decoration: none;
   transition: background-color var(--lp-dur-fast) ease, transform var(--lp-dur-fast) ease;
+}
+
+.lp-back-btn--desktop {
+  left: 20px;
+  top: 18px;
+  width: auto;
+  height: 40px;
+  padding: 0 16px 0 12px;
+  gap: 8px;
+  font: 600 13px/1 var(--lp-font-body);
+  border: 1px solid rgba(30, 43, 51, 0.08);
+  backdrop-filter: blur(8px);
+}
+
+.lp-logo-link {
+  display: inline-flex;
+  align-self: flex-start;
+  border-radius: 10px;
+  text-decoration: none;
+}
+
+.lp-pane .lp-logo-link {
+  margin-bottom: 14px;
+}
+
+.lp-pane .lp-form-logo {
+  margin-bottom: 0;
+}
+
+.lp-mobile-logo-wrap .lp-logo-link {
+  align-self: center;
+  pointer-events: auto;
 }
 
 .lp-back-btn:hover {
@@ -866,6 +924,7 @@
     animation: none !important;
     transform: none !important;
   }
+  .lp-pane,
   .lp-overlay,
   .lp-overlay-btn,
   .lp-back-btn,

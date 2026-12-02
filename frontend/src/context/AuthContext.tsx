@@ -5,7 +5,7 @@ import {
   useEffect,
   useState,
 } from "react";
-import { supabase } from "../services/supabase.ts";
+import { setRememberSession, supabase } from "../services/supabase.ts";
 import { humanizeError } from "../utils/humanize.js";
 import {
   clearJurySessionState,
@@ -37,10 +37,14 @@ interface AuthContextValue {
   isJuryMode: boolean;
   loading: boolean;
   sessionExpired: boolean;
+  passwordRecovery: boolean;
   clearSessionExpired: () => void;
-  signInWithPassword: (email: string, password: string) => Promise<AuthUserProfile>;
+  clearPasswordRecovery: () => void;
+  signInWithPassword: (email: string, password: string, rememberMe?: boolean) => Promise<AuthUserProfile>;
   signUpWarga: (email: string, password: string) => Promise<{ needsEmailConfirm: boolean; profile?: AuthUserProfile }>;
   signInWithGoogle: () => Promise<void>;
+  requestPasswordReset: (email: string) => Promise<void>;
+  updatePassword: (newPassword: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: (tokenOverride?: string) => Promise<AuthUserProfile | null>;
   switchJuryRole: (roleKey: string, juryTokenOverride?: string) => Promise<AuthUserProfile | null>;
@@ -53,7 +57,9 @@ const AuthContext = createContext<AuthContextValue>({
   isJuryMode: false,
   loading: true,
   sessionExpired: false,
+  passwordRecovery: false,
   clearSessionExpired: () => {},
+  clearPasswordRecovery: () => {},
   signInWithPassword: async () => {
     throw new Error("AuthProvider belum terpasang.");
   },
@@ -61,6 +67,12 @@ const AuthContext = createContext<AuthContextValue>({
     throw new Error("AuthProvider belum terpasang.");
   },
   signInWithGoogle: async () => {
+    throw new Error("AuthProvider belum terpasang.");
+  },
+  requestPasswordReset: async () => {
+    throw new Error("AuthProvider belum terpasang.");
+  },
+  updatePassword: async () => {
     throw new Error("AuthProvider belum terpasang.");
   },
   signOut: async () => {},
@@ -93,8 +105,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [passwordRecovery, setPasswordRecovery] = useState(() =>
+    typeof window !== "undefined" ? window.location.hash.includes("type=recovery") : false
+  );
 
   const clearSessionExpired = useCallback(() => setSessionExpired(false), []);
+  const clearPasswordRecovery = useCallback(() => setPasswordRecovery(false), []);
 
   const syncWithBackend = useCallback(async (token: string | null) => {
     if (!token) {
@@ -164,10 +180,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data: listener } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         if (!mounted) return;
+        if (event === "PASSWORD_RECOVERY") {
+          setPasswordRecovery(true);
+        }
         if (event === "SIGNED_OUT") {
           setUser(null);
           setAccountEmail(null);
           setAccessToken(null);
+          setPasswordRecovery(false);
           return;
         }
         setAccountEmail(session?.user?.email ?? null);
@@ -185,10 +205,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [syncWithBackend]);
 
   const signInWithPassword = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string, rememberMe = true) => {
       if (!supabase) {
         throw new Error("Layanan autentikasi belum dikonfigurasi.");
       }
+      setRememberSession(rememberMe);
       const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
@@ -247,6 +268,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const requestPasswordReset = useCallback(async (email: string) => {
+    if (!supabase) {
+      throw new Error("Layanan autentikasi belum dikonfigurasi.");
+    }
+    const redirectTo =
+      typeof window !== "undefined"
+        ? `${window.location.origin}/login?mode=recovery`
+        : undefined;
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo,
+    });
+    if (error) {
+      throw new Error(humanizeError(error));
+    }
+  }, []);
+
+  const updatePassword = useCallback(async (newPassword: string) => {
+    if (!supabase) {
+      throw new Error("Layanan autentikasi belum dikonfigurasi.");
+    }
+    const { error } = await supabase.auth.updateUser({
+      password: newPassword,
+    });
+    if (error) {
+      throw new Error(humanizeError(error));
+    }
+    setPasswordRecovery(false);
+  }, []);
+
   const signOut = useCallback(async () => {
     await supabase?.auth.signOut().catch(() => {});
     clearJurySessionState();
@@ -254,6 +304,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAccountEmail(null);
     setAccessToken(null);
     setSessionExpired(false);
+    setPasswordRecovery(false);
   }, []);
 
   const switchJuryRole = useCallback(
@@ -296,10 +347,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isJuryMode: Boolean(user?.juryMode || getJurySessionState().juryToken),
         loading,
         sessionExpired,
+        passwordRecovery,
         clearSessionExpired,
+        clearPasswordRecovery,
         signInWithPassword,
         signUpWarga,
         signInWithGoogle,
+        requestPasswordReset,
+        updatePassword,
         signOut,
         refreshProfile,
         switchJuryRole,

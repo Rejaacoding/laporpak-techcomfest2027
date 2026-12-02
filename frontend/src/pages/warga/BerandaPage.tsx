@@ -1,6 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Camera, Clock, Eye, LocateFixed, Map as MapIcon, ThumbsUp } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  ArrowRight,
+  Camera,
+  CheckCircle2,
+  Clock,
+  Eye,
+  LocateFixed,
+  Map as MapIcon,
+  ThumbsUp,
+} from "lucide-react";
 import { useAuth } from "../../context/AuthContext.tsx";
 import { CitizenOnly } from "../../components/auth/index.ts";
 import {
@@ -12,6 +21,7 @@ import {
   Badge,
   Button,
   Card,
+  HomeShellSkeleton,
   MapSkeleton,
   TicketCardSkeleton,
   useToast,
@@ -34,6 +44,41 @@ import {
 } from "../../utils/ticketMappers.ts";
 import { CATEGORIES, TICKET_STATUSES } from "../../constants/designTokens.js";
 import { BerandaTamu } from "./BerandaTamu.tsx";
+
+const SHORT_CATEGORY_LABELS: Record<string, string> = {
+  JALAN_AMBLES: "Jalan Ambles",
+  KABEL_MENJUNTAI: "Kabel & Tiang",
+  POHON_TUMBANG: "Pohon Tumbang",
+  PJU_MATI: "Lampu PJU",
+  SAMPAH_LIAR: "Sampah Liar",
+  SALURAN_TERSUMBAT: "Drainase",
+  REKLAME_LIAR: "Reklame Liar",
+  JALAN_BERLUBANG: "Jalan Berlubang",
+};
+
+interface MascotDialoguePair {
+  pipit: string;
+  bero: string;
+}
+
+const STATIC_DIALOGUES: MascotDialoguePair[] = [
+  {
+    pipit: "Eh Bero, perbaikannya beneran udah beres?",
+    bero: "Cek fotonya langsung di Uji Publik dong!",
+  },
+  {
+    pipit: "Namaku aman kan kalau ikut melapor?",
+    bero: "Aman 100%, publik cuma lihat samaranmu!",
+  },
+  {
+    pipit: "Kalau jalan ambles tenggatnya berapa lama?",
+    bero: "Darurat 24 jam! Tim langsung meluncur!",
+  },
+  {
+    pipit: "Foto kerusakan, klik kirim, 30 detik beres.",
+    bero: "Deal! Aku siapin helm proyek dulu ya.",
+  },
+];
 
 const SLA_CHIP_CLASS: Record<WargaMapPinView["slaTone"], string> = {
   overdue: "bg-red-50 text-red-700",
@@ -68,9 +113,7 @@ export function WargaBerandaPage() {
         <div className="md:hidden">
           <Header transparentAtTop />
         </div>
-        <main className="max-w-7xl w-full mx-auto px-4 pt-24 pb-16 flex items-center justify-center">
-          <div className="h-8 w-8 rounded-full border-2 border-line border-t-brand animate-spin" />
-        </main>
+        <HomeShellSkeleton />
       </div>
     );
   }
@@ -100,18 +143,27 @@ export function WargaBerandaPage() {
  */
 function BerandaWargaMasuk() {
   const navigate = useNavigate();
-  const { accessToken } = useAuth();
+  const location = useLocation();
+  const { user, accessToken } = useAuth();
   const { showToast } = useToast();
+  const listSectionRef = useRef<HTMLElement | null>(null);
+
+  const initialUjiPublik =
+    new URLSearchParams(location.search).get("filter") === "uji-publik";
 
   const [rawTickets, setRawTickets] = useState<ApiPublicTicket[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
   const [activeCategory, setActiveCategory] = useState<string>("Semua");
+  const [onlyPendingValidation, setOnlyPendingValidation] = useState<boolean>(initialUjiPublik);
   const [revealedPhotos, setRevealedPhotos] = useState<Record<string, string>>({});
   const [revealingId, setRevealingId] = useState<string | null>(null);
   const [userCoords, setUserCoords] = useState<KoordinatPengguna | null>(null);
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
   const [gpsLoading, setGpsLoading] = useState(false);
+  const [dialogIndex, setDialogIndex] = useState(0);
+  const [activeSpeaker, setActiveSpeaker] = useState<"pipit" | "bero">("pipit");
+  const replyTimerRef = useRef<number | null>(null);
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
 
   const loadTickets = useCallback(
@@ -131,7 +183,7 @@ function BerandaWargaMasuk() {
     [showToast]
   );
 
-  const { nowMs, syncLabel, markSynced } = useLiveSync({
+  const { nowMs, markSynced } = useLiveSync({
     onRefresh: () => loadTickets({ silent: true }),
     intervalMs: 25_000,
     realtimeTable: "Ticket",
@@ -170,17 +222,20 @@ function BerandaWargaMasuk() {
       { code: "Semua", label: "Semua" },
       ...CATEGORIES.map((category: { code: string; label: string }) => ({
         code: category.code,
-        label: category.label,
+        label: SHORT_CATEGORY_LABELS[category.code] || category.label,
       })),
     ],
     []
   );
 
   const visiblePins = useMemo(() => {
-    const filtered =
+    let filtered =
       activeCategory === "Semua"
         ? tickets
         : tickets.filter((ticket) => ticket.category === activeCategory);
+    if (onlyPendingValidation) {
+      filtered = filtered.filter((ticket) => ticket.status === "PENDING_VALIDATION");
+    }
     if (!userCoords) return filtered;
     return [...filtered].sort((a, b) => {
       if (a.publicLat == null || a.publicLng == null) return 1;
@@ -190,7 +245,13 @@ function BerandaWargaMasuk() {
         distanceMeters(userCoords, { lat: b.publicLat, lng: b.publicLng })
       );
     });
-  }, [tickets, activeCategory, userCoords]);
+  }, [tickets, activeCategory, onlyPendingValidation, userCoords]);
+
+  const jumpToUjiPublik = useCallback(() => {
+    setActiveCategory("Semua");
+    setOnlyPendingValidation(true);
+    listSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
 
   const counters = useMemo(() => {
     let active = 0;
@@ -204,6 +265,73 @@ function BerandaWargaMasuk() {
     }
     return { active, pending, resolved };
   }, [tickets]);
+
+  const mascotDialogues = useMemo<MascotDialoguePair[]>(
+    () => [
+      {
+        pipit:
+          counters.active > 0
+            ? `Halo! Ada ${counters.active} titik aktif nih, Bero!`
+            : "Halo! Siap kawal fasilitas kota hari ini?",
+        bero:
+          counters.pending > 0
+            ? `Siap! ${counters.pending} perbaikan udah bisa dicek warga!`
+            : "Siap, tim lapangan langsung gerak!",
+      },
+      ...STATIC_DIALOGUES,
+    ],
+    [counters.active, counters.pending]
+  );
+
+  // Sapaan pembuka otomatis: Pipit menyapa duluan, lalu Bero membalas
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setActiveSpeaker("bero");
+    }, 3200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (replyTimerRef.current !== null) {
+        window.clearTimeout(replyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleTapMascot = useCallback(
+    (speaker: "pipit" | "bero") => {
+      if (replyTimerRef.current !== null) {
+        window.clearTimeout(replyTimerRef.current);
+        replyTimerRef.current = null;
+      }
+
+      if (speaker === "pipit") {
+        setDialogIndex((prev) => (prev + 1) % mascotDialogues.length);
+        setActiveSpeaker("pipit");
+        replyTimerRef.current = window.setTimeout(() => {
+          setActiveSpeaker("bero");
+          replyTimerRef.current = null;
+        }, 2100);
+        return;
+      }
+
+      // Ketuk Bero: jika Bero baru saja bicara, lanjut topik baru lalu Pipit ikut nimbrung
+      if (activeSpeaker === "bero") {
+        setDialogIndex((prev) => (prev + 1) % mascotDialogues.length);
+        setActiveSpeaker("bero");
+        replyTimerRef.current = window.setTimeout(() => {
+          setActiveSpeaker("pipit");
+          replyTimerRef.current = null;
+        }, 2100);
+      } else {
+        setActiveSpeaker("bero");
+      }
+    },
+    [activeSpeaker, mascotDialogues.length]
+  );
+
+  const currentDialogue = mascotDialogues[dialogIndex] ?? mascotDialogues[0];
 
   const mapPins = useMemo(
     () =>
@@ -280,118 +408,245 @@ function BerandaWargaMasuk() {
 
   return (
     <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
-      <div className="hidden md:block">
-        <TopNavbar transparentAtTop />
+      <div className="hidden md:contents">
+        <TopNavbar />
       </div>
-      <div className="md:hidden">
-        <Header transparentAtTop />
+      <div className="contents md:hidden">
+        <Header />
       </div>
 
-      <main className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-20 md:pt-24 flex flex-col gap-6 md:gap-9">
-        {/* Editorial Civic Hero: open ground plane, clear primary CTA */}
-        <section
-          aria-label="Ringkasan LaporPAK!"
-          className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-end pb-2 md:pb-4"
-        >
-          <div className="lg:col-span-7 flex flex-col gap-3">
-            <h1 className="font-head font-bold text-2xl sm:text-3xl md:text-[38px] md:leading-[1.15] tracking-tight text-fg">
-              Foto Masalahnya, Pantau Tenggat Dinasnya, Kawal Sampai Beres.
+      {/* Header Berporos Tengah: menyambung DNA landing page (Pipit kiri, Bero kanan), ringkas & mobile-first */}
+      <section
+        aria-label="Ringkasan Peta Laporan"
+        className="relative w-full overflow-hidden bg-gradient-to-b from-[#F6EAD7] via-[#F9F1E4] to-bg border-b border-line/40"
+      >
+        {/* Siluet tipis skyline Surabaya-Sidoarjo di latar belakang bawah */}
+        <img
+          src="/mascots/skyline-sby-sda.webp"
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          className="pointer-events-none select-none absolute inset-x-0 bottom-0 w-full h-36 md:h-48 object-cover object-bottom opacity-20"
+          style={{
+            maskImage:
+              "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.85) 55%, black 100%)",
+            WebkitMaskImage:
+              "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.85) 55%, black 100%)",
+          }}
+        />
+
+        <div className="relative z-10 max-w-6xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-6 md:pt-8 pb-6 md:pb-7">
+          {/* Pipit Kiri (Desktop) — bisa diklik untuk ngobrol dengan Bero */}
+          <div className="hidden md:flex flex-col items-center absolute left-4 lg:left-8 bottom-3 z-20 w-28 lg:w-36">
+            {activeSpeaker === "pipit" && (
+              <div
+                key={`desk-pipit-${dialogIndex}`}
+                role="status"
+                aria-live="polite"
+                className="animate-lapor-fade pointer-events-none absolute bottom-full left-0 mb-2 w-48 lg:w-52 rounded-2xl bg-brand px-3 py-2 text-left font-sans text-xs font-medium leading-snug text-brand-fg shadow-elevated"
+              >
+                {currentDialogue.pipit}
+                <span
+                  aria-hidden="true"
+                  className="absolute -bottom-1.5 left-8 size-3 rotate-45 bg-brand"
+                />
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => handleTapMascot("pipit")}
+              aria-label="Sapa Pipit untuk mengobrol dengan Bero"
+              title="Klik Pipit untuk ngobrol"
+              className="group relative flex flex-col items-center w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-2xl transition-transform duration-150 hover:-translate-y-1 active:scale-95 motion-reduce:transition-none"
+            >
+              <img
+                src="/mascots/pipit.webp"
+                alt="Pipit, maskot warga pelapor"
+                width={144}
+                height={144}
+                decoding="async"
+                className="relative z-10 w-full h-auto object-contain drop-shadow-[0_10px_14px_rgba(28,25,23,0.14)]"
+              />
+              <span
+                aria-hidden="true"
+                className="-mt-3 w-20 lg:w-24 h-3 rounded-full bg-fg/20 blur-sm transition-transform duration-150 group-hover:scale-90"
+              />
+            </button>
+          </div>
+
+          {/* Bero Kanan (Desktop) — bisa diklik untuk balas ngobrol */}
+          <div className="hidden md:flex flex-col items-center absolute right-4 lg:right-8 bottom-3 z-20 w-28 lg:w-36">
+            {activeSpeaker === "bero" && (
+              <div
+                key={`desk-bero-${dialogIndex}`}
+                role="status"
+                aria-live="polite"
+                className="animate-lapor-fade pointer-events-none absolute bottom-full right-0 mb-2 w-48 lg:w-52 rounded-2xl bg-[#F59E0B] px-3 py-2 text-left font-sans text-xs font-semibold leading-snug text-[#1C1917] shadow-elevated"
+              >
+                {currentDialogue.bero}
+                <span
+                  aria-hidden="true"
+                  className="absolute -bottom-1.5 right-8 size-3 rotate-45 bg-[#F59E0B]"
+                />
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => handleTapMascot("bero")}
+              aria-label="Sapa Bero untuk membalas obrolan"
+              title="Klik Bero untuk ngobrol"
+              className="group relative flex flex-col items-center w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-2xl transition-transform duration-150 hover:-translate-y-1 active:scale-95 motion-reduce:transition-none"
+            >
+              <img
+                src="/mascots/bero.webp"
+                alt="Bero, maskot petugas dinas"
+                width={144}
+                height={144}
+                decoding="async"
+                className="relative z-10 w-full h-auto object-contain drop-shadow-[0_10px_14px_rgba(28,25,23,0.14)]"
+              />
+              <span
+                aria-hidden="true"
+                className="-mt-3 w-20 lg:w-24 h-3 rounded-full bg-fg/20 blur-sm transition-transform duration-150 group-hover:scale-90"
+              />
+            </button>
+          </div>
+
+          {/* Konten Poros Tengah */}
+          <div className="max-w-xl mx-auto flex flex-col items-center text-center gap-3.5 relative z-20">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-surface/90 px-3 py-1 font-head text-xs font-semibold text-fg shadow-card">
+              <span>{user?.aliasName ? `Halo, ${user.aliasName}` : "Surabaya & Sidoarjo"}</span>
+            </span>
+
+            <h1 className="font-head font-bold text-2xl sm:text-3xl md:text-[34px] md:leading-[1.15] tracking-tight text-fg">
+              Pantau &amp; Kawal Laporan Sekitar
             </h1>
-            <p className="font-sans text-sm md:text-base leading-relaxed text-fg-muted max-w-2xl">
-              Peta terbuka pengaduan fasilitas publik Kota Surabaya dan Kab. Sidoarjo.
-              Identitas pelapor disamarkan otomatis, setiap tenggat kerja dinas diawasi bersama.
-            </p>
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 w-full sm:w-auto pt-0.5">
               <CitizenOnly>
                 <Link
                   to="/lapor"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand text-brand-fg min-h-11 px-5 text-sm font-head font-semibold shadow-elevated hover:brightness-110 active:brightness-95 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-brand text-brand-fg min-h-11 px-6 text-sm font-head font-semibold shadow-elevated hover:brightness-110 active:brightness-95 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 >
-                  <Camera className="size-4" aria-hidden="true" />
+                  <Camera className="size-4 shrink-0" aria-hidden="true" />
                   <span>Lapor Kerusakan</span>
                 </Link>
               </CitizenOnly>
               <Link
                 to="/peta"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface text-fg min-h-11 px-4 text-sm font-head font-semibold hover:bg-surface-2 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-line bg-surface/95 text-fg min-h-11 px-5 text-sm font-head font-semibold shadow-card hover:bg-surface-2 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
               >
-                <MapIcon className="size-4 text-brand" aria-hidden="true" />
+                <MapIcon className="size-4 text-brand shrink-0" aria-hidden="true" />
                 <span>Buka Peta Penuh</span>
               </Link>
             </div>
-          </div>
 
-          <div className="lg:col-span-5 flex flex-col gap-2.5 lg:items-end">
-            <div className="grid grid-cols-2 gap-2.5 w-full">
-              <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface p-2.5">
-                <img
-                  src="/mascots/pipit.webp"
-                  alt="Pipit, maskot warga pelapor dan pengawal uji publik"
-                  width={52}
-                  height={52}
-                  loading="lazy"
-                  decoding="async"
-                  className="size-12 sm:size-[52px] shrink-0 rounded-xl"
-                />
-                <div className="min-w-0">
-                  <p className="font-head font-semibold text-xs sm:text-sm text-fg truncate">
-                    Pipit
-                  </p>
-                  <p className="font-sans text-[11px] leading-snug text-fg-muted">
-                    Foto bukti &amp; uji publik warga
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface p-2.5">
-                <img
-                  src="/mascots/bero.webp"
-                  alt="Bero, maskot petugas dinas respons cepat sesuai SLA"
-                  width={52}
-                  height={52}
-                  loading="lazy"
-                  decoding="async"
-                  className="size-12 sm:size-[52px] shrink-0 rounded-xl"
-                />
-                <div className="min-w-0">
-                  <p className="font-head font-semibold text-xs sm:text-sm text-fg truncate">
-                    Bero
-                  </p>
-                  <p className="font-sans text-[11px] leading-snug text-fg-muted">
-                    Tindak lapangan &amp; bukti SLA
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 w-full gap-2 rounded-2xl border border-line bg-surface px-2 py-3">
-              {[
-                { id: "aktif", value: counters.active, label: "Aktif", toneClass: "text-brand" },
-                { id: "uji", value: counters.pending, label: "Uji Publik", toneClass: "text-orange-700" },
-                { id: "tuntas", value: counters.resolved, label: "Tuntas", toneClass: "text-green-700" },
-              ].map((counter) => (
-                <div key={counter.id} className="px-3 flex flex-col items-center text-center gap-0.5">
+            {/* Maskot Mobile kompak + bubble obrolan interaktif di atas kapsul 3 angka */}
+            <div className="w-full max-w-md flex flex-col items-center pt-1">
+              <div className="md:hidden w-full flex flex-col items-center">
+                <div
+                  key={`mob-${activeSpeaker}-${dialogIndex}`}
+                  role="status"
+                  aria-live="polite"
+                  className={[
+                    "animate-lapor-fade relative mb-1.5 max-w-[280px] rounded-2xl px-3.5 py-2 font-sans text-xs leading-snug shadow-card",
+                    activeSpeaker === "pipit"
+                      ? "self-start ml-2 bg-brand text-brand-fg font-medium text-left"
+                      : "self-end mr-2 bg-[#F59E0B] text-[#1C1917] font-semibold text-left",
+                  ].join(" ")}
+                >
+                  <span className="font-head font-bold mr-1">
+                    {activeSpeaker === "pipit" ? "Pipit:" : "Bero:"}
+                  </span>
+                  <span>
+                    {activeSpeaker === "pipit"
+                      ? currentDialogue.pipit
+                      : currentDialogue.bero}
+                  </span>
                   <span
+                    aria-hidden="true"
                     className={[
-                      "font-head font-bold text-xl md:text-2xl leading-tight tabular-nums",
-                      counter.toneClass,
+                      "absolute -bottom-1.5 size-3 rotate-45",
+                      activeSpeaker === "pipit"
+                        ? "left-5 bg-brand"
+                        : "right-5 bg-[#F59E0B]",
                     ].join(" ")}
+                  />
+                </div>
+
+                <div className="w-full flex items-end justify-between px-3 -mb-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleTapMascot("pipit")}
+                    aria-label="Ketuk Pipit untuk mengobrol"
+                    className="inline-flex items-end justify-center p-1 cursor-pointer rounded-xl active:scale-90 transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   >
-                    {counter.value}
+                    <img
+                      src="/mascots/pipit.webp"
+                      alt="Pipit, maskot warga"
+                      width={60}
+                      height={60}
+                      decoding="async"
+                      className="w-14 h-auto object-contain drop-shadow-[0_6px_10px_rgba(28,25,23,0.14)]"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleTapMascot("bero")}
+                    aria-label="Ketuk Bero untuk mengobrol"
+                    className="inline-flex items-end justify-center p-1 cursor-pointer rounded-xl active:scale-90 transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    <img
+                      src="/mascots/bero.webp"
+                      alt="Bero, maskot dinas"
+                      width={60}
+                      height={60}
+                      decoding="async"
+                      className="w-14 h-auto object-contain drop-shadow-[0_6px_10px_rgba(28,25,23,0.14)]"
+                    />
+                  </button>
+                </div>
+              </div>
+
+              <div className="relative z-10 grid grid-cols-3 w-full rounded-2xl border border-line/85 bg-surface/95 backdrop-blur-md divide-x divide-line shadow-card">
+                <div className="px-3 py-2.5 flex flex-col items-center text-center gap-0.5">
+                  <span className="font-head font-bold text-lg sm:text-xl leading-tight tabular-nums text-brand">
+                    {counters.active}
                   </span>
-                  <span className="font-sans font-medium text-[11px] md:text-xs text-fg-muted">
-                    {counter.label}
+                  <span className="font-sans font-medium text-[11px] sm:text-xs text-fg-muted">
+                    Aktif
                   </span>
                 </div>
-              ))}
-            </div>
-            <div className="inline-flex items-center gap-2 text-[11px] font-head font-medium text-fg-muted">
-              <span className="size-2 rounded-full bg-green-600 shrink-0" aria-hidden="true" />
-              <span>Data langsung Supabase · Sinkron {syncLabel}</span>
+                <button
+                  type="button"
+                  onClick={jumpToUjiPublik}
+                  className="px-3 py-2.5 flex flex-col items-center text-center gap-0.5 hover:bg-orange-50/70 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-none"
+                  title="Lihat perbaikan dinas yang menunggu Uji Publik"
+                >
+                  <span className="font-head font-bold text-lg sm:text-xl leading-tight tabular-nums text-orange-700">
+                    {counters.pending}
+                  </span>
+                  <span className="font-sans font-medium text-[11px] sm:text-xs text-fg-muted">
+                    Uji Publik
+                  </span>
+                </button>
+                <div className="px-3 py-2.5 flex flex-col items-center text-center gap-0.5">
+                  <span className="font-head font-bold text-lg sm:text-xl leading-tight tabular-nums text-green-700">
+                    {counters.resolved}
+                  </span>
+                  <span className="font-sans font-medium text-[11px] sm:text-xs text-fg-muted">
+                    Tuntas
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        <section aria-label="Filter dan peta laporan" className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      <main className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-6 flex flex-col gap-6 md:gap-8">
+        <section aria-label="Filter dan peta laporan" className="flex flex-col gap-3.5">
+          <div className="lapor-no-scrollbar -mx-4 px-4 md:mx-0 md:px-0 flex items-center md:flex-wrap md:justify-center gap-2 overflow-x-auto pb-0.5">
             {categoryOptions.map((cat) => {
               const active = activeCategory === cat.code;
               return (
@@ -454,14 +709,89 @@ function BerandaWargaMasuk() {
           )}
         </section>
 
-        <section aria-label="Daftar laporan sekitar" className="flex flex-col gap-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-head font-semibold text-lg md:text-xl text-fg">
-              Laporan Sekitar
-            </h2>
-            <span className="font-head font-semibold text-xs text-brand">
-              {userCoords ? "Diurutkan terdekat dari GPS" : "Surabaya dan Sidoarjo"}
-            </span>
+        {/* Strip Dorongan Uji Publik tepat di bawah peta sebagai jembatan ke daftar kartu */}
+        {!loading && counters.pending > 0 && (
+          <section
+            aria-label="Ajakan uji publik perbaikan dinas"
+            className="rounded-2xl border border-orange-300/80 bg-orange-50/90 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div className="flex items-start gap-3 min-w-0">
+              <span className="size-9 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center shrink-0 mt-0.5">
+                <CheckCircle2 className="size-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-head font-semibold text-sm text-fg">
+                  Ada {counters.pending} perbaikan dinas menunggu Uji Publik warga
+                </p>
+                <p className="font-sans text-xs leading-relaxed text-fg-muted">
+                  Pastikan hasil kerjanya benar beres di lapangan — sekaligus menaikkan Skor Kepercayaan akunmu.
+                </p>
+              </div>
+            </div>
+            <Button
+              variant={onlyPendingValidation ? "primary" : "secondary"}
+              size="sm"
+              onClick={
+                onlyPendingValidation
+                  ? () => setOnlyPendingValidation(false)
+                  : jumpToUjiPublik
+              }
+              className="w-full sm:w-auto min-h-10 shrink-0"
+            >
+              {onlyPendingValidation ? "Tampilkan Semua" : "Bantu Cek Sekarang"}
+            </Button>
+          </section>
+        )}
+
+        <section
+          ref={listSectionRef}
+          aria-label="Daftar laporan sekitar"
+          className="flex flex-col gap-3.5 scroll-mt-20"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-baseline justify-between sm:justify-start gap-2.5">
+              <h2 className="font-head font-semibold text-lg md:text-xl text-fg">
+                Laporan Sekitar
+              </h2>
+              <span className="font-head font-semibold text-xs text-brand">
+                {userCoords ? "Terdekat dari GPS" : "Surabaya & Sidoarjo"}
+              </span>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="Saring status laporan"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface p-1 self-start sm:self-auto"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!onlyPendingValidation}
+                onClick={() => setOnlyPendingValidation(false)}
+                className={[
+                  "min-h-9 px-3 rounded-lg font-head text-xs font-semibold transition cursor-pointer",
+                  !onlyPendingValidation
+                    ? "bg-brand text-brand-fg shadow-sm"
+                    : "text-fg-muted hover:text-fg",
+                ].join(" ")}
+              >
+                Semua ({tickets.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={onlyPendingValidation}
+                onClick={() => setOnlyPendingValidation(true)}
+                className={[
+                  "min-h-9 px-3 rounded-lg font-head text-xs font-semibold transition cursor-pointer",
+                  onlyPendingValidation
+                    ? "bg-orange-600 text-white shadow-sm"
+                    : "text-fg-muted hover:text-fg",
+                ].join(" ")}
+              >
+                Uji Publik ({counters.pending})
+              </button>
+            </div>
           </div>
 
           {loading && tickets.length === 0 ? (
@@ -471,17 +801,43 @@ function BerandaWargaMasuk() {
               ))}
             </div>
           ) : visiblePins.length === 0 ? (
-            <Card className="text-center py-8 flex flex-col items-center gap-3">
+            <Card className="text-center py-8 px-4 flex flex-col items-center gap-3">
+              <img
+                src="/mascots/pipit.webp"
+                alt="Pipit, maskot warga"
+                width={64}
+                height={64}
+                className="size-16 object-contain"
+              />
               <p className="font-head font-semibold text-base text-fg">
-                Belum ada laporan pada kategori ini
+                {onlyPendingValidation
+                  ? "Belum ada tiket Uji Publik di kategori ini"
+                  : "Belum ada laporan pada kategori ini"}
               </p>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setActiveCategory("Semua")}
-              >
-                Reset Filter Peta
-              </Button>
+              <p className="font-sans text-xs text-fg-muted max-w-sm">
+                Kamu bisa mengatur ulang filter atau langsung memotret kerusakan baru jika melihatnya di lapangan.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setActiveCategory("Semua");
+                    setOnlyPendingValidation(false);
+                  }}
+                >
+                  Reset Filter
+                </Button>
+                <CitizenOnly>
+                  <Link
+                    to="/lapor"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand text-brand-fg min-h-9 px-4 text-xs font-head font-semibold hover:brightness-110 transition"
+                  >
+                    <Camera className="size-3.5" aria-hidden="true" />
+                    <span>Buat Laporan</span>
+                  </Link>
+                </CitizenOnly>
+              </div>
             </Card>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -581,6 +937,48 @@ function BerandaWargaMasuk() {
               })}
             </div>
           )}
+
+          {/* Tombol lanjutan + strip dorongan cepat melapor (Mobile-First) */}
+          {visiblePins.length > 9 && (
+            <div className="flex justify-center pt-1">
+              <Link
+                to="/peta"
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-line bg-surface px-5 min-h-11 font-head text-sm font-semibold text-fg hover:bg-surface-2 transition"
+              >
+                <span>Lihat semua {visiblePins.length} laporan di Peta Penuh</span>
+                <ArrowRight className="size-4 text-brand shrink-0" aria-hidden="true" />
+              </Link>
+            </div>
+          )}
+
+          <CitizenOnly>
+            <div className="mt-2 rounded-2xl border border-brand/25 bg-brand-soft/45 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src="/mascots/pipit.webp"
+                  alt="Pipit mengajak warga melapor"
+                  width={48}
+                  height={48}
+                  className="size-12 rounded-full bg-surface border border-line object-contain p-0.5 shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="font-head font-semibold text-sm text-fg">
+                    Lihat fasilitas rusak di dekatmu?
+                  </p>
+                  <p className="font-sans text-xs leading-relaxed text-fg-muted">
+                    Foto langsung 30 detik di lokasi — identitas asli tetap disamarkan otomatis.
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/lapor"
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-brand text-brand-fg min-h-11 px-5 text-sm font-head font-semibold shadow-card hover:brightness-110 transition shrink-0"
+              >
+                <Camera className="size-4 shrink-0" aria-hidden="true" />
+                <span>Mulai Lapor Sekarang</span>
+              </Link>
+            </div>
+          </CitizenOnly>
         </section>
       </main>
 

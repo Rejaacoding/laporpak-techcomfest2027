@@ -1,12 +1,22 @@
 import { Link } from "react-router-dom";
 
-export function BackButton() {
+export interface BackButtonProps {
+  variant?: "mobile" | "desktop";
+}
+
+export function BackButton({ variant = "mobile" }: BackButtonProps) {
+  const isDesktop = variant === "desktop";
+
   return (
-    <Link to="/" aria-label="Kembali ke beranda" className="lp-back-btn">
+    <Link
+      to="/"
+      aria-label="Kembali ke beranda"
+      className={`lp-back-btn${isDesktop ? " lp-back-btn--desktop" : ""}`}
+    >
       <svg
         aria-hidden="true"
-        width="22"
-        height="22"
+        width={isDesktop ? 18 : 22}
+        height={isDesktop ? 18 : 22}
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -16,6 +26,7 @@ export function BackButton() {
       >
         <path d="M19 12H5M12 5l-7 7 7 7" />
       </svg>
+      {isDesktop ? <span>Kembali ke Beranda</span> : null}
     </Link>
   );
 }

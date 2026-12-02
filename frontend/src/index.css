@@ -212,6 +212,15 @@
   animation: lapor-top-sheet 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.lapor-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.lapor-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .animate-lapor-stagger {
   animation: lapor-stagger-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }

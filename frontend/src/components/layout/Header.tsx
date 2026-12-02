@@ -95,7 +95,7 @@ export function Header({
             ? "bg-transparent border-b border-transparent shadow-none"
             : scrolled
               ? "bg-surface/80 backdrop-blur-xl backdrop-saturate-150 border-b border-line/80 shadow-card"
-              : "bg-surface/90 backdrop-blur-md border-b border-line/60",
+              : "bg-surface/95 backdrop-blur-md border-b border-line/70",
           className,
         ].join(" ")}
       >

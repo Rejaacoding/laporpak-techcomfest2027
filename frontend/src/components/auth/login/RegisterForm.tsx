@@ -7,6 +7,7 @@ export interface RegisterFormProps {
   isMobile: boolean;
   email: string;
   password: string;
+  confirmPassword: string;
   showPassword: boolean;
   submitting: boolean;
   googleLoading: boolean;
@@ -15,8 +16,10 @@ export interface RegisterFormProps {
   formError: string;
   emailError: string;
   passwordError: string;
+  confirmPasswordError: string;
   onEmailChange: (value: string) => void;
   onPasswordChange: (value: string) => void;
+  onConfirmPasswordChange: (value: string) => void;
   onTogglePassword: () => void;
   onSubmit: (e: FormEvent<HTMLFormElement>) => void;
   onGoogleLogin: () => void;
@@ -27,6 +30,7 @@ export function RegisterForm({
   isMobile,
   email,
   password,
+  confirmPassword,
   showPassword,
   submitting,
   googleLoading,
@@ -35,8 +39,10 @@ export function RegisterForm({
   formError,
   emailError,
   passwordError,
+  confirmPasswordError,
   onEmailChange,
   onPasswordChange,
+  onConfirmPasswordChange,
   onTogglePassword,
   onSubmit,
   onGoogleLogin,
@@ -47,14 +53,16 @@ export function RegisterForm({
   return (
     <>
       {!isMobile ? (
-        <img
-          src="/mascots/logo.webp"
-          alt="LaporPAK!"
-          width={328}
-          height={166}
-          fetchPriority="high"
-          className="lp-form-logo"
-        />
+        <Link to="/" aria-label="Kembali ke beranda" className="lp-logo-link">
+          <img
+            src="/mascots/logo.webp"
+            alt="LaporPAK!"
+            width={328}
+            height={166}
+            fetchPriority="high"
+            className="lp-form-logo"
+          />
+        </Link>
       ) : null}
       <h1 className={`lp-form-title${isMobile ? " lp-form-title--mobile" : ""}`}>
         Daftar sebagai warga
@@ -100,10 +108,10 @@ export function RegisterForm({
         />
         <LoginField
           id="lp-register-password"
-          label="Kata sandi, minimal 6 karakter"
+          label="Kata sandi (minimal 6 karakter)"
           type={showPassword ? "text" : "password"}
           value={password}
-          placeholder="Kata sandi, minimal 6 karakter"
+          placeholder="Kata sandi (minimal 6 karakter)"
           autoComplete="new-password"
           icon="lock"
           isMobile={isMobile}
@@ -114,9 +122,21 @@ export function RegisterForm({
           onTogglePassword={onTogglePassword}
           onChange={onPasswordChange}
         />
-        <div
-          className={`lp-reg-spacer${isMobile ? " lp-reg-spacer--mobile" : ""}`}
-          aria-hidden="true"
+        <LoginField
+          id="lp-register-confirm"
+          label="Konfirmasi kata sandi"
+          type={showPassword ? "text" : "password"}
+          value={confirmPassword}
+          placeholder="Konfirmasi kata sandi"
+          autoComplete="new-password"
+          icon="lock"
+          isMobile={isMobile}
+          disabled={isBusy}
+          error={confirmPasswordError || undefined}
+          showPasswordToggle
+          isPasswordVisible={showPassword}
+          onTogglePassword={onTogglePassword}
+          onChange={onConfirmPasswordChange}
         />
         <button
           type="submit"
@@ -143,25 +163,16 @@ export function RegisterForm({
       />
 
       {isMobile ? (
-        <>
-          <p className="lp-mobile-switch">
-            Sudah punya akun?{" "}
-            <button
-              type="button"
-              className="lp-switch-btn"
-              onClick={onSwitchToLogin}
-            >
-              Masuk
-            </button>
-          </p>
-          <p className="lp-mobile-officer">
-            Petugas dinas baru?
-            <br />
-            <Link to="/aktivasi-mitra" className="lp-inline-link">
-              Aktifkan akun dengan kode undangan
-            </Link>
-          </p>
-        </>
+        <p className="lp-mobile-switch">
+          Sudah punya akun?{" "}
+          <button
+            type="button"
+            className="lp-switch-btn"
+            onClick={onSwitchToLogin}
+          >
+            Masuk
+          </button>
+        </p>
       ) : null}
     </>
   );
