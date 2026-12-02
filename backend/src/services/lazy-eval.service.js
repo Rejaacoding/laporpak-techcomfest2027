@@ -282,7 +282,7 @@ export async function evaluateTicketLazy(ticketId) {
 
 export async function evaluateActiveTicketsBatch({ force = false } = {}) {
   if (!force) {
-    const acquired = await redis.setNx("lazy:batch:throttle", "1", 30);
+    const acquired = await redis.safeSetNx("lazy:batch:throttle", "1", 30);
     if (!acquired) return;
   }
 

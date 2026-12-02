@@ -11,7 +11,6 @@ import {
   Button,
   Card,
   Input,
-  MapSkeleton,
   useToast,
 } from "../../components/ui/index.js";
 import {
@@ -256,11 +255,7 @@ export function WargaPetaPage() {
       <main className="relative flex-1 min-h-[540px] bg-surface-2 overflow-hidden">
         <h1 className="sr-only">Peta Laporan Warga</h1>
 
-        {loading && tickets.length === 0 ? (
-          <div className="absolute inset-4">
-            <MapSkeleton className="h-full" />
-          </div>
-        ) : error && tickets.length === 0 ? (
+        {error && tickets.length === 0 ? (
           <div className="absolute inset-0 flex items-center justify-center p-6">
             <Card className="max-w-md text-center flex flex-col items-center gap-3">
               <h2 className="font-head font-semibold text-base text-fg">
@@ -286,6 +281,20 @@ export function WargaPetaPage() {
               className="absolute inset-0 h-full w-full"
               ariaLabel="Peta penuh laporan fasilitas Surabaya dan Sidoarjo"
             />
+
+            {loading && tickets.length === 0 && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="pointer-events-none absolute left-3 top-3 z-[400] inline-flex items-center gap-2 rounded-full border border-line bg-surface/95 px-3.5 py-2 text-xs font-semibold text-fg shadow-popover backdrop-blur-sm"
+              >
+                <span
+                  className="size-2.5 rounded-full bg-brand animate-pulse"
+                  aria-hidden="true"
+                />
+                Memuat titik laporan...
+              </div>
+            )}
 
             <Button
               variant="secondary"

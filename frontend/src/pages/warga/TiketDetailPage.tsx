@@ -592,7 +592,7 @@ export function WargaTiketPage() {
                 Coba Lagi
               </Button>
               <Link
-                to="/"
+                to="/peta"
                 className="inline-flex items-center justify-center rounded-xl border border-line bg-surface px-3.5 min-h-9 text-[13px] font-semibold text-fg"
               >
                 Kembali ke Peta
@@ -621,7 +621,7 @@ export function WargaTiketPage() {
       <main className="max-w-4xl w-full mx-auto px-4 md:px-6 py-5 md:py-8 flex flex-col gap-4 md:gap-5">
         <div className="flex items-center justify-between gap-2">
           <Link
-            to="/"
+            to="/peta"
             className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-brand hover:bg-brand-soft"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />

@@ -152,32 +152,6 @@
   overflow: hidden;
 }
 
-/* Feather top edge of skyline artwork so the sky gradient melts in without a seam. */
-.lp-desktop-stage::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: url("/mascots/skyline-sby-sda.webp") no-repeat 50% calc(100% + max(9vw, 14vh)) / cover;
-  -webkit-mask-image: linear-gradient(
-    180deg,
-    transparent 0%,
-    transparent 16%,
-    rgba(0, 0, 0, 0.55) 32%,
-    #000000 50%,
-    #000000 100%
-  );
-  mask-image: linear-gradient(
-    180deg,
-    transparent 0%,
-    transparent 16%,
-    rgba(0, 0, 0, 0.55) 32%,
-    #000000 50%,
-    #000000 100%
-  );
-}
-
 .lp-sky-clouds {
   position: absolute;
   inset: 0;
@@ -211,6 +185,10 @@
   right: clamp(18px, 2.2vw, 48px);
   width: clamp(92px, 7.5vw, 128px);
   color: var(--lp-cloud-soft);
+}
+
+.lp-sky-clouds {
+  display: none;
 }
 
 .lp-card {

@@ -4,7 +4,11 @@
 const memStore = new Map();
 const VERSION_KEY = "cv:public";
 const VERSION_L1_TTL_MS = 2_000;
+const UPSTASH_DEFAULT_TIMEOUT_MS = 8_000;
+const CACHE_UPSTASH_TIMEOUT_MS = 1_500;
+const CACHE_COOLDOWN_MS = 15_000;
 let versionL1 = { value: null, exp: 0 };
+let cacheCooldownUntil = 0;
 
 function hasUpstash() {
   return Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
@@ -14,7 +18,7 @@ function getUpstashBaseUrl() {
   return String(process.env.UPSTASH_REDIS_REST_URL || "").trim().replace(/\/+$/, "");
 }
 
-async function upstashCommand(args) {
+async function upstashCommand(args, timeoutMs = UPSTASH_DEFAULT_TIMEOUT_MS) {
   const res = await fetch(getUpstashBaseUrl(), {
     method: "POST",
     headers: {
@@ -22,7 +26,7 @@ async function upstashCommand(args) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify(args),
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) {
     throw new Error(`Upstash HTTP ${res.status}`);
@@ -30,6 +34,26 @@ async function upstashCommand(args) {
   const body = await res.json();
   if (body.error) throw new Error(body.error);
   return body.result;
+}
+
+async function upstashCacheCommand(args) {
+  if (Date.now() < cacheCooldownUntil) {
+    throw new Error("UPSTASH_CACHE_COOLDOWN");
+  }
+  try {
+    const result = await upstashCommand(args, CACHE_UPSTASH_TIMEOUT_MS);
+    cacheCooldownUntil = 0;
+    return result;
+  } catch (err) {
+    cacheCooldownUntil = Date.now() + CACHE_COOLDOWN_MS;
+    throw err;
+  }
+}
+
+export function __resetCacheFailFastStateForTest() {
+  versionL1 = { value: null, exp: 0 };
+  cacheCooldownUntil = 0;
+  memStore.clear();
 }
 
 async function upstashPipeline(commands) {
@@ -71,7 +95,7 @@ export async function getPublicCacheVersion() {
   try {
     let raw;
     if (hasUpstash()) {
-      raw = await upstashCommand(["GET", VERSION_KEY]);
+      raw = await upstashCacheCommand(["GET", VERSION_KEY]);
     } else {
       raw = purgeExpired(VERSION_KEY)?.val ?? null;
     }
@@ -117,7 +141,12 @@ export const redis = {
 
   async safeGetJson(key) {
     try {
-      return await this.getJson(key);
+      if (hasUpstash()) {
+        const raw = await upstashCacheCommand(["GET", key]);
+        return raw ? JSON.parse(raw) : null;
+      }
+      const entry = purgeExpired(key);
+      return entry ? JSON.parse(entry.val) : null;
     } catch {
       return null;
     }
@@ -134,7 +163,12 @@ export const redis = {
 
   async safeSetJson(key, value, ttlSeconds) {
     try {
-      await this.setJson(key, value, ttlSeconds);
+      const serialized = JSON.stringify(value);
+      if (hasUpstash()) {
+        await upstashCacheCommand(["SET", key, serialized, "EX", String(ttlSeconds)]);
+        return;
+      }
+      memStore.set(key, { val: serialized, exp: Date.now() + ttlSeconds * 1000 });
     } catch {
       // Fail-open: cache write failure must not break a valid API response.
     }
@@ -152,6 +186,20 @@ export const redis = {
     if (hasUpstash()) {
       const result = await upstashCommand(["SET", key, String(value), "EX", String(ttlSeconds), "NX"]);
       return result === "OK";
+    }
+    if (purgeExpired(key)) return false;
+    memStore.set(key, { val: String(value), exp: Date.now() + ttlSeconds * 1000 });
+    return true;
+  },
+
+  async safeSetNx(key, value, ttlSeconds) {
+    if (hasUpstash()) {
+      try {
+        const result = await upstashCacheCommand(["SET", key, String(value), "EX", String(ttlSeconds), "NX"]);
+        return result === "OK";
+      } catch {
+        // Fail-open ke throttle memori lokal agar endpoint publik tidak 500 saat Upstash timeout.
+      }
     }
     if (purgeExpired(key)) return false;
     memStore.set(key, { val: String(value), exp: Date.now() + ttlSeconds * 1000 });
