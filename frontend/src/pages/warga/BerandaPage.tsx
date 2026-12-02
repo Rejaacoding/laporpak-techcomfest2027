@@ -415,24 +415,22 @@ function BerandaWargaMasuk() {
         <Header />
       </div>
 
-      {/* Header Berporos Tengah: menyambung DNA landing page (Pipit kiri, Bero kanan), ringkas & mobile-first */}
+      {/* Header Berporos Tengah: latar peta lingkungan hangat (beda dari skyline landing page) + Pipit & Bero interaktif */}
       <section
         aria-label="Ringkasan Peta Laporan"
-        className="relative w-full overflow-hidden bg-gradient-to-b from-[#F6EAD7] via-[#F9F1E4] to-bg border-b border-line/40"
+        className="relative w-full overflow-hidden bg-[#F7ECDC] border-b border-line/50"
       >
-        {/* Siluet tipis skyline Surabaya-Sidoarjo di latar belakang bawah */}
+        {/* Ilustrasi latar peta lingkungan hangat Surabaya-Sidoarjo */}
         <img
-          src="/mascots/skyline-sby-sda.webp"
+          src="/mascots/bg-peta-warga.webp"
           alt=""
           aria-hidden="true"
           decoding="async"
-          className="pointer-events-none select-none absolute inset-x-0 bottom-0 w-full h-36 md:h-48 object-cover object-bottom opacity-20"
-          style={{
-            maskImage:
-              "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.85) 55%, black 100%)",
-            WebkitMaskImage:
-              "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.85) 55%, black 100%)",
-          }}
+          className="pointer-events-none select-none absolute inset-0 size-full object-cover object-bottom opacity-95"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-b from-transparent to-bg"
         />
 
         <div className="relative z-10 max-w-6xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-6 md:pt-8 pb-6 md:pb-7">
