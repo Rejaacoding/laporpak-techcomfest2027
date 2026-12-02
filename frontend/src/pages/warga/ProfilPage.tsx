@@ -1,8 +1,11 @@
 import { Link, useNavigate } from "react-router-dom";
 import {
+  Camera,
+  CheckCircle2,
   FileEdit,
   LogIn,
   LogOut,
+  MapPin,
   ShieldCheck,
   Sparkles,
   User,
@@ -14,7 +17,7 @@ import {
   Header,
   TopNavbar,
 } from "../../components/layout/index.ts";
-import { Badge, Button, Card } from "../../components/ui/index.js";
+import { Badge, Button, Card, ProfilSkeleton } from "../../components/ui/index.js";
 import { loadLaporDraft } from "../../utils/laporDraft.ts";
 
 const TINGKAT_KEPERCAYAAN = [
@@ -170,9 +173,7 @@ export function WargaProfilPage() {
         <div className="contents md:hidden">
           <Header />
         </div>
-        <main className="max-w-3xl w-full mx-auto px-4 py-12 flex items-center justify-center">
-          <div className="h-8 w-8 rounded-full border-2 border-line border-t-brand animate-spin" />
-        </main>
+        <ProfilSkeleton />
         <BottomNavbar activeTab="profil" />
       </div>
     );
@@ -215,12 +216,16 @@ export function WargaProfilPage() {
         <Header />
       </div>
 
-      <main className="max-w-2xl w-full mx-auto px-4 md:px-6 py-8 md:py-10 flex flex-col gap-5">
-        <Card density="none" className="p-6 flex flex-col gap-6">
+      <main className="max-w-2xl w-full mx-auto px-4 md:px-6 py-6 md:py-10 flex flex-col gap-5">
+        <Card density="none" className="p-5 md:p-6 flex flex-col gap-5">
           <div className="flex items-center gap-3.5">
-            <span className="size-12 rounded-full bg-brand text-brand-fg flex items-center justify-center shrink-0">
-              <User className="size-6" aria-hidden="true" />
-            </span>
+            <img
+              src={adalahWarga ? "/mascots/pipit.webp" : "/mascots/bero.webp"}
+              alt={adalahWarga ? "Pipit, maskot warga" : "Bero, maskot dinas"}
+              width={52}
+              height={52}
+              className="size-[52px] rounded-full border border-line bg-surface-2 object-contain p-0.5 shrink-0 shadow-card"
+            />
             <div className="min-w-0">
               <h1 className="font-head font-bold text-xl text-fg truncate">
                 {user.aliasName}
@@ -247,7 +252,7 @@ export function WargaProfilPage() {
 
           {adalahWarga && (
             <>
-              <div className="rounded-xl border border-line bg-surface p-4 flex flex-col gap-2.5">
+              <div className="rounded-xl border border-line bg-surface p-4 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-head font-semibold text-sm text-fg inline-flex items-center gap-1.5">
                     <Sparkles className="size-4 text-brand" aria-hidden="true" />
@@ -269,6 +274,42 @@ export function WargaProfilPage() {
                     className="h-full rounded-full bg-brand transition-[width] duration-300"
                     style={{ width: `${persenSkor}%` }}
                   />
+                </div>
+
+                {/* Tangga Manfaat Skor Kepercayaan (Mobile-first stack -> 3 kolom di tablet+) */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                  {TINGKAT_KEPERCAYAAN.map((item) => {
+                    const targetVal = Number(item.skor);
+                    const tercapai = skorKepercayaan >= targetVal;
+                    return (
+                      <div
+                        key={item.skor}
+                        className={[
+                          "rounded-xl border p-2.5 flex flex-col gap-1",
+                          tercapai
+                            ? "border-brand/40 bg-brand-soft/40"
+                            : "border-line bg-surface-2/50 opacity-85",
+                        ].join(" ")}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-mono text-xs font-bold text-brand">
+                            {item.skor}
+                          </span>
+                          {tercapai && (
+                            <span className="font-head text-[10px] font-semibold text-brand">
+                              Aktif
+                            </span>
+                          )}
+                        </div>
+                        <p className="font-head font-semibold text-xs text-fg">
+                          {item.judul}
+                        </p>
+                        <p className="font-sans text-[11px] leading-snug text-fg-muted">
+                          {item.penjelasan}
+                        </p>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -293,8 +334,8 @@ export function WargaProfilPage() {
                 </div>
               </div>
 
-              {adaDrafTersimpan && (
-                <div className="rounded-xl border border-brand/30 bg-brand-soft/60 p-4 flex items-center justify-between gap-3">
+              {adaDrafTersimpan ? (
+                <div className="rounded-xl border border-brand/30 bg-brand-soft/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-brand font-head font-semibold text-sm min-w-0">
                     <FileEdit className="size-4 shrink-0" aria-hidden="true" />
                     <span className="truncate">
@@ -305,31 +346,73 @@ export function WargaProfilPage() {
                     variant="primary"
                     size="sm"
                     onClick={() => navigate("/lapor")}
+                    className="w-full sm:w-auto min-h-10"
                   >
                     Lanjutkan
                   </Button>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-brand/25 bg-brand-soft/35 p-4 flex flex-col gap-3">
+                  <div>
+                    <p className="font-head font-semibold text-sm text-fg">
+                      {(user.activeTicketCount ?? 0) === 0
+                        ? "Mulai kontribusi pertamamu"
+                        : "Aksi cepat pengawasan warga"}
+                    </p>
+                    <p className="font-sans text-xs leading-relaxed text-fg-muted mt-0.5">
+                      Laporkan kerusakan di sekitar dalam 30 detik atau bantu cek foto perbaikan dinas agar Skor Kepercayaanmu naik.
+                    </p>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <Link
+                      to="/lapor"
+                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand text-brand-fg min-h-11 px-4 text-sm font-head font-semibold hover:brightness-110 transition"
+                    >
+                      <Camera className="size-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        {(user.activeTicketCount ?? 0) === 0
+                          ? "Buat Laporan Pertama"
+                          : "Buat Laporan Baru"}
+                      </span>
+                    </Link>
+                    <Link
+                      to="/?filter=uji-publik"
+                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-surface text-fg min-h-11 px-4 text-sm font-head font-semibold hover:bg-surface-2 transition"
+                    >
+                      <CheckCircle2 className="size-4 text-brand shrink-0" aria-hidden="true" />
+                      <span>Cek Uji Publik</span>
+                    </Link>
+                  </div>
                 </div>
               )}
             </>
           )}
 
-          <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
-            {!adalahWarga && (
+          <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+            {!adalahWarga ? (
               <Button
                 variant="primary"
                 size="md"
                 onClick={() => navigate("/dinas")}
-                className="flex-1"
+                className="flex-1 min-h-11"
               >
                 Buka Meja Kerja Dinas
               </Button>
+            ) : (
+              <Link
+                to="/peta"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-surface text-fg min-h-11 px-4 text-sm font-head font-semibold hover:bg-surface-2 transition"
+              >
+                <MapPin className="size-4 text-brand shrink-0" aria-hidden="true" />
+                <span>Pantau Peta Laporan</span>
+              </Link>
             )}
             <Button
               variant="secondary"
               size="md"
               leftIcon={<LogOut className="size-4" />}
               onClick={handleKeluar}
-              className="flex-1"
+              className="flex-1 min-h-11"
             >
               Keluar dari Akun
             </Button>

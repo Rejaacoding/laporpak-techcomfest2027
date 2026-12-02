@@ -11,5 +11,7 @@ export {
   Skeleton,
   TicketCardSkeleton,
   MapSkeleton,
+  HomeShellSkeleton,
+  ProfilSkeleton,
 } from "./Skeleton.jsx";
 export { ToastProvider, useToast } from "./Toast.jsx";
