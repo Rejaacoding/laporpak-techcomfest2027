@@ -19,6 +19,7 @@ import {
 } from "../../utils/offlineQueue.ts";
 import { createTicket, issueCaptureNonce } from "../../services/api.js";
 import { useToast } from "../ui/index.js";
+import { requestLogoutConfirm } from "./LogoutConfirmModal.tsx";
 
 export const PROFILE_DRAWER_EVENT = "laporpak:open-profile";
 
@@ -45,7 +46,7 @@ function formatWibDate(iso?: string | null): string | null {
  */
 export function ProfileDrawer() {
   const navigate = useNavigate();
-  const { user, signOut, isJuryMode, accessToken } = useAuth();
+  const { user, isJuryMode, accessToken } = useAuth();
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const [offlineItems, setOfflineItems] = useState<OfflineQueuedReport[]>([]);
@@ -116,10 +117,9 @@ export function ProfileDrawer() {
     draft && (draft.title.trim() || draft.description.trim() || draft.photoBase64)
   );
 
-  const handleSignOut = async () => {
+  const handleSignOut = () => {
     setOpen(false);
-    await signOut();
-    navigate("/");
+    requestLogoutConfirm();
   };
 
   return (
@@ -175,7 +175,7 @@ export function ProfileDrawer() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-head font-semibold text-sm text-fg inline-flex items-center gap-1.5">
                     <Sparkles className="size-4 text-brand" aria-hidden="true" />
-                    Skor Kepercayaan (Trust Score)
+                    Skor Kepercayaan
                   </span>
                   <span className="font-mono font-bold text-base text-brand tabular-nums">
                     {trustScore.toFixed(1)} / 2.0

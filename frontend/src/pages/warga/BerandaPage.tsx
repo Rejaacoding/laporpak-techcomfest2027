@@ -415,27 +415,25 @@ function BerandaWargaMasuk() {
         <Header />
       </div>
 
-      {/* Header Berporos Tengah: menyambung DNA landing page (Pipit kiri, Bero kanan), ringkas & mobile-first */}
+      {/* Header Berporos Tengah: latar peta lingkungan hangat (beda dari skyline landing page) + Pipit & Bero interaktif */}
       <section
         aria-label="Ringkasan Peta Laporan"
-        className="relative w-full overflow-hidden bg-gradient-to-b from-[#F6EAD7] via-[#F9F1E4] to-bg border-b border-line/40"
+        className="relative w-full overflow-hidden bg-[#F7ECDC] border-b border-line/50"
       >
-        {/* Siluet tipis skyline Surabaya-Sidoarjo di latar belakang bawah */}
+        {/* Ilustrasi latar peta lingkungan hangat Surabaya-Sidoarjo */}
         <img
-          src="/mascots/skyline-sby-sda.webp"
+          src="/mascots/bg-peta-warga.webp"
           alt=""
           aria-hidden="true"
           decoding="async"
-          className="pointer-events-none select-none absolute inset-x-0 bottom-0 w-full h-36 md:h-48 object-cover object-bottom opacity-20"
-          style={{
-            maskImage:
-              "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.85) 55%, black 100%)",
-            WebkitMaskImage:
-              "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.85) 55%, black 100%)",
-          }}
+          className="pointer-events-none select-none absolute inset-x-0 bottom-12 w-full h-auto scale-[1.16] origin-bottom opacity-95 md:inset-0 md:bottom-0 md:size-full md:scale-100 md:object-cover md:object-bottom"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-24 md:h-12 bg-gradient-to-t from-bg via-bg/85 to-transparent md:via-transparent"
         />
 
-        <div className="relative z-10 max-w-6xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-6 md:pt-8 pb-6 md:pb-7">
+        <div className="relative z-10 max-w-6xl w-full mx-auto px-4 md:px-6 lg:px-8 pt-5 md:pt-8 pb-5 md:pb-7">
           {/* Pipit Kiri (Desktop) — bisa diklik untuk ngobrol dengan Bero */}
           <div className="hidden md:flex flex-col items-center absolute left-4 lg:left-8 bottom-3 z-20 w-28 lg:w-36">
             {activeSpeaker === "pipit" && (

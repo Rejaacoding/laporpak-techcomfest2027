@@ -1,0 +1,232 @@
+import { prisma } from "../lib/prisma.js";
+import { DEPARTMENTS } from "../shared/constants.js";
+
+function deptLabel(departmentId) {
+  return DEPARTMENTS[departmentId]?.shortName || DEPARTMENTS[departmentId]?.name || departmentId || "Dinas";
+}
+
+export function buildNotificationCopy(log, relation) {
+  const relText = relation === "reported" ? "Laporanmu" : "Laporan yang kamu dukung";
+  const dept = deptLabel(log.ticket?.departmentId);
+
+  if (log.action === "TRANSFER") {
+    return {
+      title: "Laporan dialihkan ke dinas terkait",
+      message: `${relText} diteruskan ke ${dept}.`,
+    };
+  }
+
+  switch (log.toStatus) {
+    case "IN_PROGRESS":
+      return {
+        title: `${dept} mulai menindak`,
+        message: `${relText} sedang dikerjakan petugas di lapangan.`,
+      };
+    case "PENDING_VALIDATION":
+      return {
+        title: "Foto perbaikan siap diuji publik!",
+        message: `${dept} mengunggah bukti selesai. Cek hasilnya di halaman tiket.`,
+      };
+    case "CLOSED":
+    case "AUTO_CLOSED":
+      return {
+        title: "Laporan dinyatakan tuntas",
+        message: `${relText} telah selesai dan ditutup.`,
+      };
+    case "DISPUTED":
+      return {
+        title: "Ada bantahan pada foto perbaikan",
+        message: `${relText} dibantah warga dan dikembalikan ke ${dept}.`,
+      };
+    case "OUT_OF_SCOPE":
+      return {
+        title: "Di luar wewenang dinas",
+        message: log.note || `${relText} ditandai di luar cakupan wewenang ${dept}.`,
+      };
+    case "REJECTED_SPAM":
+      return {
+        title: "Laporan ditolak dinas",
+        message: log.note || `${relText} tidak dapat diproses.`,
+      };
+    case "ESCALATED":
+      return {
+        title: "Laporan dieskalasi pengawasan",
+        message: `${relText} masuk pengawasan eskalasi karena melewati batas penyelesaian.`,
+      };
+    case "OVERDUE":
+      return {
+        title: "Tenggat dinas terlampaui",
+        message: `${dept} melewati batas waktu penanganan pada ${relText.toLowerCase()}.`,
+      };
+    default:
+      return {
+        title: "Pembaruan status laporan",
+        message: log.note || `${relText} diperbarui oleh ${log.actorDisplayLabel || dept}.`,
+      };
+  }
+}
+
+export async function getMyActivity(user) {
+  const [reportedRows, supportRows, validationRows] = await Promise.all([
+    prisma.ticket.findMany({
+      where: { reporterId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+      select: {
+        id: true,
+        code: true,
+        title: true,
+        category: true,
+        status: true,
+        departmentId: true,
+        supportCount: true,
+        slaDeadline: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    }),
+    prisma.ticketSupport.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+      include: {
+        ticket: {
+          select: {
+            id: true,
+            code: true,
+            title: true,
+            category: true,
+            status: true,
+            departmentId: true,
+            supportCount: true,
+            slaDeadline: true,
+            updatedAt: true,
+          },
+        },
+      },
+    }),
+    prisma.ticketValidation.findMany({
+      where: { validatorId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+      include: {
+        ticket: {
+          select: {
+            id: true,
+            code: true,
+            title: true,
+            category: true,
+            status: true,
+            departmentId: true,
+            updatedAt: true,
+          },
+        },
+      },
+    }),
+  ]);
+
+  const reported = reportedRows.map((t) => ({
+    ...t,
+    departmentLabel: deptLabel(t.departmentId),
+  }));
+
+  const supported = supportRows
+    .filter((row) => Boolean(row.ticket))
+    .map((row) => ({
+      id: row.id,
+      supportedAt: row.createdAt,
+      ticket: {
+        ...row.ticket,
+        departmentLabel: deptLabel(row.ticket.departmentId),
+      },
+    }));
+
+  const validations = validationRows
+    .filter((row) => Boolean(row.ticket))
+    .map((row) => ({
+      id: row.id,
+      type: row.type,
+      validationRound: row.validationRound,
+      createdAt: row.createdAt,
+      ticket: {
+        ...row.ticket,
+        departmentLabel: deptLabel(row.ticket.departmentId),
+      },
+    }));
+
+  return {
+    reported,
+    supported,
+    validations,
+    counts: {
+      reported: reported.length,
+      supported: supported.length,
+      validations: validations.length,
+    },
+  };
+}
+
+export async function getMyNotifications(user) {
+  const relatedTickets = await prisma.ticket.findMany({
+    where: {
+      OR: [
+        { reporterId: user.id },
+        { supports: { some: { userId: user.id } } },
+      ],
+    },
+    select: { id: true, reporterId: true },
+    take: 60,
+  });
+
+  if (relatedTickets.length === 0) {
+    return { items: [], total: 0 };
+  }
+
+  const relationByTicketId = new Map(
+    relatedTickets.map((t) => [t.id, t.reporterId === user.id ? "reported" : "supported"])
+  );
+  const ticketIds = relatedTickets.map((t) => t.id);
+
+  const logs = await prisma.auditLog.findMany({
+    where: {
+      ticketId: { in: ticketIds },
+      action: { not: "CREATE_TICKET" },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 25,
+    include: {
+      ticket: {
+        select: {
+          id: true,
+          code: true,
+          title: true,
+          status: true,
+          departmentId: true,
+        },
+      },
+    },
+  });
+
+  const items = logs
+    .filter((log) => Boolean(log.ticket))
+    .map((log) => {
+      const relation = relationByTicketId.get(log.ticketId) || "supported";
+      const copy = buildNotificationCopy(log, relation);
+      return {
+        id: log.id,
+        ticketId: log.ticket.id,
+        ticketCode: log.ticket.code,
+        ticketTitle: log.ticket.title,
+        toStatus: log.toStatus,
+        action: log.action,
+        actorRole: log.actorRole,
+        actorDisplayLabel: log.actorDisplayLabel,
+        relation,
+        title: copy.title,
+        message: copy.message,
+        createdAt: log.createdAt,
+      };
+    });
+
+  return { items, total: items.length };
+}

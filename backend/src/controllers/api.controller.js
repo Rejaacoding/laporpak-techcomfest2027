@@ -25,6 +25,7 @@ import { redis } from "../lib/redis.js";
 import { AppError, okResponse } from "../lib/errors.js";
 import { evaluateActiveTicketsBatch } from "../services/lazy-eval.service.js";
 import { cleanupStorageKeys, getSignedNsfwMediaUrl } from "../services/media.service.js";
+import { getMyActivity, getMyNotifications } from "../services/me.service.js";
 import {
   checkRadiusPreCamera,
   createTicket,
@@ -103,6 +104,24 @@ export async function authMeController(req, res, next) {
       frozenUntil: user.frozenUntil,
       juryMode: req.isJuryMode,
     });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function myActivityController(req, res, next) {
+  try {
+    const data = await getMyActivity(req.user);
+    return okResponse(res, data);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function myNotificationsController(req, res, next) {
+  try {
+    const data = await getMyNotifications(req.user);
+    return okResponse(res, data);
   } catch (err) {
     return next(err);
   }

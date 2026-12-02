@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LogOut, User } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.tsx";
 import { useNavbarScroll } from "../../hooks/useNavbarScroll.ts";
 import { CitizenOnly } from "../auth/index.ts";
-import { openProfileDrawer } from "./ProfileDrawer.tsx";
+import { requestLogoutConfirm } from "./LogoutConfirmModal.tsx";
+import { NotificationBell } from "./NotificationBell.tsx";
 import {
   BurgerToggleButton,
   DEFAULT_NAV_ITEMS,
@@ -42,7 +43,8 @@ export function TopNavbar({
   className = "",
 }: TopNavbarProps) {
   const { pathname } = useLocation();
-  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const menuId = useId();
 
   const navRef = useRef<HTMLElement | null>(null);
@@ -241,10 +243,12 @@ export function TopNavbar({
           <div className="flex items-center gap-2 shrink-0 md:justify-self-end">
             {user ? (
               <>
+                <NotificationBell />
+
                 <button
                   type="button"
-                  onClick={onProfileClick || openProfileDrawer}
-                  aria-label={`Profil aktif: ${resolvedProfileLabel}`}
+                  onClick={onProfileClick || (() => navigate("/profil"))}
+                  aria-label={`Buka halaman profil ${resolvedProfileLabel}`}
                   className="inline-flex items-center gap-2 h-10 pl-2 pr-3.5 py-1.5 rounded-full bg-surface/85 backdrop-blur-md border border-line text-fg cursor-pointer hover:bg-surface-2 transition duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 >
                   <span
@@ -260,7 +264,7 @@ export function TopNavbar({
 
                 <button
                   type="button"
-                  onClick={signOut}
+                  onClick={requestLogoutConfirm}
                   aria-label="Keluar dari akun"
                   className="hidden sm:inline-flex items-center gap-1.5 h-10 px-4 rounded-full border border-line bg-surface/85 backdrop-blur-md text-fg font-head text-sm font-medium hover:bg-surface-2 transition duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg cursor-pointer"
                 >

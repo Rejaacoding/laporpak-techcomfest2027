@@ -2,7 +2,7 @@ import { useCallback, useId, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.tsx";
 import { useNavbarScroll } from "../../hooks/useNavbarScroll.ts";
-import { openProfileDrawer } from "./ProfileDrawer.tsx";
+import { NotificationBell } from "./NotificationBell.tsx";
 import {
   BurgerToggleButton,
   DEFAULT_NAV_ITEMS,
@@ -113,23 +113,26 @@ export function Header({
           />
         </Link>
 
-        {/* Right: Guest "Masuk" / Alias Pill + Animated Burger Menu */}
+        {/* Right: Guest "Masuk" / Notif Bell + Alias Pill + Animated Burger Menu */}
         <div className="flex items-center gap-2 shrink-0">
           {resolvedAlias ? (
-            <button
-              type="button"
-              onClick={onProfileClick || openProfileDrawer}
-              aria-label={`Buka profil warga ${resolvedAlias}`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-surface/85 backdrop-blur-md border border-line px-2.5 py-[5px] text-fg shrink-0 transition duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface cursor-pointer hover:border-brand/60"
-            >
-              <span
-                className="size-[7px] rounded-full bg-brand shrink-0"
-                aria-hidden="true"
-              />
-              <span className="font-mono font-medium text-[10px] leading-[14px] text-fg max-w-[120px] truncate">
-                {resolvedAlias}
-              </span>
-            </button>
+            <>
+              <NotificationBell compact />
+              <button
+                type="button"
+                onClick={onProfileClick || (() => navigate("/profil"))}
+                aria-label={`Buka halaman profil ${resolvedAlias}`}
+                className="inline-flex items-center gap-1.5 rounded-full bg-surface/85 backdrop-blur-md border border-line px-2.5 py-[5px] text-fg shrink-0 transition duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface cursor-pointer hover:border-brand/60"
+              >
+                <span
+                  className="size-[7px] rounded-full bg-brand shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="font-mono font-medium text-[10px] leading-[14px] text-fg max-w-[110px] truncate">
+                  {resolvedAlias}
+                </span>
+              </button>
+            </>
           ) : (
             <button
               type="button"

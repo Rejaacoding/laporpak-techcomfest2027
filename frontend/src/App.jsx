@@ -13,8 +13,15 @@ import {
 } from "./context/ThemeContext.jsx";
 import { AuthProvider, useAuth } from "./context/AuthContext.tsx";
 import { CitizenOnly, RequireAuth } from "./components/auth/index.ts";
+import { LogoutConfirmModal } from "./components/layout/LogoutConfirmModal.tsx";
 import { ProfileDrawer } from "./components/layout/ProfileDrawer.tsx";
-import { ToastProvider } from "./components/ui/index.js";
+import {
+  HomeShellSkeleton,
+  MapSkeleton,
+  PageShellSkeleton,
+  ProfilSkeleton,
+  ToastProvider,
+} from "./components/ui/index.js";
 import WargaBerandaPage from "./pages/warga/BerandaPage.tsx";
 
 const LoginPage = lazy(() => import("./pages/auth/LoginPage.tsx"));
@@ -30,16 +37,33 @@ const WargaProfilPage = lazy(() => import("./pages/warga/ProfilPage.tsx"));
 const JuryPanel = lazy(() => import("./components/jury/JuryPanel.jsx"));
 
 function RouteFallback() {
-  return (
-    <div className="min-h-screen bg-bg text-fg flex items-center justify-center p-6">
-      <div className="flex flex-col items-center gap-3 text-center">
-        <div className="h-8 w-8 rounded-full border-2 border-line border-t-brand animate-spin" />
-        <p className="font-sans text-xs font-medium text-fg-muted">
-          Memuat halaman...
-        </p>
+  const { pathname } = useLocation();
+
+  if (pathname === "/") {
+    return (
+      <div className="min-h-dvh bg-bg text-fg">
+        <HomeShellSkeleton />
       </div>
-    </div>
-  );
+    );
+  }
+
+  if (pathname === "/profil") {
+    return (
+      <div className="min-h-dvh bg-bg text-fg pt-14 md:pt-16">
+        <ProfilSkeleton />
+      </div>
+    );
+  }
+
+  if (pathname === "/peta" || pathname === "/dinas/peta") {
+    return (
+      <div className="min-h-dvh bg-bg text-fg p-4 md:p-6 pt-16">
+        <MapSkeleton className="h-[calc(100dvh-7rem)]" />
+      </div>
+    );
+  }
+
+  return <PageShellSkeleton />;
 }
 
 function RouteThemeSync() {
@@ -122,6 +146,7 @@ export default function App() {
               </Routes>
             </Suspense>
             <ProfileDrawer />
+            <LogoutConfirmModal />
             <JuryPanelBridge />
           </AuthProvider>
         </ToastProvider>

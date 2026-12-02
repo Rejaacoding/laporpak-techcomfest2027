@@ -205,6 +205,10 @@ export async function apiRequest(
 export const getHealth = () => apiRequest("/health");
 export const getAuthMe = (token, juryOverride) =>
   apiRequest("/auth/me", { token, juryOverride });
+export const getMyActivity = (token) =>
+  apiRequest("/me/activity", { token });
+export const getMyNotifications = (token) =>
+  apiRequest("/me/notifications", { token });
 export const activatePartner = (body, token) =>
   apiRequest("/aktivasi-mitra", { method: "POST", body, token });
 

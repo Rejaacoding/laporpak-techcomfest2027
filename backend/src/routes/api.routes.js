@@ -15,6 +15,8 @@ import {
   listDinasTicketsController,
   listTicketsController,
   makeDinasActionController,
+  myActivityController,
+  myNotificationsController,
   raporController,
   rateTicketController,
   supportTicketController,
@@ -44,6 +46,8 @@ const router = express.Router();
 // 1. Kesehatan, Autentikasi & Sesi Juri (5 endpoint)
 router.get("/health", healthController);
 router.get("/auth/me", requireAuth, authMeController);
+router.get("/me/activity", requireAuth, myActivityController);
+router.get("/me/notifications", requireAuth, myNotificationsController);
 router.post("/jury/session", enforceJurySessionBruteForceGuard, jurySessionController);
 router.post("/jury/tickets/:id/simulate-time", requireJuryToken, enforceJuryMutationRateLimit, jurySimulateTimeController);
 router.post("/jury/reset", requireJuryToken, enforceJuryMutationRateLimit, juryResetController);

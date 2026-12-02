@@ -39,6 +39,7 @@ const TOAST_STYLES = {
  * @property {string} [message]
  * @property {unknown} [error]
  * @property {number} [duration]
+ * @property {"pipit"|"bero"} [mascot]
  */
 
 /**
@@ -73,13 +74,19 @@ export function ToastProvider({ children }) {
 
   const showToast = useCallback(
     /** @type {(options: ShowToastOptions) => string} */
-    ({ type = "info", title, message, error, duration = 5000 }) => {
+    ({ type = "info", title, message, error, duration = 5000, mascot }) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const payload = buildToastPayload({ type, title, message, error });
 
       setToasts((prev) => [
         ...prev.slice(-3),
-        { id, type: payload.type, title: payload.title, message: payload.message },
+        {
+          id,
+          type: payload.type,
+          title: payload.title,
+          message: payload.message,
+          mascot: mascot === "pipit" || mascot === "bero" ? mascot : undefined,
+        },
       ]);
 
       if (duration > 0) {
@@ -123,7 +130,17 @@ export function ToastProvider({ children }) {
                 style.boxClass,
               ].join(" ")}
             >
-              <Icon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+              {toast.mascot ? (
+                <img
+                  src={`/mascots/${toast.mascot}.webp`}
+                  alt={toast.mascot === "bero" ? "Bero" : "Pipit"}
+                  width={36}
+                  height={36}
+                  className="size-9 rounded-full border border-current/20 bg-surface object-contain p-0.5 shrink-0"
+                />
+              ) : (
+                <Icon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+              )}
               <div className="flex-1 min-w-0">
                 {toast.title && (
                   <p className="font-head font-semibold text-sm leading-snug">

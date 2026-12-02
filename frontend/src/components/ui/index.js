@@ -13,5 +13,6 @@ export {
   MapSkeleton,
   HomeShellSkeleton,
   ProfilSkeleton,
+  PageShellSkeleton,
 } from "./Skeleton.jsx";
 export { ToastProvider, useToast } from "./Toast.jsx";

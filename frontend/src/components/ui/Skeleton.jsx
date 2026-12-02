@@ -109,3 +109,29 @@ export function MapSkeleton({ className = "h-72 md:h-96" }) {
     </div>
   );
 }
+
+export function PageShellSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Memuat halaman LaporPAK!"
+      className="min-h-dvh bg-bg text-fg flex flex-col"
+    >
+      <div className="h-14 md:h-16 w-full border-b border-line bg-surface px-4 md:px-6 flex items-center justify-between">
+        <Skeleton className="h-8 w-28 rounded-lg" />
+        <Skeleton className="hidden md:block h-9 w-72 rounded-full" />
+        <Skeleton className="h-9 w-28 rounded-full" />
+      </div>
+      <div className="max-w-5xl w-full mx-auto px-4 md:px-6 py-6 md:py-10 flex flex-col gap-5">
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-56" />
+          <Skeleton className="h-4 w-80 max-w-full" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <TicketCardSkeleton />
+          <TicketCardSkeleton />
+        </div>
+      </div>
+    </div>
+  );
+}
