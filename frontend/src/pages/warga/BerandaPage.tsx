@@ -1008,8 +1008,8 @@ function BerandaWargaMasuk() {
                             <Badge status={ticket.status} size="sm" />
                           </div>
                           {regionText && (
-                            <span className="hidden md:inline-flex absolute top-2.5 right-2.5 items-center gap-1 rounded-full bg-surface/92 backdrop-blur-sm border border-line/80 px-2 py-0.5 font-head text-[10px] font-semibold text-fg shadow-sm">
-                              <MapPin className="size-2.5 text-brand shrink-0" aria-hidden="true" />
+                            <span className="hidden md:inline-flex absolute top-2.5 right-2.5 items-center gap-1 rounded-full bg-surface border border-line px-2.5 py-1 font-head text-[11px] font-semibold text-fg shadow-card">
+                              <MapPin className="size-3 text-brand shrink-0" aria-hidden="true" />
                               {regionText}
                             </span>
                           )}

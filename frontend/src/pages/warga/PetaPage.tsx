@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Camera, LocateFixed, Search } from "lucide-react";
+import { Camera, ChevronDown, LocateFixed, Search } from "lucide-react";
 import {
   BottomNavbar,
   Header,
@@ -10,7 +10,6 @@ import {
   Badge,
   Button,
   Card,
-  Input,
   useToast,
 } from "../../components/ui/index.js";
 import {
@@ -28,11 +27,11 @@ import {
 import { CATEGORIES, TICKET_STATUSES } from "../../constants/designTokens.js";
 
 const MAP_LEGEND_ITEMS = [
-  { code: "OPEN", short: "Masuk" },
-  { code: "IN_PROGRESS", short: "Ditangani" },
-  { code: "PENDING_VALIDATION", short: "Cek Warga" },
-  { code: "OVERDUE", short: "Terlambat" },
-  { code: "CLOSED", short: "Tuntas" },
+  { code: "OPEN", short: "Masuk", fallbackHex: "#2563EB" },
+  { code: "IN_PROGRESS", short: "Ditangani", fallbackHex: "#EAB308" },
+  { code: "PENDING_VALIDATION", short: "Cek Warga", fallbackHex: "#F97316" },
+  { code: "OVERDUE", short: "Terlambat", fallbackHex: "#DC2626" },
+  { code: "CLOSED", short: "Tuntas", fallbackHex: "#16A34A" },
 ] as const;
 
 const SLA_TEXT_CLASS: Record<WargaMapPinView["slaTone"], string> = {
@@ -226,38 +225,49 @@ export function WargaPetaPage() {
       </div>
 
       <div className="shrink-0 bg-surface border-b border-line px-3.5 md:px-6 py-2.5">
-        <div className="max-w-7xl mx-auto flex items-center gap-2 md:gap-3">
-          <Input
-            density="dinas"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Cari jalan, kecamatan, atau #ID..."
-            aria-label="Cari jalan, kecamatan, atau ID tiket"
-            leftIcon={<Search className="size-4" />}
-            wrapperClassName="flex-1 min-w-0 md:max-w-[360px]"
-            className="!bg-bg min-h-11"
-          />
+        <div className="max-w-[1440px] mx-auto flex items-center gap-2 md:gap-3">
+          <div className="relative flex-1 min-w-0 md:max-w-[400px]">
+            <Search
+              className="pointer-events-none size-4 text-fg-muted absolute left-3.5 top-1/2 -translate-y-1/2"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Cari jalan, lokasi, atau #ID tiket..."
+              aria-label="Cari jalan, lokasi, atau ID tiket"
+              className="w-full h-10 rounded-xl border border-line bg-bg pl-10 pr-3.5 font-sans text-xs sm:text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand transition"
+            />
+          </div>
 
-          <select
-            aria-label="Filter kategori laporan"
-            value={chip}
-            onChange={(event) => setChip(event.target.value)}
-            className={[
-              "min-h-11 rounded-xl border bg-bg px-3 text-xs sm:text-sm font-head font-medium text-fg cursor-pointer transition focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand shrink-0 max-w-[155px] sm:max-w-[260px] md:max-w-[300px] truncate",
-              chip !== "Semua" ? "border-brand text-brand bg-brand-soft/30" : "border-line",
-            ].join(" ")}
-          >
-            {categoryOptions.map((category) => (
-              <option key={category.code} value={category.code}>
-                {category.code === "Semua" ? `Semua Kategori (${tickets.length})` : category.label}
-              </option>
-            ))}
-          </select>
+          <div className="relative shrink-0 w-[150px] sm:w-[225px] md:w-[250px]">
+            <select
+              aria-label="Filter kategori laporan"
+              value={chip}
+              onChange={(event) => setChip(event.target.value)}
+              className={[
+                "w-full h-10 appearance-none rounded-xl border bg-bg pl-3 pr-8 text-xs sm:text-sm font-head font-medium text-fg cursor-pointer transition focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand truncate",
+                chip !== "Semua" ? "border-brand text-brand bg-brand-soft/30" : "border-line",
+              ].join(" ")}
+            >
+              {categoryOptions.map((category) => (
+                <option key={category.code} value={category.code}>
+                  {category.code === "Semua" ? `Semua Kategori (${tickets.length})` : category.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none size-4 text-fg-muted absolute right-2.5 top-1/2 -translate-y-1/2"
+              aria-hidden="true"
+            />
+          </div>
 
-          <span className="hidden md:inline-flex items-center gap-1.5 text-[11px] font-mono text-fg-muted shrink-0 ml-auto">
+          <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-3 h-9 text-[11px] font-mono text-fg-muted shrink-0 ml-auto">
             <span className="size-2 rounded-full bg-green-600" aria-hidden="true" />
-            {syncLabel}
+            <span>{visiblePins.length} titik</span>
+            <span aria-hidden="true">·</span>
+            <span>{syncLabel}</span>
           </span>
         </div>
       </div>
@@ -292,11 +302,35 @@ export function WargaPetaPage() {
               ariaLabel="Peta penuh laporan fasilitas Surabaya dan Sidoarjo"
             />
 
+            {/* Legenda solid di kiri atas (jauh dari tombol zoom +/- di kanan atas) dengan warna status asli */}
+            <div
+              aria-label="Keterangan warna pin status"
+              className="pointer-events-none absolute left-3 top-3 z-[400] flex flex-wrap items-center gap-x-3 gap-y-1 max-w-[calc(100%-64px)] sm:max-w-none rounded-xl border border-line bg-surface px-3 py-2 shadow-popover"
+            >
+              {MAP_LEGEND_ITEMS.map((item) => {
+                const meta = TICKET_STATUSES[item.code];
+                const dotColor = meta?.pinHex || item.fallbackHex;
+                return (
+                  <span
+                    key={item.code}
+                    className="inline-flex items-center gap-1.5 font-sans text-[11px] font-semibold text-fg"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="size-2.5 rounded-full shrink-0 ring-1 ring-black/10"
+                      style={{ backgroundColor: dotColor }}
+                    />
+                    <span>{item.short}</span>
+                  </span>
+                );
+              })}
+            </div>
+
             {loading && tickets.length === 0 && (
               <div
                 role="status"
                 aria-live="polite"
-                className="pointer-events-none absolute left-3 top-3 z-[400] inline-flex items-center gap-2 rounded-full border border-line bg-surface/95 px-3.5 py-2 text-xs font-semibold text-fg shadow-popover backdrop-blur-sm"
+                className="pointer-events-none absolute left-3 top-14 z-[400] inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-fg shadow-popover"
               >
                 <span
                   className="size-2.5 rounded-full bg-brand animate-pulse"
@@ -305,29 +339,6 @@ export function WargaPetaPage() {
                 Memuat titik laporan...
               </div>
             )}
-
-            {/* Legenda warna pin status agar warga langsung paham arti warna tanpa klik satu-satu */}
-            <div
-              aria-label="Keterangan warna pin status"
-              className="pointer-events-none absolute right-3 top-3 z-[400] flex flex-wrap items-center justify-end gap-x-2.5 gap-y-1 max-w-[230px] sm:max-w-none rounded-xl border border-line/90 bg-surface/92 px-2.5 py-1.5 shadow-card backdrop-blur-sm"
-            >
-              {MAP_LEGEND_ITEMS.map((item) => {
-                const meta = TICKET_STATUSES[item.code];
-                return (
-                  <span
-                    key={item.code}
-                    className="inline-flex items-center gap-1 font-sans text-[10px] sm:text-[11px] font-medium text-fg"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="size-2.5 rounded-full shrink-0 border border-white/80 shadow-xs"
-                      style={{ backgroundColor: meta?.hex || "#0F766E" }}
-                    />
-                    <span>{item.short}</span>
-                  </span>
-                );
-              })}
-            </div>
 
             <Button
               variant="secondary"
