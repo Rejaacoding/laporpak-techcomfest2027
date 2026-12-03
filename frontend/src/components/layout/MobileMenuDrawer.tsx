@@ -181,7 +181,7 @@ export function MobileMenuDrawer({
       role="dialog"
       aria-modal="true"
       aria-label="Menu navigasi LaporPAK!"
-      className="fixed inset-0 z-50 md:hidden flex flex-col justify-start"
+      className="fixed inset-0 z-[1200] md:hidden flex flex-col justify-start"
     >
       <div
         aria-hidden="true"

@@ -730,7 +730,7 @@ function BerandaWargaMasuk() {
               </Button>
             </Card>
           ) : (
-            <div className="relative h-[220px] sm:h-[290px] md:h-[420px] w-full rounded-2xl border border-line overflow-hidden shadow-card">
+            <div className="relative isolate z-0 h-[220px] sm:h-[290px] md:h-[420px] w-full rounded-2xl border border-line overflow-hidden shadow-card">
               <Suspense fallback={<MapSkeleton className="h-full" />}>
                 <CivicLeafletMap
                   pins={mapPins}

@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Camera, ChevronDown, LocateFixed, Search } from "lucide-react";
+import {
+  ArrowUpRight,
+  Building2,
+  ChevronDown,
+  ChevronUp,
+  LocateFixed,
+  MapPin,
+  Search,
+  ThumbsUp,
+  X,
+} from "lucide-react";
 import {
   BottomNavbar,
   Header,
@@ -60,7 +70,8 @@ export function WargaPetaPage() {
   const [query, setQuery] = useState("");
   const [chip, setChip] = useState<string>("Semua");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [brokenEvidenceUrl, setBrokenEvidenceUrl] = useState<string | null>(null);
+  const [sheetExpanded, setSheetExpanded] = useState(false);
+  const [brokenPhotoUrl, setBrokenPhotoUrl] = useState<string | null>(null);
   const [userCoords, setUserCoords] = useState<UserCoords | null>(null);
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
   const [gpsLoading, setGpsLoading] = useState(false);
@@ -73,7 +84,6 @@ export function WargaPetaPage() {
         const data = await listTickets();
         const list = Array.isArray(data) ? data : [];
         setRawTickets(list);
-        setSelectedId((current) => current || list[0]?.id || null);
       } catch (err) {
         if (!silent) setError(err);
         if (silent) showToast({ type: "error", error: err });
@@ -156,8 +166,20 @@ export function WargaPetaPage() {
     });
   }, [tickets, chip, query, userCoords]);
 
-  const selectedPin =
-    visiblePins.find((pin) => pin.id === selectedId) || visiblePins[0] || null;
+  const selectedPin = selectedId
+    ? visiblePins.find((pin) => pin.id === selectedId) || null
+    : null;
+
+  const handleSelectPin = useCallback((pinId: string) => {
+    setSelectedId(pinId);
+    setSheetExpanded(false);
+    setBrokenPhotoUrl(null);
+  }, []);
+
+  const handleCloseSheet = useCallback(() => {
+    setSelectedId(null);
+    setSheetExpanded(false);
+  }, []);
 
   const mapPins = useMemo(
     () =>
@@ -272,7 +294,7 @@ export function WargaPetaPage() {
         </div>
       </div>
 
-      <main className="relative flex-1 min-h-0 bg-surface-2 overflow-hidden">
+      <main className="relative isolate z-0 flex-1 min-h-0 bg-surface-2 overflow-hidden">
         <h1 className="sr-only">Peta Laporan Warga</h1>
 
         {error && tickets.length === 0 ? (
@@ -295,7 +317,8 @@ export function WargaPetaPage() {
               pins={mapPins}
               showPhotoPins
               selectedPinId={selectedPin?.id ?? null}
-              onSelectPin={setSelectedId}
+              onSelectPin={handleSelectPin}
+              onOpenDetail={(pinId) => navigate(`/tiket/${pinId}`)}
               userCoords={userCoords}
               focusTarget={focusTarget}
               className="absolute inset-0 h-full w-full"
@@ -346,83 +369,164 @@ export function WargaPetaPage() {
               aria-label="Fokus ke lokasi saya"
               loading={gpsLoading}
               onClick={focusGps}
-              className="absolute right-3 bottom-44 md:bottom-6 !size-11 shadow-popover text-brand z-[400]"
+              className={[
+                "absolute right-3 md:bottom-6 !size-11 shadow-popover text-brand z-[400] transition-all duration-200",
+                selectedPin ? (sheetExpanded ? "hidden md:inline-flex" : "bottom-[224px]") : "bottom-5",
+              ].join(" ")}
             >
               <LocateFixed className="size-5" aria-hidden="true" />
             </Button>
 
+            {!selectedPin && !loading && visiblePins.length > 0 && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-5 z-[400] flex justify-center px-4">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-head font-semibold text-fg shadow-popover">
+                  <MapPin className="size-3.5 text-brand shrink-0" aria-hidden="true" />
+                  Ketuk pin di peta untuk lihat detail laporan
+                </span>
+              </div>
+            )}
+
+            {/* Apple Maps-style bottom sheet: default peek ringkas, bisa diperluas untuk rincian & foto, atau ditutup (X) */}
             {selectedPin && (
               <div
                 key={selectedPin.id}
-                className="absolute inset-x-3.5 bottom-5 md:left-6 md:right-auto md:w-[390px] z-[400] animate-lapor-sheet"
+                role="region"
+                aria-label={`Ringkasan ${selectedPin.title}`}
+                className="absolute inset-x-0 bottom-0 md:inset-x-auto md:left-5 md:bottom-5 md:w-[376px] z-[400] animate-lapor-sheet"
               >
-                <Card
-                  density="none"
-                  interactive
-                  onClick={() => navigate(`/tiket/${selectedPin.id}`)}
-                  className="px-4 py-3.5 !border-[1.5px] !border-brand !shadow-elevated flex flex-col gap-2"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge status={selectedPin.status} />
-                    <span
-                      className={[
-                        "font-mono font-bold text-[11px] tabular-nums",
-                        SLA_TEXT_CLASS[selectedPin.slaTone],
-                      ].join(" ")}
-                    >
-                      {selectedPin.slaText}
-                    </span>
-                  </div>
+                <div className="rounded-t-2xl md:rounded-2xl border-t md:border border-line bg-surface shadow-elevated overflow-hidden flex flex-col max-h-[68dvh]">
+                  {/* Drag handle untuk memperluas / mengecilkan sheet */}
+                  <button
+                    type="button"
+                    onClick={() => setSheetExpanded((prev) => !prev)}
+                    aria-expanded={sheetExpanded}
+                    aria-label={sheetExpanded ? "Kecilkan rincian laporan" : "Perluas rincian laporan"}
+                    className="w-full pt-2.5 pb-1 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+                  >
+                    <span className="w-9 h-1 rounded-full bg-line" aria-hidden="true" />
+                  </button>
 
-                  {selectedPin.isNsfwPendingReview ? (
-                    <div className="w-full h-[140px] sm:h-[156px] rounded-xl border border-line overflow-hidden bg-slate-800 flex items-center justify-center px-4">
-                      <span className="font-sans text-xs font-semibold text-slate-200 text-center">
-                        Foto disamarkan (sedang ditinjau)
-                      </span>
+                  <div className="px-4 pt-1 pb-3.5 flex flex-col gap-3 overflow-y-auto">
+                    {/* Header: Judul + Subjudul + Tombol Tutup (X) */}
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="min-w-0 flex flex-col gap-0.5">
+                        <h2 className="font-head font-bold text-base leading-snug text-fg line-clamp-1">
+                          {selectedPin.title}
+                        </h2>
+                        <p className="font-sans text-xs text-fg-muted truncate">
+                          {selectedPin.categoryLabel} · {selectedPin.departmentLabel}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleCloseSheet}
+                        aria-label="Tutup panel laporan"
+                        className="size-8 rounded-full bg-surface-2 border border-line text-fg-muted hover:text-fg hover:bg-bg inline-flex items-center justify-center shrink-0 cursor-pointer transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                      >
+                        <X className="size-4" aria-hidden="true" />
+                      </button>
                     </div>
-                  ) : selectedPin.beforePhotoUrl &&
-                    brokenEvidenceUrl !== selectedPin.beforePhotoUrl ? (
-                    <img
-                      src={selectedPin.beforePhotoUrl}
-                      alt={`Foto bukti ${selectedPin.title}`}
-                      loading="lazy"
-                      decoding="async"
-                      onError={() =>
-                        setBrokenEvidenceUrl(selectedPin.beforePhotoUrl ?? null)
-                      }
-                      className="w-full h-[140px] sm:h-[156px] rounded-xl object-cover border border-line"
-                    />
-                  ) : (
-                    <div className="w-full h-[140px] sm:h-[156px] rounded-xl border border-line bg-surface-2 flex flex-col items-center justify-center gap-1.5 px-4">
-                      <Camera
-                        className="size-5 text-fg-muted/60"
-                        aria-hidden="true"
-                      />
-                      <span className="font-sans text-[11px] font-semibold text-fg-muted text-center">
-                        Foto bukti belum tersedia
-                      </span>
+
+                    {/* 2 tombol aksi ala Apple Maps */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => navigate(`/tiket/${selectedPin.id}`)}
+                        rightIcon={<ArrowUpRight className="size-4" />}
+                        className="w-full min-h-10"
+                      >
+                        Buka Detail
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setSheetExpanded((prev) => !prev)}
+                        rightIcon={
+                          sheetExpanded ? (
+                            <ChevronDown className="size-4" />
+                          ) : (
+                            <ChevronUp className="size-4" />
+                          )
+                        }
+                        className="w-full min-h-10"
+                      >
+                        {sheetExpanded ? "Ringkas" : "Rincian"}
+                      </Button>
                     </div>
-                  )}
 
-                  <div className="min-w-0 flex flex-col gap-1">
-                    <h2 className="font-head font-semibold text-[15px] leading-5 text-fg">
-                      {selectedPin.title} · {selectedPin.displayCode}
-                    </h2>
+                    {/* Strip ringkas 3 info (Status · Tenggat · Dukungan) */}
+                    <div className="grid grid-cols-3 divide-x divide-line border-t border-line pt-2.5 text-left">
+                      <div className="pr-2 flex flex-col gap-1 min-w-0">
+                        <span className="font-mono text-[10px] font-bold uppercase tracking-wide text-fg-muted">
+                          Status
+                        </span>
+                        <Badge status={selectedPin.status} size="sm" />
+                      </div>
+                      <div className="px-2 flex flex-col gap-0.5 min-w-0">
+                        <span className="font-mono text-[10px] font-bold uppercase tracking-wide text-fg-muted">
+                          Tenggat
+                        </span>
+                        <span
+                          className={[
+                            "font-mono font-bold text-[11px] tabular-nums truncate",
+                            SLA_TEXT_CLASS[selectedPin.slaTone],
+                          ].join(" ")}
+                        >
+                          {selectedPin.slaText}
+                        </span>
+                      </div>
+                      <div className="pl-2 flex flex-col gap-0.5 min-w-0">
+                        <span className="font-mono text-[10px] font-bold uppercase tracking-wide text-fg-muted">
+                          Dukungan
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-mono font-bold text-xs text-brand tabular-nums">
+                          <ThumbsUp className="size-3 shrink-0" aria-hidden="true" />
+                          {selectedPin.supportCount} warga
+                        </span>
+                      </div>
+                    </div>
 
-                    <p className="font-sans text-xs text-fg-muted truncate">
-                      {selectedPin.location} · {selectedPin.departmentLabel}
-                    </p>
+                    {/* Mode diperluas: foto bukti + lokasi & kode tiket lengkap */}
+                    {sheetExpanded && (
+                      <div className="flex flex-col gap-2.5 pt-2.5 border-t border-line">
+                        {selectedPin.isNsfwPendingReview ? (
+                          <div className="w-full h-36 rounded-xl border border-line bg-slate-800 flex items-center justify-center px-4">
+                            <span className="font-sans text-xs font-semibold text-slate-200 text-center">
+                              Foto disamarkan (sedang ditinjau)
+                            </span>
+                          </div>
+                        ) : selectedPin.beforePhotoUrl &&
+                          brokenPhotoUrl !== selectedPin.beforePhotoUrl ? (
+                          <img
+                            src={selectedPin.beforePhotoUrl}
+                            alt={`Foto bukti ${selectedPin.title}`}
+                            loading="lazy"
+                            decoding="async"
+                            onError={() =>
+                              setBrokenPhotoUrl(selectedPin.beforePhotoUrl ?? null)
+                            }
+                            className="w-full h-40 rounded-xl object-cover border border-line"
+                          />
+                        ) : null}
+
+                        <div className="rounded-xl bg-surface-2 border border-line px-3 py-2.5 flex flex-col gap-1.5 text-xs">
+                          <div className="flex items-start gap-2 text-fg">
+                            <MapPin className="size-3.5 text-brand shrink-0 mt-0.5" aria-hidden="true" />
+                            <span className="leading-snug">{selectedPin.location}</span>
+                          </div>
+                          <div className="flex items-center gap-2 text-fg-muted">
+                            <Building2 className="size-3.5 text-brand shrink-0" aria-hidden="true" />
+                            <span>
+                              {selectedPin.departmentLabel} ·{" "}
+                              <strong className="font-mono text-fg">{selectedPin.displayCode}</strong>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
-
-                  <div className="flex items-center justify-between gap-2 text-xs pt-1 border-t border-line/70">
-                    <span className="font-sans text-fg-muted">
-                      {selectedPin.categoryLabel}
-                    </span>
-                    <span className="font-head font-semibold text-brand shrink-0">
-                      {selectedPin.supportCount} Dukungan · Buka Detail
-                    </span>
-                  </div>
-                </Card>
+                </div>
               </div>
             )}
 
