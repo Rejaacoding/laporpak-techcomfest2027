@@ -107,6 +107,10 @@
     {
       "source": "/dinas/:path*",
       "destination": "/index.html"
+    },
+    {
+      "source": "/((?!api/|assets/|mascots/|samples/|geo/|robots\\.txt|favicon\\.ico).*)",
+      "destination": "/index.html"
     }
   ]
 }

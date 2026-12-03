@@ -34,6 +34,7 @@ const WargaLaporPage = lazy(() => import("./pages/warga/LaporPage.tsx"));
 const WargaCatatanPage = lazy(() => import("./pages/warga/CatatanPage.tsx"));
 const WargaTiketPage = lazy(() => import("./pages/warga/TiketDetailPage.tsx"));
 const WargaProfilPage = lazy(() => import("./pages/warga/ProfilPage.tsx"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage.tsx"));
 const JuryPanel = lazy(() => import("./components/jury/JuryPanel.jsx"));
 
 function RouteFallback() {
@@ -142,7 +143,7 @@ export default function App() {
                   path="/dinas/rapor"
                   element={<Navigate to="/dinas/catatan" replace />}
                 />
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
             <ProfileDrawer />
