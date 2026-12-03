@@ -71,7 +71,6 @@ export function WargaPetaPage() {
   const [chip, setChip] = useState<string>("Semua");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sheetExpanded, setSheetExpanded] = useState(false);
-  const [brokenPhotoUrl, setBrokenPhotoUrl] = useState<string | null>(null);
   const [userCoords, setUserCoords] = useState<UserCoords | null>(null);
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
   const [gpsLoading, setGpsLoading] = useState(false);
@@ -173,7 +172,6 @@ export function WargaPetaPage() {
   const handleSelectPin = useCallback((pinId: string) => {
     setSelectedId(pinId);
     setSheetExpanded(false);
-    setBrokenPhotoUrl(null);
   }, []);
 
   const handleCloseSheet = useCallback(() => {
@@ -406,14 +404,15 @@ export function WargaPetaPage() {
                     <span className="w-9 h-1 rounded-full bg-line" aria-hidden="true" />
                   </button>
 
-                  <div className="px-4 pt-1 pb-3.5 flex flex-col gap-3 overflow-y-auto">
-                    {/* Header: Judul + Subjudul + Tombol Tutup (X) */}
+                  <div className="px-4 pt-1 pb-3.5 flex flex-col gap-2.5 overflow-y-auto">
+                    {/* Header: Status badge + Judul + Subjudul + Tombol Tutup (X) */}
                     <div className="flex items-start justify-between gap-2.5">
-                      <div className="min-w-0 flex flex-col gap-0.5">
-                        <h2 className="font-head font-bold text-base leading-snug text-fg line-clamp-1">
+                      <div className="min-w-0 flex flex-col items-start gap-1">
+                        <Badge status={selectedPin.status} size="sm" />
+                        <h2 className="font-head font-bold text-[15px] leading-snug text-fg line-clamp-1">
                           {selectedPin.title}
                         </h2>
-                        <p className="font-sans text-xs text-fg-muted truncate">
+                        <p className="font-sans text-xs text-fg-muted truncate max-w-full">
                           {selectedPin.categoryLabel} · {selectedPin.departmentLabel}
                         </p>
                       </div>
@@ -455,69 +454,43 @@ export function WargaPetaPage() {
                       </Button>
                     </div>
 
-                    {/* Strip ringkas 3 info (Status · Tenggat · Dukungan) */}
-                    <div className="grid grid-cols-3 divide-x divide-line border-t border-line pt-2.5 text-left">
-                      <div className="pr-2 flex flex-col gap-1 min-w-0">
-                        <span className="font-mono text-[10px] font-bold uppercase tracking-wide text-fg-muted">
-                          Status
-                        </span>
-                        <Badge status={selectedPin.status} size="sm" />
-                      </div>
-                      <div className="px-2 flex flex-col gap-0.5 min-w-0">
+                    {/* Strip ringkas 2 kolom lega (Tenggat · Dukungan) — tidak mungkin tabrakan di HP sempit */}
+                    <div className="grid grid-cols-2 divide-x divide-line border-t border-line pt-2.5 text-left">
+                      <div className="pr-3 flex flex-col gap-0.5 min-w-0">
                         <span className="font-mono text-[10px] font-bold uppercase tracking-wide text-fg-muted">
                           Tenggat
                         </span>
                         <span
                           className={[
-                            "font-mono font-bold text-[11px] tabular-nums truncate",
+                            "font-mono font-bold text-xs tabular-nums truncate",
                             SLA_TEXT_CLASS[selectedPin.slaTone],
                           ].join(" ")}
                         >
                           {selectedPin.slaText}
                         </span>
                       </div>
-                      <div className="pl-2 flex flex-col gap-0.5 min-w-0">
+                      <div className="pl-3 flex flex-col gap-0.5 min-w-0">
                         <span className="font-mono text-[10px] font-bold uppercase tracking-wide text-fg-muted">
                           Dukungan
                         </span>
-                        <span className="inline-flex items-center gap-1 font-mono font-bold text-xs text-brand tabular-nums">
+                        <span className="inline-flex items-center gap-1 font-mono font-bold text-xs text-brand tabular-nums truncate">
                           <ThumbsUp className="size-3 shrink-0" aria-hidden="true" />
-                          {selectedPin.supportCount} warga
+                          <span>{selectedPin.supportCount} warga mengawal</span>
                         </span>
                       </div>
                     </div>
 
-                    {/* Mode diperluas: foto bukti + lokasi & kode tiket lengkap */}
+                    {/* Mode diperluas: deskripsi lokasi & instansi (foto cukup dari popup pin agar tidak dobel) */}
                     {sheetExpanded && (
-                      <div className="flex flex-col gap-2.5 pt-2.5 border-t border-line">
-                        {selectedPin.isNsfwPendingReview ? (
-                          <div className="w-full h-36 rounded-xl border border-line bg-slate-800 flex items-center justify-center px-4">
-                            <span className="font-sans text-xs font-semibold text-slate-200 text-center">
-                              Foto disamarkan (sedang ditinjau)
-                            </span>
-                          </div>
-                        ) : selectedPin.beforePhotoUrl &&
-                          brokenPhotoUrl !== selectedPin.beforePhotoUrl ? (
-                          <img
-                            src={selectedPin.beforePhotoUrl}
-                            alt={`Foto bukti ${selectedPin.title}`}
-                            loading="lazy"
-                            decoding="async"
-                            onError={() =>
-                              setBrokenPhotoUrl(selectedPin.beforePhotoUrl ?? null)
-                            }
-                            className="w-full h-40 rounded-xl object-cover border border-line"
-                          />
-                        ) : null}
-
+                      <div className="flex flex-col gap-2 pt-2.5 border-t border-line">
                         <div className="rounded-xl bg-surface-2 border border-line px-3 py-2.5 flex flex-col gap-1.5 text-xs">
                           <div className="flex items-start gap-2 text-fg">
                             <MapPin className="size-3.5 text-brand shrink-0 mt-0.5" aria-hidden="true" />
-                            <span className="leading-snug">{selectedPin.location}</span>
+                            <span className="leading-snug break-words">{selectedPin.location}</span>
                           </div>
                           <div className="flex items-center gap-2 text-fg-muted">
                             <Building2 className="size-3.5 text-brand shrink-0" aria-hidden="true" />
-                            <span>
+                            <span className="truncate">
                               {selectedPin.departmentLabel} ·{" "}
                               <strong className="font-mono text-fg">{selectedPin.displayCode}</strong>
                             </span>

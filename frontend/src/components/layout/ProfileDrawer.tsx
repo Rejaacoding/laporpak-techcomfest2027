@@ -124,7 +124,7 @@ export function ProfileDrawer() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 animate-lapor-fade"
+      className="fixed inset-0 z-[1100] flex justify-end bg-slate-950/50 animate-lapor-fade"
       role="dialog"
       aria-modal="true"
       aria-label="Profil akun LaporPAK!"

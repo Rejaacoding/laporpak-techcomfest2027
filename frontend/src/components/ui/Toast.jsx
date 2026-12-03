@@ -126,7 +126,7 @@ export function ToastProvider({ children }) {
       <div
         aria-live="polite"
         aria-atomic="true"
-        className="pointer-events-none fixed top-4 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-4 z-[60] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2"
+        className="pointer-events-none fixed top-4 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-4 z-[1300] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2"
       >
         {toasts.map((toast) => {
           const style = TOAST_STYLES[toast.type] || TOAST_STYLES.info;

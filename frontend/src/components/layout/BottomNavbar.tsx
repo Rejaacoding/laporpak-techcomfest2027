@@ -57,7 +57,7 @@ export function BottomNavbar({
     <nav
       aria-label="Navigasi bawah warga"
       className={[
-        "fixed bottom-0 inset-x-0 z-30",
+        "fixed bottom-0 inset-x-0 z-40",
         alwaysShow ? "block" : "md:hidden",
         className,
       ].join(" ")}

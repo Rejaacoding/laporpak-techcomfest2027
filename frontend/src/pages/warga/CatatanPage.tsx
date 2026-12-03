@@ -537,7 +537,7 @@ export function WargaCatatanPage() {
                 </span>
               </div>
 
-              <div className="relative h-[250px] md:h-[300px] rounded-2xl border border-line overflow-hidden shadow-card">
+              <div className="relative isolate z-0 h-[250px] md:h-[300px] rounded-2xl border border-line overflow-hidden shadow-card">
                 <CivicLeafletMap
                   clusters={mapClusters}
                   selectedClusterId={activeCluster?.id ?? null}

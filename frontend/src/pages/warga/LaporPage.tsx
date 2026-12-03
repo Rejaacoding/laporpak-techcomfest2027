@@ -583,7 +583,7 @@ function FormLaporWarga() {
               </p>
             </div>
 
-            <div className="relative h-[200px] md:h-[250px] w-full rounded-xl border border-line overflow-hidden">
+            <div className="relative isolate z-0 h-[200px] md:h-[250px] w-full rounded-xl border border-line overflow-hidden">
               <CivicLeafletMap
                 defaultCenter={[draft.lat, draft.lng]}
                 defaultZoom={16}

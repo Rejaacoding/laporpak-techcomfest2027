@@ -151,7 +151,7 @@ export function TopNavbar({
           }
         }}
         className={[
-          "h-16 w-full px-4 md:px-6 z-30",
+          "h-16 w-full px-4 md:px-6 z-40",
           "transition-[transform,opacity,background-color,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           transparentAtTop ? "fixed top-0 inset-x-0" : "sticky top-0",
           hidden ? "-translate-y-full opacity-0 pointer-events-none" : "translate-y-0 opacity-100",

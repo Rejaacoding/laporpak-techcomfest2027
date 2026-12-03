@@ -352,7 +352,7 @@ export function DinasPetaPage() {
           <div className="flex flex-col xl:flex-row items-stretch gap-5 flex-1">
             <section
               aria-label="Kanvas peta laporan wilayah Surabaya dan Sidoarjo"
-              className="relative flex-1 min-h-[460px] xl:min-h-[700px] rounded-2xl border border-line overflow-hidden shadow-card"
+              className="relative isolate z-0 flex-1 min-h-[460px] xl:min-h-[700px] rounded-2xl border border-line overflow-hidden shadow-card"
             >
               {loading && rawTickets.length === 0 ? (
                 <MapSkeleton className="h-full min-h-[460px] rounded-none border-0" />
