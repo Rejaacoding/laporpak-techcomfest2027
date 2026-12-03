@@ -165,8 +165,8 @@ const SAMPEL_KASUS: Record<string, { before: string; after: string }> = {
 };
 
 /**
- * Progressive scroll-reveal hook (MOTION 2): content stays visible without JS
- * and honors prefers-reduced-motion.
+ * Progressive scroll-reveal hook (MOTION 2): uses async IntersectionObserver only
+ * (zero synchronous getBoundingClientRect forced reflow) and honors prefers-reduced-motion.
  */
 function useScrollReveal() {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -177,16 +177,21 @@ function useScrollReveal() {
     if (!el || typeof IntersectionObserver === "undefined") return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
 
-    const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight * 0.92) {
-      setShown(true);
-      return;
-    }
-
-    setShown(false);
+    let checkedInitial = false;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
+        const entry = entries[0];
+        if (!entry) return;
+        if (!checkedInitial) {
+          checkedInitial = true;
+          if (!entry.isIntersecting && entry.boundingClientRect.top > 0) {
+            setShown(false);
+          } else {
+            observer.disconnect();
+          }
+          return;
+        }
+        if (entry.isIntersecting) {
           setShown(true);
           observer.disconnect();
         }
@@ -278,8 +283,8 @@ export function BerandaTamu() {
           src="/mascots/skyline-sby-sda.webp"
           alt=""
           aria-hidden="true"
-          width={1280}
-          height={720}
+          width={1120}
+          height={630}
           loading="eager"
           fetchPriority="high"
           decoding="async"
@@ -497,6 +502,7 @@ export function BerandaTamu() {
                     alt="Bero, maskot petugas dinas lapangan"
                     width={36}
                     height={36}
+                    loading="lazy"
                     decoding="async"
                     className="size-9 rounded-full border border-line bg-surface object-contain p-0.5 shrink-0 shadow-card"
                   />
@@ -645,6 +651,8 @@ export function BerandaTamu() {
                     aria-hidden="true"
                     width={16}
                     height={16}
+                    loading="lazy"
+                    decoding="async"
                     className="size-4 rounded-full bg-white/95 object-contain"
                   />
                   <span>Sebelum · Warga</span>
@@ -656,6 +664,8 @@ export function BerandaTamu() {
                     aria-hidden="true"
                     width={16}
                     height={16}
+                    loading="lazy"
+                    decoding="async"
                     className="size-4 rounded-full bg-white/95 object-contain"
                   />
                   <span>Sesudah · Dinas</span>
@@ -826,6 +836,7 @@ export function BerandaTamu() {
                   alt="Avatar samaran Pipit untuk warga pelapor"
                   width={44}
                   height={44}
+                  loading="lazy"
                   decoding="async"
                   className="size-11 rounded-full bg-[#FFFBF5] object-contain p-0.5 shrink-0"
                 />
@@ -955,8 +966,10 @@ export function BerandaTamu() {
               <img
                 src="/mascots/logo.webp"
                 alt="Logo LaporPAK!"
-                width={328}
-                height={166}
+                width={220}
+                height={111}
+                loading="lazy"
+                decoding="async"
                 className="h-10 w-auto object-contain shrink-0"
               />
               <p className="font-sans text-sm leading-relaxed text-fg/80 max-w-sm">

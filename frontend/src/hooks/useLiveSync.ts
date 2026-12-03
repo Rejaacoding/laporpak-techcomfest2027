@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { supabase } from "../services/supabase.ts";
+import { getSupabaseClient, isSupabaseConfigured } from "../services/supabase.ts";
 
 export interface UseLiveSyncOptions {
   /** Silent refresh callback executed on poll, tab focus, or realtime DB event */
@@ -79,30 +79,39 @@ export function useLiveSync({
     document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("focus", handleFocus);
 
-    let channel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;
-    if (supabase && realtimeTable) {
-      try {
-        channel = supabase
-          .channel(`laporpak-live-${realtimeTable}-${Math.random().toString(36).slice(2, 7)}`)
-          .on(
-            "postgres_changes",
-            { event: "*", schema: "public", table: realtimeTable },
-            () => {
-              triggerRefresh(2_500);
-            }
-          )
-          .subscribe();
-      } catch {
-        // Realtime is best-effort; interval + focus sync remains active.
-      }
+    let cancelled = false;
+    let activeClient: Awaited<ReturnType<typeof getSupabaseClient>> = null;
+    let channel: ReturnType<NonNullable<Awaited<ReturnType<typeof getSupabaseClient>>>["channel"]> | null = null;
+    if (isSupabaseConfigured && realtimeTable) {
+      getSupabaseClient()
+        .then((client) => {
+          if (cancelled || !client) return;
+          activeClient = client;
+          try {
+            channel = client
+              .channel(`laporpak-live-${realtimeTable}-${Math.random().toString(36).slice(2, 7)}`)
+              .on(
+                "postgres_changes",
+                { event: "*", schema: "public", table: realtimeTable },
+                () => {
+                  triggerRefresh(2_500);
+                }
+              )
+              .subscribe();
+          } catch {
+            // Realtime is best-effort; interval + focus sync remains active.
+          }
+        })
+        .catch(() => {});
     }
 
     return () => {
+      cancelled = true;
       window.clearInterval(pollTimer);
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("focus", handleFocus);
-      if (channel && supabase) {
-        supabase.removeChannel(channel).catch(() => {});
+      if (channel && activeClient) {
+        activeClient.removeChannel(channel).catch(() => {});
       }
     };
   }, [enabled, intervalMs, realtimeTable]);

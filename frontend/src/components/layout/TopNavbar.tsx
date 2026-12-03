@@ -85,6 +85,7 @@ export function TopNavbar({
   const highlightedTo = hoveredTo ?? activeTo;
 
   const measurePill = useCallback(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 768) return;
     const navEl = navRef.current;
     const targetEl = highlightedTo ? linkRefs.current[highlightedTo] : null;
     if (!navEl || !targetEl) {

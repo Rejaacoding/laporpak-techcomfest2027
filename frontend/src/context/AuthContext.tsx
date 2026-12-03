@@ -3,9 +3,15 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
-import { setRememberSession, supabase } from "../services/supabase.ts";
+import {
+  getSupabaseClient,
+  hasStoredSupabaseSession,
+  isSupabaseConfigured,
+  setRememberSession,
+} from "../services/supabase.ts";
 import { humanizeError } from "../utils/humanize.js";
 import {
   clearJurySessionState,
@@ -103,7 +109,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUserProfile | null>(null);
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => {
+    const { juryToken } = getJurySessionState();
+    return Boolean(juryToken) || hasStoredSupabaseSession();
+  });
+  const authSubscriptionRef = useRef<{ unsubscribe: () => void } | null>(null);
+  const mountedRef = useRef(true);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [passwordRecovery, setPasswordRecovery] = useState(() =>
     typeof window !== "undefined" ? window.location.hash.includes("type=recovery") : false
@@ -130,7 +141,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (status === 401) {
         // Token expired/invalid: sign out Supabase without touching local draft storage
         setSessionExpired(true);
-        await supabase?.auth.signOut().catch(() => {});
+        const client = await getSupabaseClient();
+        await client?.auth.signOut().catch(() => {});
       }
       setUser(null);
       setAccessToken(null);
@@ -138,79 +150,103 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  useEffect(() => {
-    let mounted = true;
-    const { juryToken, juryRole } = getJurySessionState();
+  const ensureAuthListener = useCallback(
+    async () => {
+      const client = await getSupabaseClient();
+      if (!client || !mountedRef.current) return client;
+      if (!authSubscriptionRef.current) {
+        const { data: listener } = client.auth.onAuthStateChange(
+          async (event, session) => {
+            if (!mountedRef.current) return;
+            if (event === "PASSWORD_RECOVERY") {
+              setPasswordRecovery(true);
+            }
+            if (event === "SIGNED_OUT") {
+              setUser(null);
+              setAccountEmail(null);
+              setAccessToken(null);
+              setPasswordRecovery(false);
+              return;
+            }
+            setAccountEmail(session?.user?.email ?? null);
+            const token = session?.access_token ?? null;
+            if (token) {
+              await syncWithBackend(token).catch(() => {});
+            }
+          }
+        );
+        authSubscriptionRef.current = listener.subscription;
+      }
+      return client;
+    },
+    [syncWithBackend]
+  );
 
-    if (!supabase) {
+  useEffect(() => {
+    mountedRef.current = true;
+    const { juryToken, juryRole } = getJurySessionState();
+    const shouldCheckSupabase = isSupabaseConfigured && hasStoredSupabaseSession();
+
+    if (!shouldCheckSupabase) {
       if (juryToken) {
         fetchMe(null, { juryToken, juryRole })
           .then((profile) => {
-            if (mounted) setUser(profile);
+            if (mountedRef.current) setUser(profile);
           })
           .catch(() => {})
           .finally(() => {
-            if (mounted) setLoading(false);
+            if (mountedRef.current) setLoading(false);
           });
       } else {
         setLoading(false);
       }
       return () => {
-        mounted = false;
+        mountedRef.current = false;
+        authSubscriptionRef.current?.unsubscribe();
+        authSubscriptionRef.current = null;
       };
     }
 
-    supabase.auth
-      .getSession()
-      .then(async ({ data }) => {
-        if (!mounted) return;
+    ensureAuthListener()
+      .then(async (client) => {
+        if (!mountedRef.current) return;
+        if (!client) {
+          if (juryToken) {
+            const profile = await fetchMe(null, { juryToken, juryRole }).catch(() => null);
+            if (mountedRef.current && profile) setUser(profile);
+          }
+          return;
+        }
+        const { data } = await client.auth.getSession();
+        if (!mountedRef.current) return;
         const token = data.session?.access_token ?? null;
         setAccountEmail(data.session?.user?.email ?? null);
         if (token) {
           await syncWithBackend(token).catch(() => {});
         } else if (juryToken) {
           const profile = await fetchMe(null, { juryToken, juryRole }).catch(() => null);
-          if (mounted && profile) setUser(profile);
+          if (mountedRef.current && profile) setUser(profile);
         }
       })
       .finally(() => {
-        if (mounted) setLoading(false);
+        if (mountedRef.current) setLoading(false);
       });
 
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if (!mounted) return;
-        if (event === "PASSWORD_RECOVERY") {
-          setPasswordRecovery(true);
-        }
-        if (event === "SIGNED_OUT") {
-          setUser(null);
-          setAccountEmail(null);
-          setAccessToken(null);
-          setPasswordRecovery(false);
-          return;
-        }
-        setAccountEmail(session?.user?.email ?? null);
-        const token = session?.access_token ?? null;
-        if (token) {
-          await syncWithBackend(token).catch(() => {});
-        }
-      }
-    );
-
     return () => {
-      mounted = false;
-      listener.subscription.unsubscribe();
+      mountedRef.current = false;
+      authSubscriptionRef.current?.unsubscribe();
+      authSubscriptionRef.current = null;
     };
-  }, [syncWithBackend]);
+  }, [ensureAuthListener, syncWithBackend]);
 
   const signInWithPassword = useCallback(
     async (email: string, password: string, rememberMe = true) => {
-      if (!supabase) {
+      const client = await ensureAuthListener();
+      if (!client) {
         throw new Error("Layanan autentikasi belum dikonfigurasi.");
       }
       setRememberSession(rememberMe);
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await client.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
@@ -228,15 +264,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       return profile;
     },
-    [syncWithBackend]
+    [ensureAuthListener, syncWithBackend]
   );
 
   const signUpWarga = useCallback(
     async (email: string, password: string) => {
-      if (!supabase) {
+      const client = await ensureAuthListener();
+      if (!client) {
         throw new Error("Layanan autentikasi belum dikonfigurasi.");
       }
-      const { data, error } = await supabase.auth.signUp({
+      const { data, error } = await client.auth.signUp({
         email: email.trim(),
         password,
       });
@@ -250,14 +287,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const profile = await syncWithBackend(token);
       return { needsEmailConfirm: false, profile: profile || undefined };
     },
-    [syncWithBackend]
+    [ensureAuthListener, syncWithBackend]
   );
 
   const signInWithGoogle = useCallback(async () => {
-    if (!supabase) {
+    const client = await ensureAuthListener();
+    if (!client) {
       throw new Error("Layanan autentikasi belum dikonfigurasi.");
     }
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { error } = await client.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/login`,
@@ -266,46 +304,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (error) {
       throw new Error(humanizeError(error));
     }
-  }, []);
+  }, [ensureAuthListener]);
 
   const requestPasswordReset = useCallback(async (email: string) => {
-    if (!supabase) {
+    const client = await ensureAuthListener();
+    if (!client) {
       throw new Error("Layanan autentikasi belum dikonfigurasi.");
     }
     const redirectTo =
       typeof window !== "undefined"
         ? `${window.location.origin}/login?mode=recovery`
         : undefined;
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
       redirectTo,
     });
     if (error) {
       throw new Error(humanizeError(error));
     }
-  }, []);
+  }, [ensureAuthListener]);
 
   const updatePassword = useCallback(async (newPassword: string) => {
-    if (!supabase) {
+    const client = await ensureAuthListener();
+    if (!client) {
       throw new Error("Layanan autentikasi belum dikonfigurasi.");
     }
-    const { error } = await supabase.auth.updateUser({
+    const { error } = await client.auth.updateUser({
       password: newPassword,
     });
     if (error) {
       throw new Error(humanizeError(error));
     }
     setPasswordRecovery(false);
-  }, []);
+  }, [ensureAuthListener]);
 
   const signOut = useCallback(async () => {
-    await supabase?.auth.signOut().catch(() => {});
+    if (isSupabaseConfigured && (accessToken || hasStoredSupabaseSession())) {
+      const client = await getSupabaseClient();
+      await client?.auth.signOut().catch(() => {});
+    }
     clearJurySessionState();
     setUser(null);
     setAccountEmail(null);
     setAccessToken(null);
     setSessionExpired(false);
     setPasswordRecovery(false);
-  }, []);
+  }, [accessToken]);
 
   const switchJuryRole = useCallback(
     async (roleKey: string, juryTokenOverride?: string) => {
