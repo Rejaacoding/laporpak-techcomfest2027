@@ -64,13 +64,13 @@ const SYARAT_LAPOR = [
   },
   {
     icon: MapPin,
-    judul: "GPS akurat <= 50 meter",
-    detail: "Koordinat presisi dikirim ke dinas, lalu dibulatkan sekitar 11 m di peta umum.",
+    judul: "Lokasi otomatis akurat",
+    detail: "Titik GPS presisi (radius <= 50 m) dikirim ke petugas lapangan, lalu dibulatkan sekitar 11 m di peta umum agar rumah tetap aman.",
   },
   {
     icon: ShieldCheck,
     judul: "Identitas tetap samaran",
-    detail: "Data bawaan foto (EXIF) dihapus otomatis dan hanya alias acak yang tampil.",
+    detail: "Info perangkat dan metadata foto dihapus otomatis. Publik dan dinas hanya melihat nama samaran acak.",
   },
 ];
 
@@ -212,12 +212,12 @@ export function LaporPerluMasuk() {
                         {cat.label}
                       </p>
                       <p className="font-sans text-xs text-fg-muted">
-                        Diteruskan ke {DINAS_BY_CATEGORY[cat.code] || "Instansi Mitra"}
+                        Diteruskan otomatis ke {DINAS_BY_CATEGORY[cat.code] || "Instansi Mitra"} (Surabaya / Sidoarjo sesuai GPS)
                       </p>
                     </div>
                   </div>
                   <span className="font-mono text-xs font-semibold text-fg-muted shrink-0">
-                    {cat.slaHours}j
+                    {cat.slaHours >= 168 ? "7 hari" : `${cat.slaHours} jam`}
                   </span>
                 </li>
               ))}

@@ -121,14 +121,14 @@ export function BottomNavbar({
           </div>
         )}
 
-        {/* 4. Catatan */}
+        {/* 4. Kinerja Dinas */}
         <Link
           to="/catatan"
           aria-current={resolvedActive === "rapor" ? "page" : undefined}
           className={tabClass(resolvedActive === "rapor")}
         >
           <BarChart3 className="size-[19px] shrink-0" aria-hidden="true" />
-          <span className="font-sans text-[11px] leading-[14px]">Catatan</span>
+          <span className="font-sans text-[11px] leading-[14px]">Kinerja</span>
         </Link>
 
         {/* 5. Profil: arahkan langsung ke halaman /profil lengkap */}

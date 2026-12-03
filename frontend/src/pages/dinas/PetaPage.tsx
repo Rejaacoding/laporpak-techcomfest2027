@@ -42,6 +42,7 @@ import {
   computeDinasQueueCounts,
   mapDinasTicketsToRows,
   mapRaporResponse,
+  resolveDepartmentMeta,
 } from "../../utils/ticketMappers.ts";
 import type {
   ApiDinasTicket,
@@ -237,6 +238,9 @@ export function DinasPetaPage() {
 
   const counts = useMemo(() => computeDinasQueueCounts(rows), [rows]);
   const departmentName = user?.departmentName || "Dinas PU Bina Marga & Pematusan";
+  const departmentMeta = resolveDepartmentMeta(
+    user?.departmentId || departmentName
+  );
   const profileLabel = user?.departmentShortName
     ? `Admin · ${user.departmentShortName}`
     : "Admin · Dinas";
@@ -287,7 +291,8 @@ export function DinasPetaPage() {
       <div className="max-w-[1440px] w-full mx-auto flex-1 flex flex-col lg:flex-row">
         <DinasSidebar
           departmentName={departmentName}
-          regionLabel="Kota Surabaya & Kab. Sidoarjo"
+          regionLabel={departmentMeta.regionLabel}
+          scopeLabel={departmentMeta.scope}
           isVerifiedPartner
           integrityScore={
             rapor?.departments.find((department) => department.id === user?.departmentId)

@@ -651,26 +651,35 @@ function BerandaWargaMasuk() {
                 </div>
               </div>
 
-              <div className="relative z-10 grid grid-cols-3 w-full rounded-2xl border border-line/85 bg-surface/95 backdrop-blur-md divide-x divide-line shadow-card">
-                <div className="px-3 py-2.5 flex flex-col items-center text-center gap-0.5">
+              <div className="relative z-10 grid grid-cols-3 w-full rounded-2xl border border-line/85 bg-surface/95 backdrop-blur-md divide-x divide-line shadow-card overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOnlyPendingValidation(false);
+                    listSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                  className="px-3 py-2.5 flex flex-col items-center text-center gap-0.5 hover:bg-brand-soft/40 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  title="Lihat semua laporan aktif di bawah"
+                >
                   <span className="font-head font-bold text-lg sm:text-xl leading-tight tabular-nums text-brand">
                     {counters.active}
                   </span>
                   <span className="font-sans font-medium text-[11px] sm:text-xs text-fg-muted">
                     Aktif
                   </span>
-                </div>
+                </button>
                 <button
                   type="button"
                   onClick={jumpToUjiPublik}
-                  className="px-3 py-2.5 flex flex-col items-center text-center gap-0.5 hover:bg-orange-50/70 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-none"
-                  title="Lihat perbaikan dinas yang menunggu Uji Publik"
+                  className="px-3 py-2.5 flex flex-col items-center text-center gap-0.5 bg-orange-50/45 hover:bg-orange-50 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  title="Bantu cek perbaikan dinas yang menunggu konfirmasi warga"
                 >
                   <span className="font-head font-bold text-lg sm:text-xl leading-tight tabular-nums text-orange-700">
                     {counters.pending}
                   </span>
-                  <span className="font-sans font-medium text-[11px] sm:text-xs text-fg-muted">
-                    Uji Publik
+                  <span className="inline-flex items-center gap-0.5 font-sans font-semibold text-[11px] sm:text-xs text-orange-800">
+                    <span>Cek Warga</span>
+                    <ChevronRight className="size-3 shrink-0" aria-hidden="true" />
                   </span>
                 </button>
                 <div className="px-3 py-2.5 flex flex-col items-center text-center gap-0.5">
@@ -806,7 +815,7 @@ function BerandaWargaMasuk() {
                 to="/catatan"
                 className="inline-flex items-center gap-1 font-head text-xs font-semibold text-brand hover:underline"
               >
-                <span>Papan Kinerja</span>
+                <span>Kinerja Dinas</span>
                 <ChevronRight className="size-3.5" aria-hidden="true" />
               </Link>
             </div>
@@ -892,7 +901,7 @@ function BerandaWargaMasuk() {
                     : "text-fg-muted hover:text-fg",
                 ].join(" ")}
               >
-                Uji Publik ({counters.pending})
+                Cek Warga ({counters.pending})
               </button>
             </div>
           </div>

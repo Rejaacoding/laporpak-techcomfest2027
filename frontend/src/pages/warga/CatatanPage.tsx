@@ -43,10 +43,10 @@ const KPI_TONE_CLASSES: Record<string, string> = {
 };
 
 const FORMULA_POINTS = [
-  "Setiap instansi mitra memulai dari standar nilai 80 (skala 0 sampai 100).",
-  "Laporan otomatis dibagi berdasarkan titik GPS: wilayah Kota Surabaya masuk dinas Surabaya, wilayah Kab. Sidoarjo masuk dinas Sidoarjo.",
-  "Selesai tepat waktu mendapat +2 poin setelah warga sekitar memverifikasi hasil di lokasi (tutup otomatis 72 jam bernilai 0).",
-  "Melewati batas waktu memotong -3 poin (-6 jika laporan mendapat >= 10 dukungan warga), dan eskalasi pengawasan memotong -5 poin.",
+  "Setiap instansi mulai dari nilai dasar 80 (skala 0 sampai 100).",
+  "Titik GPS laporan otomatis memisahkan tujuan: wilayah Kota Surabaya masuk dinas Surabaya, wilayah Kab. Sidoarjo masuk dinas Sidoarjo.",
+  "Perbaikan selesai tepat waktu dan dikonfirmasi warga mendapat +2 poin. Jika tidak ada bantahan selama 72 jam, tiket ditutup otomatis (0 poin).",
+  "Terlambat melewati tenggat memotong -3 poin (atau -6 poin jika didukung >= 10 warga), dan kasus yang dieskalasi memotong -5 poin.",
 ];
 
 function getPerformanceStanding(score: number): {
@@ -119,7 +119,7 @@ function renderDinasBadges(dinas: RaporDinasCardView) {
         size="sm"
         icon={<ShieldCheck className="size-3" aria-hidden="true" />}
       >
-        Rasio Pengalihan &amp; Penolakan Sehat
+        Penanganan &amp; Rujukan Wajar
       </Badge>
     );
   }

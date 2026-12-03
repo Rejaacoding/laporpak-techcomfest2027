@@ -32,6 +32,8 @@ export interface DinasSidebarProps {
   departmentName?: string;
   /** Cakupan wilayah layanan */
   regionLabel?: string;
+  /** Ringkasan bidang tanggung jawab instansi */
+  scopeLabel?: string;
   /** Status verifikasi mitra */
   isVerifiedPartner?: boolean;
   /** Skor integritas dinas (0–100, default awal mitra 80) */
@@ -117,7 +119,8 @@ function getScoreVisuals(score: number) {
  */
 export function DinasSidebar({
   departmentName = "Dinas PU Bina Marga & Pematusan",
-  regionLabel = "Kota Surabaya & Kab. Sidoarjo",
+  regionLabel = "Kota Surabaya",
+  scopeLabel,
   isVerifiedPartner = true,
   integrityScore = 84,
   activeFilter,
@@ -157,9 +160,14 @@ export function DinasSidebar({
           <h2 className="font-head font-semibold text-base leading-[22px] text-fg">
             {departmentName}
           </h2>
-          <p className="font-sans text-xs leading-4 text-fg-muted">
+          <p className="font-sans text-xs font-medium leading-4 text-brand">
             {regionLabel}
           </p>
+          {scopeLabel && (
+            <p className="font-sans text-[11px] leading-4 text-fg-muted">
+              Bidang: {scopeLabel}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-col gap-2 pt-0.5">

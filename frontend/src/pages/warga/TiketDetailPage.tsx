@@ -929,9 +929,13 @@ export function WargaTiketPage() {
                       Kartu PNG
                     </Button>
                   </div>
-                  {!detail.uiFlags.canSupport && disabledReasons.support && (
+                  {!detail.uiFlags.canSupport && disabledReasons.support ? (
                     <p className="font-sans text-[11px] text-fg-muted">
                       {disabledReasons.support}
+                    </p>
+                  ) : (
+                    <p className="font-sans text-[11px] text-fg-muted leading-snug">
+                      Dukung untuk dorong prioritas: jika &gt;= 10 warga mendukung, denda keterlambatan dinas menjadi 2x lipat.
                     </p>
                   )}
                 </div>
@@ -957,8 +961,8 @@ export function WargaTiketPage() {
                       Kartu PNG
                     </Button>
                   </div>
-                  <p className="font-sans text-[11px] text-fg-muted text-center">
-                    Masuk sebagai warga untuk ikut mendukung prioritas atau menilai hasil perbaikan.
+                  <p className="font-sans text-[11px] text-fg-muted text-center leading-snug">
+                    Masuk sebagai warga untuk ikut mendorong prioritas (&gt;= 10 dukungan gandakan penalti dinas jika terlambat) atau menilai hasil perbaikan.
                   </p>
                 </div>
               )}
@@ -972,11 +976,10 @@ export function WargaTiketPage() {
               <Card density="none" className="p-4 md:p-5 flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-head font-semibold text-base text-fg">
-                    Kuorum Cek Warga
+                    Cek Hasil Perbaikan Warga (Uji Publik)
                   </h2>
                   <span className="font-mono text-xs font-bold text-brand tabular-nums">
-                    {quorum.currentWeight} / {quorum.targetWeight} poin ·{" "}
-                    {quorum.uniqueValidators}/{quorum.minValidators} warga
+                    {quorum.uniqueValidators}/{quorum.minValidators} warga cek · Bobot {quorum.currentWeight}/{quorum.targetWeight}
                   </span>
                 </div>
 
@@ -998,18 +1001,16 @@ export function WargaTiketPage() {
                   />
                 </div>
 
-                <p className="font-sans text-xs text-fg-muted">
-                  {quorum.hasEarlySupporter
-                    ? "Kuorum 2.0 poin karena ada pendukung awal laporan."
-                    : quorum.targetWeight >= 3
-                      ? "Kuorum diperketat ke 3.0 poin / 3 warga karena belum ada pendukung awal."
-                      : "Kuorum 2.0 poin dari minimal 2 akun warga berbeda."}
+                <p className="font-sans text-xs text-fg-muted leading-relaxed">
+                  {quorum.targetWeight >= 3
+                    ? "Butuh minimal 3 warga sekitar (jarak <= 100 m dari lokasi) untuk memastikan perbaikan benar beres sebelum tiket ditutup tuntas."
+                    : "Butuh minimal 2 warga sekitar (jarak <= 100 m dari lokasi) untuk memastikan perbaikan benar beres sebelum tiket ditutup tuntas."}
                 </p>
 
                 {coolingHold && (
                   <div className="rounded-xl border border-sky-200 bg-semantic-info-soft p-3 text-xs text-semantic-info">
-                    Suara warga sudah cukup — menunggu masa tayang publik hingga{" "}
-                    {formatWib(quorum.coolingEndsAt)} sebelum dikunci agar transparan.
+                    Konfirmasi warga sudah cukup — hasil perbaikan tetap tayang terbuka hingga{" "}
+                    {formatWib(quorum.coolingEndsAt)} sebelum resmi ditutup tuntas.
                   </div>
                 )}
 
@@ -1232,10 +1233,9 @@ export function WargaTiketPage() {
 
             {!gpsReady && isPending && (
               <Card density="none" className="p-3 border-amber-200 !bg-amber-50">
-                <p className="font-sans text-xs text-amber-900">
+                <p className="font-sans text-xs text-amber-900 leading-relaxed">
                   <Clock className="mr-1 inline size-3.5" aria-hidden="true" />
-                  Kunci GPS untuk tombol Sudah Beres / Klaim Palsu aktif. Pelapor pada
-                  jendela 48–72 jam dapat konfirmasi tanpa GPS.
+                  Tekan <strong>Kunci Lokasi Saya</strong> di dekat lokasi (maks. 100 m) agar tombol <strong>Sudah Beres</strong> atau <strong>Klaim Palsu</strong> aktif. Khusus pelapor, konfirmasi dibuka tanpa GPS setelah 48 jam.
                 </p>
               </Card>
             )}
@@ -1249,10 +1249,10 @@ export function WargaTiketPage() {
                   </span>
                   <div className="min-w-0">
                     <h2 className="font-head font-bold text-sm sm:text-base text-fg leading-snug">
-                      Rantai Segel Audit Publik (SHA-256)
+                      Riwayat Tersegel Anti-Rekayasa
                     </h2>
                     <p className="font-sans text-xs text-fg-muted leading-relaxed">
-                      Setiap langkah terhubung dengan segel digital dari awal hingga tuntas agar tidak ada jam atau status yang bisa diubah diam-diam.
+                      Setiap langkah dikunci berurutan dengan segel digital (SHA-256) agar jam laporan dan status tidak bisa diubah diam-diam.
                     </p>
                   </div>
                 </div>
@@ -1268,7 +1268,7 @@ export function WargaTiketPage() {
                 >
                   {audit
                     ? audit.verifiedChain
-                      ? `100% Utuh · ${audit.totalEntries} Tahap`
+                      ? `100% Asli · ${audit.totalEntries} Tahap`
                       : `Anomali #${(audit.tamperedAtIndex ?? 0) + 1}`
                     : `${timelineEntries.length} Tahap Tersegel`}
                 </Badge>
@@ -1286,7 +1286,7 @@ export function WargaTiketPage() {
                   <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
                   <span>
                     {audit.verifiedChain
-                      ? `Verifikasi selesai — seluruh ${audit.totalEntries} catatan dari GENESIS hingga status terakhir cocok 100% tanpa perubahan diam-diam.`
+                      ? `Pengecekan selesai — seluruh ${audit.totalEntries} catatan riwayat dari awal hingga status terakhir cocok 100% tanpa perubahan diam-diam.`
                       : `Peringatan — terdeteksi perubahan tidak sah pada catatan ke-${(audit.tamperedAtIndex ?? 0) + 1}.`}
                   </span>
                 </div>
@@ -1301,11 +1301,11 @@ export function WargaTiketPage() {
                     <Lock className="size-3" />
                   </span>
                   <div className="rounded-xl border border-dashed border-line bg-surface-2/50 px-3 py-2 flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-bold text-fg">
-                      GENESIS · Awal Rantai Segel
+                    <span className="font-head text-xs font-semibold text-fg">
+                      Titik Awal Segel Laporan
                     </span>
                     <span className="font-mono text-[10px] text-fg-muted">
-                      SHA-256
+                      Segel SHA-256
                     </span>
                   </div>
                 </li>
@@ -1345,7 +1345,7 @@ export function WargaTiketPage() {
                         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[10px] font-mono text-fg-muted">
                           <span>{entry.actorDisplayLabel || "Sistem LaporPAK!"}</span>
                           <span className="rounded bg-surface-2 px-1.5 py-0.5 text-fg">
-                            #{(entry.currentHash || "").slice(0, 14)}…
+                            Segel #{(entry.currentHash || "").slice(0, 10)}…
                           </span>
                         </div>
                       </div>
@@ -1363,7 +1363,7 @@ export function WargaTiketPage() {
                   onClick={handleVerifyAudit}
                   className="w-full min-h-11"
                 >
-                  Verifikasi Keaslian Log
+                  Cek Keaslian Riwayat
                 </Button>
                 <Button
                   variant="primary"

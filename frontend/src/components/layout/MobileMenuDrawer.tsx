@@ -22,11 +22,11 @@ export interface ResolvedNavItem extends TopNavbarNavItem {
 }
 
 export const DEFAULT_NAV_ITEMS: TopNavbarNavItem[] = [
-  { to: "/", label: "Peta Laporan" },
-  { to: "/peta", label: "Peta Laporan", guestOnly: true },
+  { to: "/", label: "Beranda" },
+  { to: "/peta", label: "Peta Laporan", citizenOnly: true },
   { to: "/lapor", label: "Buat Laporan", citizenOnly: true },
   { to: "/dinas", label: "Antrean Dinas", roles: ["ADMIN_DINAS"] },
-  { to: "/catatan", label: "Catatan" },
+  { to: "/catatan", label: "Kinerja Dinas" },
   { to: "/profil", label: "Profil", guestOnly: true },
 ];
 
@@ -51,8 +51,8 @@ export function resolveVisibleNavItems(
             ? "/dinas/catatan"
             : item.to;
       const itemLabel =
-        item.to === "/" && !user && item.label === "Peta Laporan"
-          ? "Beranda"
+        item.to === "/" && user?.role === "ADMIN_DINAS"
+          ? "Peta Laporan"
           : item.label;
       return { ...item, targetTo, itemLabel };
     });

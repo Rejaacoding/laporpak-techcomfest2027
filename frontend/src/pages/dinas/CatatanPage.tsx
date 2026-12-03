@@ -18,6 +18,7 @@ import { getRapor, listDinasTickets, onJuryEvent } from "../../services/api.js";
 import {
   computeDinasQueueCounts,
   mapRaporResponse,
+  resolveDepartmentMeta,
   type ApiRaporResponse,
   type RaporDinasCardView,
 } from "../../utils/ticketMappers.ts";
@@ -36,9 +37,9 @@ const STAT_TONE_CLASSES: Record<string, string> = {
 };
 
 const REGION_OPTIONS = [
-  { value: "ALL", label: "Peta: Surabaya & Sidoarjo" },
-  { value: "Surabaya", label: "Peta: Kota Surabaya" },
-  { value: "Sidoarjo", label: "Peta: Kab. Sidoarjo" },
+  { value: "ALL", label: "Wilayah: Surabaya & Sidoarjo" },
+  { value: "Surabaya", label: "Wilayah: Kota Surabaya" },
+  { value: "Sidoarjo", label: "Wilayah: Kab. Sidoarjo" },
 ];
 
 const FORMULA_TEXT =
@@ -111,7 +112,22 @@ export function DinasCatatanPage({ showSidebar = true }: DinasCatatanPageProps) 
     [apiRapor, selectedRegion]
   );
 
-  const departments = mapped?.departments ?? [];
+  const allDepartments = mapped?.departments ?? [];
+  const departments = useMemo(() => {
+    const filtered =
+      selectedRegion === "ALL"
+        ? allDepartments
+        : allDepartments.filter(
+            (d) =>
+              (selectedRegion === "Surabaya" && d.region === "SURABAYA") ||
+              (selectedRegion === "Sidoarjo" && d.region === "SIDOARJO")
+          );
+    return [...filtered].sort((a, b) => {
+      if (a.id === user?.departmentId) return -1;
+      if (b.id === user?.departmentId) return 1;
+      return b.score - a.score;
+    });
+  }, [allDepartments, selectedRegion, user?.departmentId]);
   const clusters = mapped?.clusters ?? [];
   const mapClusters = useMemo(
     () =>
@@ -138,11 +154,14 @@ export function DinasCatatanPage({ showSidebar = true }: DinasCatatanPageProps) 
   );
 
   const departmentName = user?.departmentName || "Dinas PU Bina Marga & Pematusan";
+  const departmentMeta = resolveDepartmentMeta(
+    user?.departmentId || departmentName
+  );
   const profileLabel = user?.role === "ADMIN_DINAS"
     ? `Admin · ${user.departmentShortName || "Dinas"}`
     : user?.aliasName;
   const myScore =
-    departments.find((department) => department.id === user?.departmentId)?.score ??
+    allDepartments.find((department) => department.id === user?.departmentId)?.score ??
     80;
 
   const handleResetFilters = () => {
@@ -182,7 +201,8 @@ export function DinasCatatanPage({ showSidebar = true }: DinasCatatanPageProps) 
         {showSidebar && user?.role === "ADMIN_DINAS" && (
           <DinasSidebar
             departmentName={departmentName}
-            regionLabel="Kota Surabaya & Kab. Sidoarjo"
+            regionLabel={departmentMeta.regionLabel}
+            scopeLabel={departmentMeta.scope}
             isVerifiedPartner
             integrityScore={myScore}
             activeFilter="ALL"
@@ -201,11 +221,11 @@ export function DinasCatatanPage({ showSidebar = true }: DinasCatatanPageProps) 
             <header className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
               <div className="flex flex-col gap-1 min-w-0">
                 <h1 className="font-head font-bold text-2xl md:text-[30px] md:leading-9 text-fg">
-                  Catatan
+                  Kinerja Dinas
                 </h1>
                 <p className="font-sans text-sm leading-5 text-fg-muted">
-                  Papan transparansi publik instansi mitra Kota Surabaya &amp;
-                  Kab. Sidoarjo · Diperbarui otomatis setiap transaksi selesai
+                  Papan transparansi publik 8 instansi Kota Surabaya &amp;
+                  Kab. Sidoarjo · Instansi Anda ditandai di posisi paling awal
                 </p>
               </div>
 
@@ -323,21 +343,37 @@ export function DinasCatatanPage({ showSidebar = true }: DinasCatatanPageProps) 
                     const hasWarnings =
                       showOutOfScope || showSpam || dinas.isChronicOverdue;
 
+                    const isMyDepartment = dinas.id === user?.departmentId;
                     return (
                       <Card
                         key={dinas.id}
                         density="none"
                         className={[
                           "p-[18px] flex flex-col justify-between gap-3",
-                          isMidScore ? "!border-amber-200" : "",
-                          isLowScore ? "!border-red-300" : "",
+                          isMyDepartment
+                            ? "!border-brand ring-1 ring-brand/25"
+                            : isMidScore
+                              ? "!border-amber-200"
+                              : isLowScore
+                                ? "!border-red-300"
+                                : "",
                         ].join(" ")}
                       >
                         <div className="flex flex-col gap-3">
                           <div className="flex items-start justify-between gap-2.5">
-                            <div className="flex flex-col gap-0.5 min-w-0">
+                            <div className="flex flex-col gap-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {isMyDepartment && (
+                                  <Badge variant="brand" size="sm" icon={null}>
+                                    Instansi Anda
+                                  </Badge>
+                                )}
+                                <span className="rounded-full bg-surface-2 px-2 py-0.5 font-sans text-[10px] font-semibold text-fg-muted">
+                                  {dinas.regionLabel}
+                                </span>
+                              </div>
                               <h3 className="font-head font-semibold text-[15px] leading-5 text-fg">
-                                {dinas.name}
+                                {dinas.fullName}
                               </h3>
                               <p className="font-sans text-xs leading-4 text-fg-muted">
                                 {dinas.scope}
@@ -388,7 +424,7 @@ export function DinasCatatanPage({ showSidebar = true }: DinasCatatanPageProps) 
                               size="sm"
                               icon={<ShieldCheck className="size-3" />}
                             >
-                              Rasio Sehat · Tidak Ada Peringatan
+                              Rasio Penanganan Sehat
                             </Badge>
                           )}
 
@@ -469,13 +505,13 @@ export function DinasCatatanPage({ showSidebar = true }: DinasCatatanPageProps) 
                             TERLAMBAT / PENGAWASAN
                           </th>
                           <th className="py-3 px-4 w-[140px] font-mono font-bold text-[11px] leading-4 text-fg-muted">
-                            TERLAMBAT PARAH
+                            TUNGGAKAN PARAH
                           </th>
                           <th className="py-3 px-4 w-[165px] font-mono font-bold text-[11px] leading-4 text-fg-muted">
                             DIALIHKAN %
                           </th>
                           <th className="py-3 pl-4 pr-5 w-[165px] font-mono font-bold text-[11px] leading-4 text-fg-muted">
-                            TOLAK LAPORAN %
+                            DITOLAK SPAM %
                           </th>
                         </tr>
                       </thead>
@@ -517,7 +553,7 @@ export function DinasCatatanPage({ showSidebar = true }: DinasCatatanPageProps) 
                                     icon={null}
                                     className="!bg-red-100 !text-red-800 !border-red-200 font-mono"
                                   >
-                                    Ya (Kronis)
+                                    Ya (&gt;3 hari lewat)
                                   </Badge>
                                 ) : (
                                   <span className="font-mono font-medium text-[13px] text-fg-muted">

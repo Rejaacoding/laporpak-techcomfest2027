@@ -281,6 +281,65 @@ const DEPARTMENT_SCOPES: Record<string, string> = {
   SATPOLPP_SDA: "Reklame Liar, Bangunan & Ketertiban",
 };
 
+const BASE_AGENCY_NAME_BY_CATEGORY: Record<string, string> = {
+  JALAN_AMBLES: "Dinas PU Bina Marga",
+  SALURAN_TERSUMBAT: "Dinas PU Bina Marga",
+  JALAN_BERLUBANG: "Dinas PU Bina Marga",
+  KABEL_MENJUNTAI: "Dinas Perhubungan",
+  PJU_MATI: "Dinas Perhubungan",
+  POHON_TUMBANG: "Dinas Lingkungan Hidup",
+  SAMPAH_LIAR: "Dinas Lingkungan Hidup",
+  REKLAME_LIAR: "Satpol PP",
+};
+
+/** Resolve region label and scope for an ADMIN_DINAS account (8 regional agencies). */
+export function resolveDepartmentMeta(
+  departmentCodeOrId?: string | null
+): {
+  region: "SURABAYA" | "SIDOARJO";
+  regionLabel: "Kota Surabaya" | "Kab. Sidoarjo";
+  scope: string;
+} {
+  const key = String(departmentCodeOrId || "")
+    .trim()
+    .toUpperCase()
+    .replace(/^DEPT[-_]/, "");
+  const isSidoarjo = key.endsWith("_SDA") || key.includes("SIDOARJO");
+  const region: "SURABAYA" | "SIDOARJO" = isSidoarjo ? "SIDOARJO" : "SURABAYA";
+  const regionLabel = isSidoarjo ? "Kab. Sidoarjo" : "Kota Surabaya";
+  const baseKey = key.replace(/_(SBY|SDA)$/, "");
+  const scope =
+    DEPARTMENT_SCOPES[key] ||
+    DEPARTMENT_SCOPES[baseKey] ||
+    "Penanganan Infrastruktur Publik";
+  return { region, regionLabel, scope };
+}
+
+/** Preview auto-routing agency and deadline for citizen report form before submission. */
+export function previewRoutingForReport(
+  categoryCode: string,
+  lat: number,
+  lng: number
+): {
+  agencyName: string;
+  regionLabel: "Kota Surabaya" | "Kab. Sidoarjo";
+  deadlineLabel: string;
+} {
+  const region = inferRegionFromCoords(lat, lng);
+  const regionLabel = region === "Sidoarjo" ? "Kab. Sidoarjo" : "Kota Surabaya";
+  const baseAgency =
+    BASE_AGENCY_NAME_BY_CATEGORY[categoryCode] || "Instansi Mitra";
+  const category = CATEGORY_BY_CODE.get(categoryCode);
+  const slaHours = Number(category?.slaHours ?? 72);
+  const deadlineLabel =
+    slaHours >= 168 ? "7 hari" : `${slaHours} jam`;
+  return {
+    agencyName: `${baseAgency} ${regionLabel}`,
+    regionLabel,
+    deadlineLabel,
+  };
+}
+
 const CLUSTER_BUCKET_DEG = 0.02;
 
 function clampPercent(value: number): number {

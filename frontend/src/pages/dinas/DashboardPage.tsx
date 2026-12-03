@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Filter, RefreshCw, Search } from "lucide-react";
+import { ChevronDown, RefreshCw, Search } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.tsx";
 import { TopNavbar, DinasSidebar } from "../../components/layout/index.ts";
 import type { DinasQueueFilterKey } from "../../components/layout/index.ts";
@@ -23,6 +23,7 @@ import {
   computeDinasQueueCounts,
   mapDinasTicketsToRows,
   mapRaporResponse,
+  resolveDepartmentMeta,
 } from "../../utils/ticketMappers.ts";
 import type {
   ApiDinasTicket,
@@ -33,11 +34,8 @@ import type {
   TicketActionItem,
   TicketStatusCode,
 } from "../../utils/ticketMappers.ts";
-import { TICKET_STATUSES } from "../../constants/designTokens.js";
+import { CATEGORIES, TICKET_STATUSES } from "../../constants/designTokens.js";
 
-type RegionFilter = "ALL" | "Surabaya" | "Sidoarjo";
-
-const REGION_CYCLE: RegionFilter[] = ["ALL", "Surabaya", "Sidoarjo"];
 const VALID_STATUS_FILTERS: DinasQueueFilterKey[] = [
   "ALL",
   "OVERDUE",
@@ -68,7 +66,7 @@ export function DinasDashboardPage() {
       : "ALL"
   );
   const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
-  const [regionFilter, setRegionFilter] = useState<RegionFilter>("ALL");
+  const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [selectedAction, setSelectedAction] = useState<{
     ticket: DinasTicketViewRow;
     action: TicketActionItem;
@@ -139,6 +137,23 @@ export function DinasDashboardPage() {
     [searchParams, setSearchParams]
   );
 
+  const categoryOptions = useMemo(() => {
+    const countsByCategory = new Map<string, number>();
+    for (const row of rows) {
+      countsByCategory.set(row.category, (countsByCategory.get(row.category) || 0) + 1);
+    }
+    const present = CATEGORIES.filter((category: { code: string }) =>
+      countsByCategory.has(category.code)
+    ).map((category: { code: string; label: string }) => ({
+      code: category.code,
+      label: `${category.label} (${countsByCategory.get(category.code) || 0})`,
+    }));
+    return [
+      { code: "ALL", label: `Semua Kategori (${rows.length})` },
+      ...present,
+    ];
+  }, [rows]);
+
   const filteredTickets = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return rows.filter((ticket) => {
@@ -147,7 +162,7 @@ export function DinasDashboardPage() {
       } else if (activeFilter !== "ALL" && ticket.status !== activeFilter) {
         return false;
       }
-      if (regionFilter !== "ALL" && ticket.region !== regionFilter) return false;
+      if (categoryFilter !== "ALL" && ticket.category !== categoryFilter) return false;
       if (!query) return true;
       return (
         ticket.displayCode.toLowerCase().includes(query) ||
@@ -156,7 +171,7 @@ export function DinasDashboardPage() {
         ticket.location.toLowerCase().includes(query)
       );
     });
-  }, [rows, activeFilter, regionFilter, searchQuery]);
+  }, [rows, activeFilter, categoryFilter, searchQuery]);
 
   const disputedTicket = useMemo(
     () => rows.find((ticket) => ticket.status === "DISPUTED") || null,
@@ -216,11 +231,6 @@ export function DinasDashboardPage() {
     ];
   }, [activeRows, rows, rapor, user?.departmentId]);
 
-  const handleCycleRegion = () => {
-    const index = REGION_CYCLE.indexOf(regionFilter);
-    setRegionFilter(REGION_CYCLE[(index + 1) % REGION_CYCLE.length]);
-  };
-
   const applyServerActionPatch = useCallback(
     (
       ticketId: string,
@@ -254,7 +264,7 @@ export function DinasDashboardPage() {
 
   const handleResetFilters = () => {
     handleFilterChange("ALL");
-    setRegionFilter("ALL");
+    setCategoryFilter("ALL");
     setSearchQuery("");
   };
 
@@ -314,6 +324,9 @@ export function DinasDashboardPage() {
   };
 
   const departmentName = user?.departmentName || "Dinas PU Bina Marga & Pematusan";
+  const departmentMeta = resolveDepartmentMeta(
+    user?.departmentId || departmentName
+  );
   const profileLabel = user?.departmentShortName
     ? `Admin · ${user.departmentShortName}`
     : "Admin · Dinas";
@@ -369,7 +382,8 @@ export function DinasDashboardPage() {
       <div className="max-w-[1440px] w-full mx-auto flex-1 flex flex-col lg:flex-row">
         <DinasSidebar
           departmentName={departmentName}
-          regionLabel="Kota Surabaya & Kab. Sidoarjo"
+          regionLabel={departmentMeta.regionLabel}
+          scopeLabel={departmentMeta.scope}
           isVerifiedPartner
           integrityScore={
             rapor?.departments.find((department) => department.id === user?.departmentId)
@@ -387,7 +401,7 @@ export function DinasDashboardPage() {
                 Meja Kerja Antrean Dinas
               </h1>
               <p className="font-sans text-sm leading-5 text-fg-muted">
-                {rows.length} tiket · {counts.OVERDUE} melewati tenggat ·{" "}
+                Khusus {departmentMeta.regionLabel} · {rows.length} tiket · {counts.OVERDUE} melewati tenggat ·{" "}
                 {counts.DISPUTED} dibantah · {counts.ESCALATED} eskalasi ·{" "}
                 <span className="font-mono text-xs text-brand">Sinkron {syncLabel}</span>
               </p>
@@ -402,19 +416,27 @@ export function DinasDashboardPage() {
                 placeholder="Cari lokasi atau #ID tiket..."
                 aria-label="Cari lokasi atau ID tiket"
                 leftIcon={<Search className="size-4" />}
-                wrapperClassName="w-full sm:w-[260px]"
+                wrapperClassName="w-full sm:w-[240px]"
               />
 
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={handleCycleRegion}
-                leftIcon={<Filter className="size-3.5" />}
-              >
-                {regionFilter === "ALL"
-                  ? "Filter Wilayah"
-                  : `Wilayah: ${regionFilter}`}
-              </Button>
+              <div className="relative w-full sm:w-[215px]">
+                <select
+                  aria-label="Filter kategori tiket dinas"
+                  value={categoryFilter}
+                  onChange={(event) => setCategoryFilter(event.target.value)}
+                  className="w-full min-h-10 appearance-none rounded-xl border border-line bg-surface pl-3 pr-8 font-sans font-medium text-xs sm:text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand cursor-pointer"
+                >
+                  {categoryOptions.map((option) => (
+                    <option key={option.code} value={option.code}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none size-4 text-fg-muted absolute right-2.5 top-1/2 -translate-y-1/2"
+                  aria-hidden="true"
+                />
+              </div>
 
               <Button
                 variant="secondary"

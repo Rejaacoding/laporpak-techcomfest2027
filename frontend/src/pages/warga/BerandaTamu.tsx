@@ -81,7 +81,7 @@ const LANGKAH_ALUR: LangkahAlur[] = [
   {
     judul: "Kinerja tercatat terbuka",
     deskripsi:
-      "Ketepatan waktu dan penilaian warga dirangkum terbuka di halaman Catatan supaya semua orang bisa memantau.",
+      "Ketepatan waktu dan penilaian warga dirangkum terbuka di halaman Kinerja Dinas supaya semua orang bisa memantau.",
   },
 ];
 
@@ -502,10 +502,10 @@ export function BerandaTamu() {
                   />
                   <div className="min-w-0">
                     <h3 className="font-head font-semibold text-base text-fg leading-snug">
-                      Empat instansi mitra yang langsung terikat tenggat
+                      4 bidang layanan di 8 dinas Surabaya &amp; Sidoarjo
                     </h3>
                     <p className="font-sans text-xs text-fg-muted">
-                      Dikawal Bero sebagai perwakilan petugas penindak laporan
+                      Otomatis masuk ke instansi kota/kabupaten sesuai titik GPS laporanmu
                     </p>
                   </div>
                 </div>
@@ -513,7 +513,7 @@ export function BerandaTamu() {
                   to="/catatan"
                   className="inline-flex items-center gap-1 font-head text-xs font-semibold text-brand hover:underline shrink-0"
                 >
-                  <span>Pantau catatan kerja</span>
+                  <span>Lihat kinerja dinas</span>
                   <ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>
               </div>

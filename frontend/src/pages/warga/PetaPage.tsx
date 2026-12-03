@@ -25,7 +25,15 @@ import {
   type ApiPublicTicket,
   type WargaMapPinView,
 } from "../../utils/ticketMappers.ts";
-import { CATEGORIES } from "../../constants/designTokens.js";
+import { CATEGORIES, TICKET_STATUSES } from "../../constants/designTokens.js";
+
+const MAP_LEGEND_ITEMS = [
+  { code: "OPEN", short: "Masuk" },
+  { code: "IN_PROGRESS", short: "Ditangani" },
+  { code: "PENDING_VALIDATION", short: "Cek Warga" },
+  { code: "OVERDUE", short: "Terlambat" },
+  { code: "CLOSED", short: "Tuntas" },
+] as const;
 
 const SLA_TEXT_CLASS: Record<WargaMapPinView["slaTone"], string> = {
   overdue: "text-semantic-error",
@@ -297,6 +305,29 @@ export function WargaPetaPage() {
                 Memuat titik laporan...
               </div>
             )}
+
+            {/* Legenda warna pin status agar warga langsung paham arti warna tanpa klik satu-satu */}
+            <div
+              aria-label="Keterangan warna pin status"
+              className="pointer-events-none absolute right-3 top-3 z-[400] flex flex-wrap items-center justify-end gap-x-2.5 gap-y-1 max-w-[230px] sm:max-w-none rounded-xl border border-line/90 bg-surface/92 px-2.5 py-1.5 shadow-card backdrop-blur-sm"
+            >
+              {MAP_LEGEND_ITEMS.map((item) => {
+                const meta = TICKET_STATUSES[item.code];
+                return (
+                  <span
+                    key={item.code}
+                    className="inline-flex items-center gap-1 font-sans text-[10px] sm:text-[11px] font-medium text-fg"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="size-2.5 rounded-full shrink-0 border border-white/80 shadow-xs"
+                      style={{ backgroundColor: meta?.hex || "#0F766E" }}
+                    />
+                    <span>{item.short}</span>
+                  </span>
+                );
+              })}
+            </div>
 
             <Button
               variant="secondary"

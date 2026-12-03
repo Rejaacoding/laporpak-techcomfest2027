@@ -52,6 +52,7 @@ import {
 import { enqueueOfflineReport } from "../../utils/offlineQueue.ts";
 import {
   inferRegionFromCoords,
+  previewRoutingForReport,
 } from "../../utils/ticketMappers.ts";
 import { CATEGORIES, SLA_TIERS } from "../../constants/designTokens.js";
 import { CivicLeafletMap } from "../../components/map/CivicLeafletMap.tsx";
@@ -70,9 +71,9 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
 };
 
 const STEPS = [
-  "1. Titik & Kategori",
-  "2. Foto Live TKP",
-  "3. Kirim",
+  "1. Kunci Lokasi & Kategori",
+  "2. Foto Langsung",
+  "3. Kirim Laporan",
 ] as const;
 
 /** Data ringkas untuk laporan tetangga yang berada di sekitar titik GPS. */
@@ -314,6 +315,7 @@ function FormLaporWarga() {
       ? 1
       : 0;
   const region = inferRegionFromCoords(draft.lat, draft.lng);
+  const routingPreview = previewRoutingForReport(draft.category, draft.lat, draft.lng);
   const canAttemptCamera = Boolean(user) || isJuryMode;
 
   let cameraBlockedReason = "";
@@ -570,6 +572,17 @@ function FormLaporWarga() {
         <h1 className="sr-only">Buat Laporan Kerusakan</h1>
         <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
           <Card density="none" className="p-3.5 md:p-4 flex flex-col gap-3">
+            <div className="flex flex-col gap-0.5">
+              <h2 className="font-head font-semibold text-[15px] leading-5 text-fg">
+                1. Kunci Lokasi Kejadian (Wajib)
+              </h2>
+              <p className="font-sans text-xs text-fg-muted">
+                {draft.gpsAccuracyMeters === null
+                  ? "Tekan tombol Kunci Lokasi GPS di bawah terlebih dahulu agar tombol kamera aktif."
+                  : "Lokasi sudah terkunci. Pin otomatis menentukan dinas Surabaya atau Sidoarjo."}
+              </p>
+            </div>
+
             <div className="relative h-[200px] md:h-[250px] w-full rounded-xl border border-line overflow-hidden">
               <CivicLeafletMap
                 defaultCenter={[draft.lat, draft.lng]}
@@ -600,7 +613,7 @@ function FormLaporWarga() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-center gap-1.5 text-fg min-w-0">
                 <MapPin className="size-4 text-brand shrink-0" aria-hidden="true" />
                 <span className="font-sans font-semibold text-[13px] leading-[18px] truncate">
@@ -608,14 +621,15 @@ function FormLaporWarga() {
                 </span>
               </div>
               <Button
-                variant="secondary"
+                variant={draft.gpsAccuracyMeters === null ? "primary" : "secondary"}
                 density="dinas"
                 loading={gpsLoading}
                 leftIcon={<LocateFixed className="size-4" />}
                 onClick={requestGps}
+                className={draft.gpsAccuracyMeters === null ? "w-full sm:w-auto min-h-11" : ""}
               >
                 {draft.gpsAccuracyMeters === null
-                  ? "Kunci Lokasi GPS"
+                  ? "Kunci Lokasi GPS Sekarang"
                   : "Perbarui Lokasi GPS"}
               </Button>
             </div>
@@ -653,21 +667,22 @@ function FormLaporWarga() {
             <div className="rounded-xl bg-surface-2 border border-line p-3 flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-sans font-semibold text-xs text-fg">
-                  Kuota titik radius 50 m
+                  Laporan serupa di sekitar lokasi ini
                 </span>
                 <span className="rounded-full bg-surface px-2 py-0.5 font-mono font-bold text-[10px] text-brand">
                   {radiusLoading
                     ? "Memeriksa..."
                     : radiusResult
-                      ? `${radiusResult.sameCategoryCount50m}/${radiusResult.sameCategoryLimit} laporan sama`
+                      ? radiusResult.isQuotaFull
+                        ? "Kuota titik penuh"
+                        : `${radiusResult.nearbyTickets?.length || 0} laporan dekat`
                       : "Belum tersedia"}
                 </span>
               </div>
 
-              {radiusResult && (
-                <p className="font-sans text-[11px] leading-4 text-fg-muted">
-                  {radiusResult.guidanceText} · Radius 30 m:{" "}
-                  {radiusResult.globalCount30m}/{radiusResult.globalLimit}
+              {radiusResult?.isQuotaFull && (
+                <p className="font-sans text-[11px] leading-4 text-amber-800">
+                  Sudah ada beberapa laporan aktif di titik ini. Dukung laporan di bawah agar prioritasnya naik.
                 </p>
               )}
 
@@ -709,7 +724,7 @@ function FormLaporWarga() {
 
           <section aria-label="Pilih kategori masalah" className="flex flex-col gap-2.5">
             <h2 className="font-head font-semibold text-[15px] leading-5 text-fg">
-              Pilih Kategori Masalah (Wajib)
+              Pilih Jenis Kerusakan (Wajib)
             </h2>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -804,19 +819,38 @@ function FormLaporWarga() {
                 </Button>
               </div>
             ) : (
-              <Button
-                variant="primary"
-                size="lg"
-                leftIcon={<Camera className="size-5" />}
-                onClick={handleOpenCamera}
-                disabled={Boolean(cameraBlockedReason) && canAttemptCamera}
-                disabledReason={
-                  canAttemptCamera ? cameraBlockedReason || undefined : undefined
-                }
-                className="w-full"
-              >
-                Buka Kamera Live TKP
-              </Button>
+              <div className="flex flex-col gap-2">
+                {draft.gpsAccuracyMeters === null && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <p className="font-sans text-xs text-amber-900 leading-snug">
+                      Lokasi GPS belum dikunci. Kunci lokasi dulu supaya tombol kamera bisa dipakai.
+                    </p>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      loading={gpsLoading}
+                      leftIcon={<LocateFixed className="size-3.5" />}
+                      onClick={requestGps}
+                      className="shrink-0"
+                    >
+                      Kunci Lokasi Sekarang
+                    </Button>
+                  </div>
+                )}
+                <Button
+                  variant="primary"
+                  size="lg"
+                  leftIcon={<Camera className="size-5" />}
+                  onClick={handleOpenCamera}
+                  disabled={Boolean(cameraBlockedReason) && canAttemptCamera}
+                  disabledReason={
+                    canAttemptCamera ? cameraBlockedReason || undefined : undefined
+                  }
+                  className="w-full"
+                >
+                  Buka Kamera Langsung
+                </Button>
+              </div>
             )}
 
             <Input
@@ -842,6 +876,17 @@ function FormLaporWarga() {
               placeholder="Ceritakan patokan lokasi atau tingkat bahayanya..."
             />
           </Card>
+
+          <div className="rounded-xl border border-brand/30 bg-brand-soft/45 px-3.5 py-3 flex flex-col gap-0.5">
+            <span className="font-head text-xs font-semibold text-brand">
+              3. Tujuan Otomatis Sesuai Lokasi GPS
+            </span>
+            <p className="font-sans text-xs text-fg leading-relaxed">
+              Laporan akan langsung dikirim ke{" "}
+              <strong>{routingPreview.agencyName}</strong> dengan batas waktu penanganan{" "}
+              <strong>{routingPreview.deadlineLabel}</strong>.
+            </p>
+          </div>
 
           {submitError && (
             <div

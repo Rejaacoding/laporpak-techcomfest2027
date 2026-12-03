@@ -68,46 +68,22 @@ export function TicketTable({
   return (
     <section
       aria-label="Daftar antrean tiket prioritas dinas"
-      className={["flex flex-col gap-5", className].join(" ")}
+      className={["flex flex-col gap-3.5", className].join(" ")}
     >
-      <div
-        role="tablist"
-        aria-label="Filter status antrean"
-        className="flex items-center gap-7 border-b border-line px-1 overflow-x-auto"
-      >
-        {TABS.map((tab) => {
-          const active = activeTab === tab.key;
-          const count = counts?.[tab.key] ?? 0;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => onTabChange(tab.key)}
-              className={[
-                "inline-flex items-center gap-2 py-3 px-1 shrink-0 whitespace-nowrap cursor-pointer",
-                "border-b-[3px] -mb-px font-head text-sm leading-5",
-                "transition duration-150 ease-out motion-reduce:transition-none",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
-                active
-                  ? "border-brand text-brand font-semibold"
-                  : "border-transparent text-fg-muted font-medium hover:text-fg",
-              ].join(" ")}
-            >
-              <span>{tab.label}</span>
-              <span
-                className={[
-                  "inline-flex items-center justify-center rounded-full px-2 py-0.5",
-                  "font-mono font-bold text-[11px] leading-[14px] tabular-nums",
-                  tab.countClass,
-                ].join(" ")}
-              >
-                {count}
-              </span>
-            </button>
-          );
-        })}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+        <div className="flex items-center gap-2">
+          <h2 className="font-head font-semibold text-sm md:text-base text-fg">
+            {TABS.find((t) => t.key === activeTab)?.label || "Semua Antrean"}
+          </h2>
+          <span className="inline-flex items-center justify-center rounded-full bg-brand-soft px-2 py-0.5 font-mono font-bold text-[11px] text-brand tabular-nums">
+            {tickets.length} tiket
+          </span>
+        </div>
+        {activeTab !== "ALL" && onResetFilters && (
+          <Button variant="ghost" size="sm" onClick={() => onTabChange("ALL")}>
+            Lihat Semua ({counts?.ALL ?? tickets.length})
+          </Button>
+        )}
       </div>
 
       {tickets.length === 0 ? (
@@ -139,7 +115,7 @@ export function TicketTable({
                       KATEGORI &amp; LOKASI
                     </th>
                     <th className="py-3 px-3.5 w-[175px] font-mono font-bold text-[11px] leading-4 text-fg-muted tracking-wide">
-                      SLA TIMER
+                      BATAS WAKTU
                     </th>
                     <th className="py-3 px-3.5 w-[100px] font-mono font-bold text-[11px] leading-4 text-fg-muted tracking-wide">
                       DUKUNGAN
@@ -179,9 +155,12 @@ export function TicketTable({
                               {ticket.displayCode}
                             </Link>
                             {ticket.isFastResolveAnomaly && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                              <span
+                                title="Diselesaikan kurang dari 10 menit — akan dicek teliti oleh warga"
+                                className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900"
+                              >
                                 <AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
-                                Selesai &lt;10m
+                                Terlalu Cepat (&lt;10 mnt)
                               </span>
                             )}
                           </div>
