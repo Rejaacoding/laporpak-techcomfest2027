@@ -47,10 +47,12 @@ export function BottomNavbar({
 
   const tabClass = (isActive: boolean) =>
     [
-      "flex flex-col items-center justify-center gap-0.5 min-w-[60px] min-h-12 px-1 py-1 rounded-xl",
-      "transition duration-150 ease-out motion-reduce:transition-none",
+      "flex flex-col items-center justify-center gap-0.5 min-w-[60px] min-h-12 px-2 py-1 rounded-xl",
+      "transition-[transform,background-color,color] duration-150 ease-out active:scale-90 motion-reduce:transition-none",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
-      isActive ? "text-brand font-semibold" : "text-fg-muted font-normal hover:text-fg",
+      isActive
+        ? "bg-brand-soft/75 text-brand font-semibold"
+        : "text-fg-muted font-normal hover:text-fg",
     ].join(" ");
 
   return (
@@ -106,7 +108,7 @@ export function BottomNavbar({
                 "absolute -top-4 left-1/2 -translate-x-1/2",
                 "size-14 rounded-full flex items-center justify-center",
                 "border-[3px] shadow-elevated",
-                "transition duration-150 ease-out motion-reduce:transition-none",
+                "transition-[transform,filter,background-color] duration-150 ease-out active:scale-90 motion-reduce:transition-none",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
                 resolvedActive === "lapor"
                   ? "bg-[#0D5E57] border-brand-soft text-brand-fg"

@@ -340,7 +340,7 @@ export function BerandaTamu() {
               width={208}
               height={208}
               decoding="async"
-              className="relative z-10 w-full h-auto object-contain drop-shadow-[0_12px_18px_rgba(28,25,23,0.16)]"
+              className="animate-lapor-float relative z-10 w-full h-auto object-contain drop-shadow-[0_12px_18px_rgba(28,25,23,0.16)]"
             />
             <span
               aria-hidden="true"
@@ -359,7 +359,7 @@ export function BerandaTamu() {
               width={208}
               height={208}
               decoding="async"
-              className="relative z-10 w-full h-auto object-contain drop-shadow-[0_12px_18px_rgba(28,25,23,0.16)]"
+              className="animate-lapor-float-alt relative z-10 w-full h-auto object-contain drop-shadow-[0_12px_18px_rgba(28,25,23,0.16)]"
             />
             <span
               aria-hidden="true"
@@ -409,7 +409,7 @@ export function BerandaTamu() {
                   width={128}
                   height={128}
                   decoding="async"
-                  className="w-full h-auto object-contain drop-shadow-[0_8px_14px_rgba(28,25,23,0.14)]"
+                  className="animate-lapor-float w-full h-auto object-contain drop-shadow-[0_8px_14px_rgba(28,25,23,0.14)]"
                 />
                 <span className="-mt-1.5 rounded-full border border-line/70 bg-surface/95 shadow-card px-2 py-0.5 font-head text-[10px] font-semibold text-fg">
                   Pipit · Warga
@@ -422,7 +422,7 @@ export function BerandaTamu() {
                   width={128}
                   height={128}
                   decoding="async"
-                  className="w-full h-auto object-contain drop-shadow-[0_8px_14px_rgba(28,25,23,0.14)]"
+                  className="animate-lapor-float-alt w-full h-auto object-contain drop-shadow-[0_8px_14px_rgba(28,25,23,0.14)]"
                 />
                 <span className="-mt-1.5 rounded-full border border-line/70 bg-surface/95 shadow-card px-2 py-0.5 font-head text-[10px] font-semibold text-fg">
                   Bero · Dinas

@@ -378,15 +378,19 @@ export function WargaCatatanPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div
+                key={regionFilter}
+                className="grid grid-cols-1 md:grid-cols-2 gap-3"
+              >
                 {filteredDepartments.map((dinas, index) => {
                   const standing = getPerformanceStanding(dinas.score);
                   return (
                     <Card
                       key={dinas.id}
                       density="none"
+                      style={{ animationDelay: `${Math.min(index, 7) * 45}ms` }}
                       className={[
-                        "p-4 flex flex-col gap-3 transition hover:border-brand/40",
+                        "animate-lapor-stagger p-4 flex flex-col gap-3 transition hover:border-brand/40",
                         dinas.isChronicOverdue ? "border-amber-300" : "",
                       ].join(" ")}
                     >

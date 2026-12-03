@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy, useEffect, useRef } from "react";
 import {
   BrowserRouter,
   Navigate,
@@ -81,6 +81,26 @@ function RouteThemeSync() {
   return null;
 }
 
+function RouteTransitionShell({ children }) {
+  const { pathname } = useLocation();
+  const prevPathRef = useRef(pathname);
+  const hasNavigatedRef = useRef(false);
+
+  if (prevPathRef.current !== pathname) {
+    prevPathRef.current = pathname;
+    hasNavigatedRef.current = true;
+  }
+
+  return (
+    <div
+      key={hasNavigatedRef.current ? pathname : "initial"}
+      className={hasNavigatedRef.current ? "animate-lapor-page" : undefined}
+    >
+      {children}
+    </div>
+  );
+}
+
 function JuryPanelBridge() {
   const { switchJuryRole } = useAuth();
   return (
@@ -98,7 +118,8 @@ export default function App() {
           <AuthProvider>
             <RouteThemeSync />
             <Suspense fallback={<RouteFallback />}>
-              <Routes>
+              <RouteTransitionShell>
+                <Routes>
                 <Route path="/" element={<WargaBerandaPage />} />
                 <Route path="/peta" element={<WargaPetaPage />} />
                 <Route path="/profil" element={<WargaProfilPage />} />
@@ -144,7 +165,8 @@ export default function App() {
                   element={<Navigate to="/dinas/catatan" replace />}
                 />
                 <Route path="*" element={<NotFoundPage />} />
-              </Routes>
+                </Routes>
+              </RouteTransitionShell>
             </Suspense>
             <ProfileDrawer />
             <LogoutConfirmModal />

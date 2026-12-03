@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -71,6 +71,8 @@ export function WargaPetaPage() {
   const [chip, setChip] = useState<string>("Semua");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sheetExpanded, setSheetExpanded] = useState(false);
+  const [sheetClosing, setSheetClosing] = useState(false);
+  const closeTimerRef = useRef<number | null>(null);
   const [userCoords, setUserCoords] = useState<UserCoords | null>(null);
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
   const [gpsLoading, setGpsLoading] = useState(false);
@@ -170,13 +172,32 @@ export function WargaPetaPage() {
     : null;
 
   const handleSelectPin = useCallback((pinId: string) => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setSheetClosing(false);
     setSelectedId(pinId);
     setSheetExpanded(false);
   }, []);
 
   const handleCloseSheet = useCallback(() => {
-    setSelectedId(null);
-    setSheetExpanded(false);
+    if (sheetClosing) return;
+    setSheetClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      setSelectedId(null);
+      setSheetExpanded(false);
+      setSheetClosing(false);
+      closeTimerRef.current = null;
+    }, 160);
+  }, [sheetClosing]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
   }, []);
 
   const mapPins = useMemo(
@@ -390,7 +411,10 @@ export function WargaPetaPage() {
                 key={selectedPin.id}
                 role="region"
                 aria-label={`Ringkasan ${selectedPin.title}`}
-                className="absolute inset-x-0 bottom-0 md:inset-x-auto md:left-5 md:bottom-5 md:w-[376px] z-[400] animate-lapor-sheet"
+                className={[
+                  "absolute inset-x-0 bottom-0 md:inset-x-auto md:left-5 md:bottom-5 md:w-[376px] z-[400]",
+                  sheetClosing ? "animate-lapor-sheet-out" : "animate-lapor-sheet",
+                ].join(" ")}
               >
                 <div className="rounded-t-2xl md:rounded-2xl border-t md:border border-line bg-surface shadow-elevated overflow-hidden flex flex-col max-h-[68dvh]">
                   {/* Drag handle untuk memperluas / mengecilkan sheet */}
@@ -480,24 +504,26 @@ export function WargaPetaPage() {
                       </div>
                     </div>
 
-                    {/* Mode diperluas: deskripsi lokasi & instansi (foto cukup dari popup pin agar tidak dobel) */}
-                    {sheetExpanded && (
-                      <div className="flex flex-col gap-2 pt-2.5 border-t border-line">
-                        <div className="rounded-xl bg-surface-2 border border-line px-3 py-2.5 flex flex-col gap-1.5 text-xs">
-                          <div className="flex items-start gap-2 text-fg">
-                            <MapPin className="size-3.5 text-brand shrink-0 mt-0.5" aria-hidden="true" />
-                            <span className="leading-snug break-words">{selectedPin.location}</span>
-                          </div>
-                          <div className="flex items-center gap-2 text-fg-muted">
-                            <Building2 className="size-3.5 text-brand shrink-0" aria-hidden="true" />
-                            <span className="truncate">
-                              {selectedPin.departmentLabel} ·{" "}
-                              <strong className="font-mono text-fg">{selectedPin.displayCode}</strong>
-                            </span>
+                    {/* Mode diperluas: transisi grid-row mulus (foto cukup dari popup pin agar tidak dobel) */}
+                    <div className="lapor-expand" data-open={sheetExpanded ? "true" : "false"}>
+                      <div>
+                        <div className="flex flex-col gap-2 pt-2.5 border-t border-line">
+                          <div className="rounded-xl bg-surface-2 border border-line px-3 py-2.5 flex flex-col gap-1.5 text-xs">
+                            <div className="flex items-start gap-2 text-fg">
+                              <MapPin className="size-3.5 text-brand shrink-0 mt-0.5" aria-hidden="true" />
+                              <span className="leading-snug break-words">{selectedPin.location}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-fg-muted">
+                              <Building2 className="size-3.5 text-brand shrink-0" aria-hidden="true" />
+                              <span className="truncate">
+                                {selectedPin.departmentLabel} ·{" "}
+                                <strong className="font-mono text-fg">{selectedPin.displayCode}</strong>
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </div>
-                    )}
+                    </div>
                   </div>
                 </div>
               </div>

@@ -176,6 +176,7 @@ export function WargaTiketPage() {
     "support" | "confirm" | "dispute" | "rating" | null
   >(null);
   const [actionError, setActionError] = useState("");
+  const [supportPop, setSupportPop] = useState(false);
   const [audit, setAudit] = useState<{
     verifiedChain: boolean;
     totalEntries: number;
@@ -359,6 +360,8 @@ export function WargaTiketPage() {
     setActionLoading("support");
     try {
       await supportTicket(detail.id, accessToken);
+      setSupportPop(true);
+      window.setTimeout(() => setSupportPop(false), 380);
       showToast({
         type: "success",
         mascot: "pipit-pose1",
@@ -910,7 +913,11 @@ export function WargaTiketPage() {
                     <Button
                       variant="primary"
                       size="md"
-                      leftIcon={<ThumbsUp className="size-4" />}
+                      leftIcon={
+                        <ThumbsUp
+                          className={["size-4", supportPop ? "animate-lapor-pop" : ""].join(" ")}
+                        />
+                      }
                       loading={actionLoading === "support"}
                       disabled={!detail.uiFlags.canSupport}
                       onClick={handleSupport}
@@ -1314,7 +1321,11 @@ export function WargaTiketPage() {
                   const isLast = idx === timelineEntries.length - 1;
                   const isVerifiedGreen = Boolean(audit?.verifiedChain);
                   return (
-                    <li key={entry.id} className="relative">
+                    <li
+                      key={entry.id}
+                      style={{ animationDelay: `${Math.min(idx, 7) * 55}ms` }}
+                      className="animate-lapor-stagger relative"
+                    >
                       <span
                         aria-hidden="true"
                         className={[

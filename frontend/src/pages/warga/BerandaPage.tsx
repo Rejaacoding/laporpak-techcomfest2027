@@ -504,7 +504,7 @@ function BerandaWargaMasuk() {
                 width={144}
                 height={144}
                 decoding="async"
-                className="relative z-10 w-full aspect-square object-contain drop-shadow-[0_10px_14px_rgba(28,25,23,0.14)]"
+                className="animate-lapor-float relative z-10 w-full aspect-square object-contain drop-shadow-[0_10px_14px_rgba(28,25,23,0.14)]"
               />
               <span
                 aria-hidden="true"
@@ -542,7 +542,7 @@ function BerandaWargaMasuk() {
                 width={144}
                 height={144}
                 decoding="async"
-                className="relative z-10 w-full aspect-square object-contain drop-shadow-[0_10px_14px_rgba(28,25,23,0.14)]"
+                className="animate-lapor-float-alt relative z-10 w-full aspect-square object-contain drop-shadow-[0_10px_14px_rgba(28,25,23,0.14)]"
               />
               <span
                 aria-hidden="true"
@@ -630,7 +630,7 @@ function BerandaWargaMasuk() {
                       width={60}
                       height={60}
                       decoding="async"
-                      className="size-14 object-contain drop-shadow-[0_6px_10px_rgba(28,25,23,0.14)]"
+                      className="animate-lapor-float size-14 object-contain drop-shadow-[0_6px_10px_rgba(28,25,23,0.14)]"
                     />
                   </button>
                   <button
@@ -645,7 +645,7 @@ function BerandaWargaMasuk() {
                       width={60}
                       height={60}
                       decoding="async"
-                      className="size-14 object-contain drop-shadow-[0_6px_10px_rgba(28,25,23,0.14)]"
+                      className="animate-lapor-float-alt size-14 object-contain drop-shadow-[0_6px_10px_rgba(28,25,23,0.14)]"
                     />
                   </button>
                 </div>
@@ -821,11 +821,12 @@ function BerandaWargaMasuk() {
             </div>
 
             <div className="lapor-no-scrollbar -mx-4 px-4 flex gap-2.5 overflow-x-auto snap-x snap-mandatory pb-1 md:mx-0 md:px-0 md:pb-0 md:grid md:grid-cols-2 md:overflow-visible">
-              {recentFeed.map((item) => (
+              {recentFeed.map((item, idx) => (
                 <Link
                   key={item.id}
                   to={`/tiket/${item.ticketId}`}
-                  className="snap-start shrink-0 w-[82vw] max-w-[320px] md:w-auto md:max-w-none group rounded-2xl border border-line bg-surface p-3.5 flex items-start justify-between gap-3 hover:border-brand/45 hover:bg-surface-2/40 transition"
+                  style={{ animationDelay: `${Math.min(idx, 5) * 45}ms` }}
+                  className="animate-lapor-stagger snap-start shrink-0 w-[82vw] max-w-[320px] md:w-auto md:max-w-none group rounded-2xl border border-line bg-surface p-3.5 flex items-start justify-between gap-3 hover:border-brand/45 hover:bg-surface-2/40 active:scale-[0.99] transition"
                 >
                   <div className="min-w-0 flex-1 flex flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -952,8 +953,11 @@ function BerandaWargaMasuk() {
               </div>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
-              {visiblePins.slice(0, 9).map((ticket) => {
+            <div
+              key={`${activeCategory}-${onlyPendingValidation ? "uji" : "all"}`}
+              className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4"
+            >
+              {visiblePins.slice(0, 9).map((ticket, idx) => {
                 const isNsfw = Boolean(ticket.isNsfwPendingReview);
                 const revealedUrl = revealedPhotos[ticket.id];
                 const photoUrl = revealedUrl || ticket.beforePhotoUrl || null;
@@ -968,8 +972,9 @@ function BerandaWargaMasuk() {
                     key={ticket.id}
                     density="none"
                     interactive
+                    style={{ animationDelay: `${Math.min(idx, 5) * 45}ms` }}
                     onClick={() => navigate(`/tiket/${ticket.id}`)}
-                    className="lapor-cv-auto group p-3 md:p-4 flex flex-row md:flex-col gap-3 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-brand/40"
+                    className="animate-lapor-stagger lapor-cv-auto group p-3 md:p-4 flex flex-row md:flex-col gap-3 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 active:scale-[0.99] hover:border-brand/40"
                   >
                     <div
                       className={[
