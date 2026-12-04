@@ -552,67 +552,79 @@ export function BerandaTamu() {
           </div>
         </section>
 
-        {/* 3. ALUR KERJA 1 JALUR: Krem hangat + motif garis kontur peta kota tipis (#FBF6EE -> #F7EFE2) */}
+        {/* 3. ALUR KERJA: Peta jalanan & kontur kota terlihat jelas + 4 kartu langkah terstruktur */}
         <section
           aria-labelledby="judul-cara-kerja"
           className="relative w-full py-16 md:py-24 overflow-hidden"
           style={{
             background:
-              "linear-gradient(180deg, #FBF6EE 0%, #FCF9F3 50%, #F7EFE2 100%)",
+              "linear-gradient(180deg, #FBF6EE 0%, #F4E9D7 50%, #F7EFE2 100%)",
           }}
         >
-          {/* Motif topografi peta & grid koordinat tipis khas pelaporan GPS */}
+          {/* Motif peta jalanan, sungai & titik koordinat GPS yang benar-benar terlihat (bukan samar 2%) */}
           <svg
             aria-hidden="true"
-            className="pointer-events-none select-none absolute inset-0 size-full text-brand opacity-[0.065]"
+            className="pointer-events-none select-none absolute inset-0 size-full"
             preserveAspectRatio="xMidYMid slice"
-            viewBox="0 0 1200 420"
+            viewBox="0 0 1440 520"
             fill="none"
           >
             <defs>
               <pattern
                 id="civic-map-grid"
-                width="60"
-                height="60"
+                width="72"
+                height="72"
                 patternUnits="userSpaceOnUse"
               >
                 <path
-                  d="M 60 0 L 0 0 0 60"
-                  stroke="currentColor"
-                  strokeWidth="0.7"
-                  strokeOpacity="0.45"
+                  d="M 72 0 L 0 0 0 72"
+                  stroke="#B89F7B"
+                  strokeWidth="1"
+                  strokeOpacity="0.22"
                 />
-                <circle cx="0" cy="0" r="1.5" fill="currentColor" fillOpacity="0.5" />
+                <circle cx="0" cy="0" r="2" fill="#0F766E" fillOpacity="0.24" />
               </pattern>
             </defs>
-            <rect width="1200" height="420" fill="url(#civic-map-grid)" />
+            <rect width="1440" height="520" fill="url(#civic-map-grid)" />
+            {/* Alur jalan arteri & sungai bergaya peta kota Surabaya-Sidoarjo */}
             <path
-              d="M-40 90 C 180 30, 340 165, 580 110 C 820 55, 980 185, 1240 120"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeDasharray="6 6"
+              d="M-60 120 C 210 55, 420 215, 720 145 C 990 80, 1180 220, 1500 135"
+              stroke="#0F766E"
+              strokeOpacity="0.18"
+              strokeWidth="3"
+              strokeDasharray="10 8"
             />
             <path
-              d="M-40 280 C 210 220, 420 350, 680 285 C 900 230, 1050 320, 1240 265"
-              stroke="currentColor"
-              strokeWidth="1.2"
+              d="M-60 365 C 260 290, 520 440, 860 355 C 1120 290, 1280 390, 1500 325"
+              stroke="#B89F7B"
+              strokeOpacity="0.32"
+              strokeWidth="5"
             />
             <path
-              d="M140 -20 C 220 120, 190 280, 290 440"
-              stroke="currentColor"
-              strokeWidth="1"
-              strokeOpacity="0.7"
+              d="M220 -20 C 310 150, 260 330, 380 540"
+              stroke="#B89F7B"
+              strokeOpacity="0.26"
+              strokeWidth="2.5"
             />
             <path
-              d="M930 -20 C 860 130, 960 270, 880 440"
-              stroke="currentColor"
-              strokeWidth="1"
-              strokeOpacity="0.7"
+              d="M1120 -20 C 1030 165, 1150 325, 1050 540"
+              stroke="#0F766E"
+              strokeOpacity="0.15"
+              strokeWidth="2.5"
             />
+            {/* Lingkaran radar titik laporan */}
+            <circle cx="315" cy="135" r="44" stroke="#0F766E" strokeOpacity="0.18" strokeWidth="1.5" strokeDasharray="5 5" />
+            <circle cx="315" cy="135" r="7" fill="#0F766E" fillOpacity="0.26" />
+            <circle cx="1095" cy="365" r="56" stroke="#D97706" strokeOpacity="0.2" strokeWidth="1.5" strokeDasharray="5 5" />
+            <circle cx="1095" cy="365" r="8" fill="#D97706" fillOpacity="0.28" />
           </svg>
 
-          <div className="relative z-10 max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 flex flex-col gap-10 md:gap-14">
+          <div className="relative z-10 max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 flex flex-col gap-10 md:gap-12">
             <RevealBlock className="max-w-2xl flex flex-col gap-3">
+              <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-brand/25 bg-surface/90 px-3 py-1 font-mono text-[11px] font-bold tracking-wide text-brand shadow-card">
+                <MapPin className="size-3.5" aria-hidden="true" />
+                ALUR PENGAWASAN DUA ARAH
+              </span>
               <h2
                 id="judul-cara-kerja"
                 className="font-head font-bold text-2xl sm:text-3xl md:text-4xl text-fg tracking-tight"
@@ -625,29 +637,27 @@ export function BerandaTamu() {
               </p>
             </RevealBlock>
 
-            {/* Jalur terhubung tanpa kartu seragam & tanpa nomor dekoratif */}
-            <ol className="relative grid grid-cols-1 md:grid-cols-4 gap-8 md:gap-6">
-              <div
-                aria-hidden="true"
-                className="hidden md:block absolute top-[11px] left-3 right-3 h-[2px] bg-brand/25"
-              />
+            {/* 4 Kartu Tahap terhubung dengan nomor langkah tegas di atas latar peta kota */}
+            <ol className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
               {LANGKAH_ALUR.map((langkah, idx) => (
-                <li key={langkah.judul} className="relative">
+                <li key={langkah.judul} className="relative flex">
                   <RevealBlock
                     delayMs={idx * 70}
-                    className="flex md:flex-col gap-4 md:gap-5 items-start"
+                    className="w-full rounded-2xl border border-line/90 bg-surface/95 backdrop-blur-sm p-5 shadow-card flex flex-col gap-3 hover:border-brand/45 transition-colors"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="relative z-10 mt-1.5 md:mt-0 size-6 rounded-full bg-[#FBF6EE] ring-2 ring-brand/20 flex items-center justify-center shrink-0"
-                    >
-                      <span className="size-3 rounded-full bg-brand" />
-                    </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center justify-center size-8 rounded-xl bg-brand text-brand-fg font-mono text-xs font-bold shadow-sm">
+                        0{idx + 1}
+                      </span>
+                      <span className="font-mono text-[11px] font-semibold text-fg-muted">
+                        Tahap {idx + 1}/4
+                      </span>
+                    </div>
                     <div className="flex flex-col gap-1.5">
-                      <h3 className="font-head font-semibold text-lg text-fg leading-snug">
+                      <h3 className="font-head font-bold text-base sm:text-lg text-fg leading-snug">
                         {langkah.judul}
                       </h3>
-                      <p className="font-sans text-sm md:text-[15px] leading-relaxed text-fg/80">
+                      <p className="font-sans text-sm leading-relaxed text-fg-muted">
                         {langkah.deskripsi}
                       </p>
                     </div>
@@ -658,15 +668,23 @@ export function BerandaTamu() {
           </div>
         </section>
 
-        {/* 4. BUKTI INTERAKTIF SEBELUM-SESUDAH: Krem pasir hangat lembut (#F7EFE2 -> #F9F3E9) */}
+        {/* 4. BUKTI INTERAKTIF SEBELUM-SESUDAH: Batu pasir lebih kontras (#EAE0CE) + spotlight belakang slider */}
         <section
           aria-labelledby="judul-bukti-nyata"
           className="relative w-full py-16 md:py-24 overflow-hidden"
           style={{
             background:
-              "linear-gradient(180deg, #F7EFE2 0%, #F4E9D8 55%, #F9F3E9 100%)",
+              "linear-gradient(180deg, #F7EFE2 0%, #EBE0CC 35%, #E8DCC7 75%, #F7EFE2 100%)",
           }}
         >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/4 top-1/2 -translate-y-1/2 size-[520px] rounded-full blur-3xl opacity-65"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(255, 251, 245, 0.85) 0%, rgba(235, 224, 204, 0) 70%)",
+            }}
+          />
           <div className="relative z-10 max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
             {/* Kiri (7 kolom): Slider interaktif Sebelum & Sesudah */}
             <RevealBlock className="lg:col-span-7 flex flex-col gap-5">
@@ -873,22 +891,48 @@ export function BerandaTamu() {
           </div>
         </section>
 
-        {/* 5. JAMINAN PRIVASI: Kartu Brankas Deep-Teal melayang (rounded-3xl) di atas halaman krem hangat */}
+        {/* 5. JAMINAN PRIVASI: Kartu Brankas Deep-Teal melayang (rounded-3xl) dengan motif grid segel */}
         <section
           aria-labelledby="judul-jaminan-warga"
           className="w-full py-10 md:py-16"
           style={{
-            background: "linear-gradient(180deg, #F9F3E9 0%, #FBF7F0 100%)",
+            background: "linear-gradient(180deg, #F7EFE2 0%, #FBF7F0 100%)",
           }}
         >
           <div className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8">
             <div className="relative overflow-hidden rounded-3xl border border-[#15524C] bg-gradient-to-br from-[#0D433E] via-[#0B3632] to-[#072624] text-[#FFFBF5] px-6 py-10 sm:px-10 sm:py-12 md:px-14 md:py-16 shadow-[0_24px_60px_-24px_rgba(11,59,55,0.45)]">
+              <svg
+                aria-hidden="true"
+                className="pointer-events-none select-none absolute inset-0 size-full opacity-20"
+                preserveAspectRatio="xMidYMid slice"
+                viewBox="0 0 900 400"
+                fill="none"
+              >
+                <defs>
+                  <pattern
+                    id="vault-seal-grid"
+                    width="48"
+                    height="48"
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <path
+                      d="M 48 0 L 0 0 0 48"
+                      stroke="#5EEAD4"
+                      strokeWidth="0.8"
+                      strokeOpacity="0.45"
+                    />
+                  </pattern>
+                </defs>
+                <rect width="900" height="400" fill="url(#vault-seal-grid)" />
+                <circle cx="780" cy="310" r="140" stroke="#5EEAD4" strokeWidth="1.5" strokeDasharray="8 8" strokeOpacity="0.45" />
+                <circle cx="780" cy="310" r="92" stroke="#5EEAD4" strokeWidth="1.2" strokeOpacity="0.35" />
+              </svg>
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full blur-3xl opacity-35"
+                className="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full blur-3xl opacity-40"
                 style={{
                   background:
-                    "radial-gradient(circle, rgba(94, 234, 212, 0.32) 0%, rgba(11, 59, 55, 0) 70%)",
+                    "radial-gradient(circle, rgba(94, 234, 212, 0.36) 0%, rgba(11, 59, 55, 0) 70%)",
                 }}
               />
               <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
