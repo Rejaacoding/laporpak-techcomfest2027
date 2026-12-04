@@ -113,19 +113,19 @@ const KELOMPOK_TENGGAT: Array<{
     tier: "DARURAT",
     label: "Darurat",
     waktu: "Tenggat 24 jam",
-    accentClass: "bg-red-100 text-red-900",
+    accentClass: "bg-red-500/20 text-red-200 border border-red-400/35",
   },
   {
     tier: "MENENGAH",
     label: "Menengah",
     waktu: "Tenggat 72 jam",
-    accentClass: "bg-amber-100 text-amber-900",
+    accentClass: "bg-amber-400/20 text-amber-200 border border-amber-300/35",
   },
   {
     tier: "STANDAR",
     label: "Standar",
     waktu: "Tenggat 7 hari",
-    accentClass: "bg-teal-100 text-teal-900",
+    accentClass: "bg-teal-400/20 text-teal-200 border border-teal-300/35",
   },
 ];
 
@@ -451,10 +451,14 @@ export function BerandaTamu() {
       </section>
 
       <main className="w-full flex flex-col">
-        {/* 2. LATAR MASALAH & 4 INSTANSI MITRA: Menyambung dari lantai promenade (#F6EAD7) */}
+        {/* 2. LATAR MASALAH & 8 INSTANSI: Permukaan trotoar (#F6EAD7) mulai meluruh halus ke kabut pantai (#E1E4DA) */}
         <section
           aria-labelledby="judul-masalah-kota"
-          className="w-full bg-[#F6EAD7] py-16 md:py-24"
+          className="w-full py-16 md:py-24"
+          style={{
+            background:
+              "linear-gradient(180deg, #F6EAD7 0%, #EFE5D5 55%, #E1E4DA 100%)",
+          }}
         >
           <div className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
             <RevealBlock className="lg:col-span-5 flex flex-col gap-5">
@@ -548,30 +552,34 @@ export function BerandaTamu() {
           </div>
         </section>
 
-        {/* 3. ALUR KERJA 1 JALUR */}
+        {/* 3. ALUR KERJA 1 JALUR: Meluruh mulus dari #E1E4DA ke perairan dangkal #8EB7AE tanpa potongan putih */}
         <section
           aria-labelledby="judul-cara-kerja"
-          className="w-full bg-bg py-16 md:py-24"
+          className="w-full pt-14 pb-20 md:pt-20 md:pb-28"
+          style={{
+            background:
+              "linear-gradient(180deg, #E1E4DA 0%, #C6DAD4 55%, #8EB7AE 100%)",
+          }}
         >
           <div className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 flex flex-col gap-10 md:gap-14">
             <RevealBlock className="max-w-2xl flex flex-col gap-3">
               <h2
                 id="judul-cara-kerja"
-                className="font-head font-bold text-2xl sm:text-3xl md:text-4xl text-fg tracking-tight"
+                className="font-head font-bold text-2xl sm:text-3xl md:text-4xl text-[#102927] tracking-tight"
               >
                 Begini jalannya laporan sampai tuntas
               </h2>
-              <p className="font-sans text-base md:text-lg text-fg/80 leading-relaxed">
+              <p className="font-sans text-base md:text-lg text-[#163633]/90 leading-relaxed">
                 Laporan warga tidak berhenti di kotak masuk. Setiap tahap punya
                 batas waktu dan pengecekan langsung di lapangan.
               </p>
             </RevealBlock>
 
-            {/* Jalur terhubung tanpa kartu seragam & tanpa nomor dekoratif */}
+            {/* Jalur terhubung menyatu lembut di atas gradasi air dangkal */}
             <ol className="relative grid grid-cols-1 md:grid-cols-4 gap-8 md:gap-6">
               <div
                 aria-hidden="true"
-                className="hidden md:block absolute top-[11px] left-3 right-3 h-[2px] bg-brand/25"
+                className="hidden md:block absolute top-[11px] left-3 right-3 h-[2px] bg-[#0F5D56]/30"
               />
               {LANGKAH_ALUR.map((langkah, idx) => (
                 <li key={langkah.judul} className="relative">
@@ -581,15 +589,15 @@ export function BerandaTamu() {
                   >
                     <span
                       aria-hidden="true"
-                      className="relative z-10 mt-1.5 md:mt-0 size-6 rounded-full bg-bg flex items-center justify-center shrink-0"
+                      className="relative z-10 mt-1.5 md:mt-0 size-6 rounded-full bg-[#D7E6E1] ring-2 ring-[#0F5D56]/25 flex items-center justify-center shrink-0"
                     >
-                      <span className="size-3 rounded-full bg-brand" />
+                      <span className="size-3 rounded-full bg-[#0F5D56]" />
                     </span>
                     <div className="flex flex-col gap-1.5">
-                      <h3 className="font-head font-semibold text-lg text-fg leading-snug">
+                      <h3 className="font-head font-semibold text-lg text-[#102927] leading-snug">
                         {langkah.judul}
                       </h3>
-                      <p className="font-sans text-sm md:text-[15px] leading-relaxed text-fg/80">
+                      <p className="font-sans text-sm md:text-[15px] leading-relaxed text-[#143330]/90">
                         {langkah.deskripsi}
                       </p>
                     </div>
@@ -600,29 +608,43 @@ export function BerandaTamu() {
           </div>
         </section>
 
-        {/* 4. BUKTI INTERAKTIF SEBELUM-SESUDAH + MASALAH PER TENGGAT (Split Asimetris 7/5) */}
+        {/* 4. BUKTI INTERAKTIF SEBELUM-SESUDAH: Menyelam mulus dari #8EB7AE ke teal dalam #0C2F2D */}
         <section
           aria-labelledby="judul-bukti-nyata"
-          className="w-full bg-[#F6EAD7] py-16 md:py-24"
+          className="relative w-full pt-24 pb-16 md:pt-32 md:pb-24 text-[#FFFBF5] overflow-hidden"
+          style={{
+            background:
+              "linear-gradient(180deg, #8EB7AE 0%, #427C75 9%, #1A504B 20%, #113C39 62%, #0C2F2D 100%)",
+          }}
         >
-          <div className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
+          {/* Bias sinar lembut dari permukaan air */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-72 opacity-60"
+            style={{
+              background:
+                "radial-gradient(ellipse 65% 55% at 50% 10%, rgba(153, 246, 228, 0.22) 0%, rgba(20, 184, 166, 0.06) 55%, rgba(12, 47, 45, 0) 100%)",
+            }}
+          />
+
+          <div className="relative z-10 max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
             {/* Kiri (7 kolom): Slider interaktif Sebelum & Sesudah */}
             <RevealBlock className="lg:col-span-7 flex flex-col gap-5">
               <div className="flex flex-col gap-2 max-w-xl">
                 <h2
                   id="judul-bukti-nyata"
-                  className="font-head font-bold text-2xl sm:text-3xl text-fg tracking-tight"
+                  className="font-head font-bold text-2xl sm:text-3xl text-[#FFFBF5] tracking-tight"
                 >
                   Bandingkan foto sebelum dan sesudah
                 </h2>
-                <p className="font-sans text-base text-fg/80 leading-relaxed">
+                <p className="font-sans text-base text-[#D3ECE7] leading-relaxed">
                   Dinas wajib mengunggah foto perbaikan langsung di lokasi.
                   Geser pembatas di bawah untuk melihat bagaimana warga
                   membandingkan hasil kerjanya.
                 </p>
               </div>
 
-              <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden border border-line/80 bg-surface-2 shadow-card select-none">
+              <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden border border-white/20 bg-[#0A2624] shadow-[0_24px_48px_-14px_rgba(0,0,0,0.48)] select-none">
                 <img
                   src={activeSample.after}
                   alt={`Kondisi ${activeCategory.label} setelah diperbaiki dinas dan lolos uji warga`}
@@ -696,9 +718,9 @@ export function BerandaTamu() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="font-sans text-sm text-fg-muted">
+                <p className="font-sans text-sm text-[#CBE6E0]">
                   Contoh kasus:{" "}
-                  <strong className="font-semibold text-fg">
+                  <strong className="font-semibold text-[#FFFBF5]">
                     {activeCategory.label}
                   </strong>{" "}
                   ({activeDeadline}). Pilih jenis masalah di kanan untuk melihat
@@ -709,10 +731,10 @@ export function BerandaTamu() {
                     type="button"
                     onClick={() => setComparePos(88)}
                     className={[
-                      "min-h-10 px-3.5 rounded-lg font-head text-xs font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                      "min-h-10 px-3.5 rounded-lg font-head text-xs font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EEAD4]",
                       comparePos >= 70
-                        ? "bg-fg text-bg"
-                        : "bg-surface-2 text-fg hover:bg-[#F3E5CE]",
+                        ? "bg-[#FFFBF5] text-[#0B2E2B]"
+                        : "bg-white/10 text-[#E5F6F2] border border-white/15 hover:bg-white/15",
                     ].join(" ")}
                   >
                     Fokus Sebelum
@@ -721,10 +743,10 @@ export function BerandaTamu() {
                     type="button"
                     onClick={() => setComparePos(12)}
                     className={[
-                      "min-h-10 px-3.5 rounded-lg font-head text-xs font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                      "min-h-10 px-3.5 rounded-lg font-head text-xs font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EEAD4]",
                       comparePos <= 30
-                        ? "bg-brand text-brand-fg"
-                        : "bg-surface-2 text-fg hover:bg-[#F3E5CE]",
+                        ? "bg-[#14B8A6] text-[#051817]"
+                        : "bg-white/10 text-[#E5F6F2] border border-white/15 hover:bg-white/15",
                     ].join(" ")}
                   >
                     Fokus Sesudah
@@ -736,10 +758,10 @@ export function BerandaTamu() {
             {/* Kanan (5 kolom): 8 Jenis Masalah interaktif per tenggat */}
             <RevealBlock delayMs={100} className="lg:col-span-5 flex flex-col gap-6">
               <div className="flex flex-col gap-2">
-                <h3 className="font-head font-bold text-xl sm:text-2xl text-fg tracking-tight">
+                <h3 className="font-head font-bold text-xl sm:text-2xl text-[#FFFBF5] tracking-tight">
                   Delapan jenis masalah dan tenggat kerjanya
                 </h3>
-                <p className="font-sans text-sm md:text-base text-fg/80 leading-relaxed">
+                <p className="font-sans text-sm md:text-base text-[#CBE6E0] leading-relaxed">
                   Klik salah satu jenis masalah di bawah untuk melihat contoh
                   foto sebelum dan sesudah perbaikannya.
                 </p>
@@ -758,7 +780,7 @@ export function BerandaTamu() {
                         >
                           {kelompok.label}
                         </span>
-                        <span className="font-head text-xs font-semibold text-fg-muted tabular-nums">
+                        <span className="font-head text-xs font-semibold text-[#A9D6CE] tabular-nums">
                           {kelompok.waktu}
                         </span>
                       </div>
@@ -772,10 +794,10 @@ export function BerandaTamu() {
                               aria-pressed={selected}
                               onClick={() => setSelectedCode(kategori.code)}
                               className={[
-                                "group w-full text-left rounded-xl border px-3.5 py-2.5 font-sans text-[15px] flex items-center justify-between gap-3 transition duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                                "group w-full text-left rounded-xl border px-3.5 py-2.5 font-sans text-[15px] flex items-center justify-between gap-3 transition duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EEAD4]",
                                 selected
-                                  ? "border-brand bg-surface font-semibold text-fg shadow-card"
-                                  : "border-line/80 bg-surface/65 font-medium text-fg/85 hover:border-brand/50 hover:bg-surface hover:text-fg",
+                                  ? "border-[#5EEAD4]/80 bg-white/15 font-semibold text-[#FFFBF5] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.4)]"
+                                  : "border-white/12 bg-white/[0.06] font-medium text-[#E4F4F1] hover:border-white/30 hover:bg-white/[0.11] hover:text-[#FFFBF5]",
                               ].join(" ")}
                             >
                               <span className="flex items-center gap-2.5 min-w-0">
@@ -783,19 +805,19 @@ export function BerandaTamu() {
                                   aria-hidden="true"
                                   className={[
                                     "size-2 rounded-full shrink-0 transition-colors",
-                                    selected ? "bg-brand" : "bg-brand/35 group-hover:bg-brand/70",
+                                    selected ? "bg-[#5EEAD4]" : "bg-[#5EEAD4]/35 group-hover:bg-[#5EEAD4]/75",
                                   ].join(" ")}
                                 />
                                 <span className="truncate">{kategori.label}</span>
                               </span>
                               {selected ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 font-head text-[11px] font-semibold text-brand shrink-0">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#5EEAD4]/20 border border-[#5EEAD4]/40 px-2 py-0.5 font-head text-[11px] font-semibold text-[#99F6E4] shrink-0">
                                   <Eye className="size-3" aria-hidden="true" />
                                   <span>Ditampilkan</span>
                                 </span>
                               ) : (
                                 <ChevronRight
-                                  className="size-4 text-fg-muted group-hover:text-brand group-hover:translate-x-0.5 transition shrink-0"
+                                  className="size-4 text-[#A9D6CE] group-hover:text-[#5EEAD4] group-hover:translate-x-0.5 transition shrink-0"
                                   aria-hidden="true"
                                 />
                               )}
@@ -811,12 +833,23 @@ export function BerandaTamu() {
           </div>
         </section>
 
-        {/* 4. JAMINAN PRIVASI: Bidang Penuh Deep-Teal (#0B3B37) pemecah ritme */}
+        {/* 5. JAMINAN PRIVASI: Menyelam lebih dalam dari #0C2F2D ke ruang brankas #082322 */}
         <section
           aria-labelledby="judul-jaminan-warga"
-          className="w-full bg-[#0B3B37] text-[#FFFBF5] py-16 md:py-24"
+          className="relative w-full text-[#FFFBF5] py-16 md:py-24 overflow-hidden"
+          style={{
+            background: "linear-gradient(180deg, #0C2F2D 0%, #082322 100%)",
+          }}
         >
-          <div className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -left-24 top-1/2 -translate-y-1/2 size-[420px] rounded-full blur-3xl opacity-35"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(45, 212, 191, 0.24) 0%, rgba(8, 35, 34, 0) 70%)",
+            }}
+          />
+          <div className="relative z-10 max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
             <RevealBlock className="lg:col-span-5 flex flex-col gap-5">
               <h2
                 id="judul-jaminan-warga"
@@ -876,46 +909,49 @@ export function BerandaTamu() {
           </div>
         </section>
 
-        {/* 6. KEADAAN LAPANGAN TERKINI & PENUTUP TERBUKA */}
+        {/* 6. KEADAAN LAPANGAN TERKINI & PENUTUP: Menyelam ke #061A1A dengan CTA kontras tinggi */}
         <section
           aria-label="Keadaan lapangan dan mulai menggunakan LaporPAK!"
-          className="w-full bg-bg py-16 md:py-24"
+          className="w-full text-[#FFFBF5] py-16 md:py-24"
+          style={{
+            background: "linear-gradient(180deg, #082322 0%, #061A1A 100%)",
+          }}
         >
           <RevealBlock className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 flex flex-col gap-10">
             {liveSnapshot && (
-              <div className="rounded-2xl border border-line bg-surface p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div className="rounded-2xl border border-white/12 bg-white/[0.06] backdrop-blur-sm p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="flex flex-col gap-1">
-                  <p className="font-head font-semibold text-sm text-fg">
+                  <p className="font-head font-semibold text-sm text-[#FFFBF5]">
                     Rekaman laporan publik Surabaya dan Sidoarjo saat ini
                   </p>
-                  <p className="font-sans text-xs text-fg-muted">
+                  <p className="font-sans text-xs text-[#B5DCD5]">
                     Seluruh angka dihitung langsung dari laporan aktif dan penilaian
-                    warga pada halaman Catatan Kerja Dinas.
+                    warga pada halaman Kinerja Dinas.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-3 gap-6 md:gap-8 shrink-0">
                   <div className="flex flex-col">
-                    <span className="font-mono font-bold text-2xl text-fg tabular-nums">
+                    <span className="font-mono font-bold text-2xl text-[#FFFBF5] tabular-nums">
                       {liveSnapshot.totalTickets}
                     </span>
-                    <span className="font-sans text-xs text-fg-muted">
+                    <span className="font-sans text-xs text-[#A7CFC8]">
                       Laporan masuk
                     </span>
                   </div>
                   <div className="flex flex-col">
-                    <span className="font-mono font-bold text-2xl text-brand tabular-nums">
+                    <span className="font-mono font-bold text-2xl text-[#5EEAD4] tabular-nums">
                       {liveSnapshot.pendingValidationCount}
                     </span>
-                    <span className="font-sans text-xs text-fg-muted">
+                    <span className="font-sans text-xs text-[#A7CFC8]">
                       Dicek warga
                     </span>
                   </div>
                   <div className="flex flex-col">
-                    <span className="font-mono font-bold text-2xl text-fg tabular-nums">
+                    <span className="font-mono font-bold text-2xl text-[#FFFBF5] tabular-nums">
                       {liveSnapshot.totalResolved}
                     </span>
-                    <span className="font-sans text-xs text-fg-muted">
+                    <span className="font-sans text-xs text-[#A7CFC8]">
                       Tuntas
                     </span>
                   </div>
@@ -925,10 +961,10 @@ export function BerandaTamu() {
 
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
               <div className="flex flex-col gap-3 max-w-xl">
-                <h2 className="font-head font-bold text-3xl sm:text-4xl text-fg tracking-tight leading-tight">
+                <h2 className="font-head font-bold text-3xl sm:text-4xl text-[#FFFBF5] tracking-tight leading-tight">
                   Ikut kawal fasilitas di sekitarmu
                 </h2>
-                <p className="font-sans text-base md:text-lg text-fg/80 leading-relaxed">
+                <p className="font-sans text-base md:text-lg text-[#CBE6E0] leading-relaxed">
                   Buat akun warga gratis untuk mengirim laporan kerusakan,
                   memantau tenggat dinas, dan ikut mengecek hasil perbaikan di
                   Surabaya serta Sidoarjo.
@@ -939,18 +975,18 @@ export function BerandaTamu() {
                 <Link
                   to="/login?mode=register"
                   state={{ initialMode: "register", from: "/" }}
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-brand text-brand-fg min-h-12 px-7 text-base font-head font-semibold hover:brightness-110 active:brightness-95 transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#FFFBF5] text-[#082322] min-h-12 px-7 text-base font-head font-bold shadow-[0_12px_32px_-8px_rgba(94,234,212,0.35)] hover:brightness-95 active:scale-[0.98] transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EEAD4] focus-visible:ring-offset-2 focus-visible:ring-offset-[#061A1A]"
                 >
-                  <UserPlus className="size-4 shrink-0" aria-hidden="true" />
+                  <UserPlus className="size-4 shrink-0 text-[#0F766E]" aria-hidden="true" />
                   <span>Buat Akun Warga</span>
                 </Link>
 
                 <Link
                   to="/catatan"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-surface-2 text-fg min-h-12 px-7 text-base font-head font-semibold hover:bg-[#F3E5CE] transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.08] text-[#FFFBF5] min-h-12 px-7 text-base font-head font-semibold hover:bg-white/[0.14] transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EEAD4] focus-visible:ring-offset-2 focus-visible:ring-offset-[#061A1A]"
                 >
-                  <MapPin className="size-4 text-brand shrink-0" aria-hidden="true" />
-                  <span>Lihat Catatan Dinas</span>
+                  <MapPin className="size-4 text-[#5EEAD4] shrink-0" aria-hidden="true" />
+                  <span>Lihat Kinerja Dinas</span>
                 </Link>
               </div>
             </div>
@@ -958,26 +994,33 @@ export function BerandaTamu() {
         </section>
       </main>
 
-      {/* 6. FOOTER PENUTUP BERSIH */}
-      <footer className="w-full bg-[#F6EAD7] pt-12 pb-10 md:pt-14 md:pb-12">
+      {/* 7. FOOTER DASAR PALUNG: Menyatu mulus ke gelap terdalam #041111 */}
+      <footer
+        className="w-full text-[#FFFBF5] pt-12 pb-10 md:pt-14 md:pb-12 border-t border-white/10"
+        style={{
+          background: "linear-gradient(180deg, #061A1A 0%, #041111 100%)",
+        }}
+      >
         <div className="max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 flex flex-col gap-10">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-start">
             <div className="md:col-span-5 flex flex-col items-start gap-3">
-              <img
-                src="/mascots/logo.webp"
-                alt="Logo LaporPAK!"
-                width={220}
-                height={111}
-                loading="lazy"
-                decoding="async"
-                className="h-10 w-auto object-contain shrink-0"
-              />
-              <p className="font-sans text-sm leading-relaxed text-fg/80 max-w-sm">
+              <span className="inline-flex items-center rounded-xl bg-[#FFFBF5] px-3 py-1.5 shadow-card">
+                <img
+                  src="/mascots/logo.webp"
+                  alt="Logo LaporPAK!"
+                  width={220}
+                  height={111}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-8 w-auto object-contain shrink-0"
+                />
+              </span>
+              <p className="font-sans text-sm leading-relaxed text-[#B5DCD5] max-w-sm">
                 Platform pengawasan perbaikan fasilitas publik dua arah untuk
                 warga Surabaya dan Sidoarjo.
               </p>
-              <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3.5 py-1.5 font-head text-xs font-semibold text-fg">
-                <MapPin className="size-3.5 text-brand shrink-0" aria-hidden="true" />
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3.5 py-1.5 font-head text-xs font-semibold text-[#E6F7F3]">
+                <MapPin className="size-3.5 text-[#5EEAD4] shrink-0" aria-hidden="true" />
                 <span>Surabaya &amp; Sidoarjo</span>
               </span>
             </div>
@@ -987,49 +1030,49 @@ export function BerandaTamu() {
               className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8"
             >
               <div className="flex flex-col gap-3">
-                <h3 className="font-head text-xs font-bold text-fg-muted">
+                <h3 className="font-head text-xs font-bold uppercase tracking-wider text-[#7FB3AA]">
                   Untuk Warga
                 </h3>
-                <ul className="flex flex-col gap-2 font-sans text-sm font-medium text-fg">
+                <ul className="flex flex-col gap-2 font-sans text-sm font-medium text-[#E5F6F2]">
                   <li>
-                    <Link to="/lapor" className="hover:text-brand transition-colors">
+                    <Link to="/lapor" className="hover:text-[#5EEAD4] transition-colors">
                       Buat Laporan
                     </Link>
                   </li>
                   <li>
-                    <Link to="/peta" className="hover:text-brand transition-colors">
+                    <Link to="/peta" className="hover:text-[#5EEAD4] transition-colors">
                       Peta Laporan
                     </Link>
                   </li>
                   <li>
-                    <Link to="/catatan" className="hover:text-brand transition-colors">
-                      Catatan Dinas
+                    <Link to="/catatan" className="hover:text-[#5EEAD4] transition-colors">
+                      Kinerja Dinas
                     </Link>
                   </li>
                 </ul>
               </div>
 
               <div className="flex flex-col gap-3">
-                <h3 className="font-head text-xs font-bold text-fg-muted">
+                <h3 className="font-head text-xs font-bold uppercase tracking-wider text-[#7FB3AA]">
                   Akun Warga
                 </h3>
-                <ul className="flex flex-col gap-2 font-sans text-sm font-medium text-fg">
+                <ul className="flex flex-col gap-2 font-sans text-sm font-medium text-[#E5F6F2]">
                   <li>
                     <Link
                       to="/login?mode=register"
                       state={{ initialMode: "register", from: "/" }}
-                      className="hover:text-brand transition-colors"
+                      className="hover:text-[#5EEAD4] transition-colors"
                     >
                       Buat Akun Warga
                     </Link>
                   </li>
                   <li>
-                    <Link to="/login" className="hover:text-brand transition-colors">
+                    <Link to="/login" className="hover:text-[#5EEAD4] transition-colors">
                       Masuk Akun
                     </Link>
                   </li>
                   <li>
-                    <Link to="/profil" className="hover:text-brand transition-colors">
+                    <Link to="/profil" className="hover:text-[#5EEAD4] transition-colors">
                       Profil Saya
                     </Link>
                   </li>
@@ -1037,18 +1080,18 @@ export function BerandaTamu() {
               </div>
 
               <div className="flex flex-col gap-3">
-                <h3 className="font-head text-xs font-bold text-fg-muted">
+                <h3 className="font-head text-xs font-bold uppercase tracking-wider text-[#7FB3AA]">
                   Instansi Mitra
                 </h3>
-                <ul className="flex flex-col gap-2 font-sans text-sm font-medium text-fg">
+                <ul className="flex flex-col gap-2 font-sans text-sm font-medium text-[#E5F6F2]">
                   <li>
-                    <Link to="/dinas" className="hover:text-brand transition-colors">
+                    <Link to="/dinas" className="hover:text-[#5EEAD4] transition-colors">
                       Portal Dinas
                     </Link>
                   </li>
                   <li>
-                    <Link to="/catatan" className="hover:text-brand transition-colors">
-                      Catatan Kerja Dinas
+                    <Link to="/catatan" className="hover:text-[#5EEAD4] transition-colors">
+                      Kinerja Kerja Dinas
                     </Link>
                   </li>
                 </ul>
@@ -1056,7 +1099,7 @@ export function BerandaTamu() {
             </nav>
           </div>
 
-          <div className="rounded-2xl bg-surface/75 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-fg-muted">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.05] px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#9CCAC2]">
             <span>LaporPAK! · Transparansi perbaikan fasilitas publik</span>
             <span>Identitas pelapor disamarkan otomatis</span>
           </div>
