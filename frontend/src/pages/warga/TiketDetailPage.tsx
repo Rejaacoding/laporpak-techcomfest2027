@@ -645,11 +645,11 @@ export function WargaTiketPage() {
 
   if (error && !detail) {
     return (
-      <div className="min-h-screen bg-bg text-fg flex flex-col">
-        <div className="hidden md:block">
+      <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
+        <div className="hidden md:contents">
           <TopNavbar />
         </div>
-        <div className="md:hidden">
+        <div className="contents md:hidden">
           <Header />
         </div>
         <main className="max-w-lg w-full mx-auto px-4 py-16">
@@ -674,6 +674,7 @@ export function WargaTiketPage() {
             </div>
           </Card>
         </main>
+        <BottomNavbar />
       </div>
     );
   }

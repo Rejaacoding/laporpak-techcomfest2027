@@ -112,10 +112,10 @@ export function WargaLaporPage() {
   if (sedangCekLogin) {
     return (
       <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-10">
-        <div className="hidden md:block">
+        <div className="hidden md:contents">
           <TopNavbar />
         </div>
-        <div className="md:hidden">
+        <div className="contents md:hidden">
           <Header />
         </div>
         <main className="max-w-3xl w-full mx-auto px-4 py-16 flex items-center justify-center">
@@ -497,10 +497,10 @@ function FormLaporWarga() {
   if (createdTicketId) {
     return (
       <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-10">
-        <div className="hidden md:block">
+        <div className="hidden md:contents">
           <TopNavbar />
         </div>
-        <div className="md:hidden">
+        <div className="contents md:hidden">
           <Header />
         </div>
         <main className="max-w-lg w-full mx-auto px-4 py-10">

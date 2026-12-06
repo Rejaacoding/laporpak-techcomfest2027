@@ -1,0 +1,24 @@
+{
+  "name": "LaporPAK! — Pelaporan Infrastruktur & Audit Publik",
+  "short_name": "LaporPAK!",
+  "description": "Laporkan kerusakan fasilitas umum di Kota Surabaya & Kab. Sidoarjo dengan identitas samaran, tenggat SLA dinas transparan, dan uji publik foto perbaikan.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FBF7F0",
+  "theme_color": "#0F766E",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/mascots/pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/mascots/pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

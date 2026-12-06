@@ -85,10 +85,10 @@ export function NotFoundPage() {
 
   return (
     <div className="min-h-dvh bg-bg text-fg flex flex-col pb-20 md:pb-8">
-      <div className="hidden md:block">
+      <div className="hidden md:contents">
         <TopNavbar />
       </div>
-      <div className="md:hidden">
+      <div className="contents md:hidden">
         <Header />
       </div>
 

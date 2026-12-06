@@ -59,12 +59,12 @@ export function BottomNavbar({
     <nav
       aria-label="Navigasi bawah warga"
       className={[
-        "fixed bottom-0 inset-x-0 z-40",
+        "fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-line pb-[env(safe-area-inset-bottom)]",
         alwaysShow ? "block" : "md:hidden",
         className,
       ].join(" ")}
     >
-      <div className="relative h-16 w-full bg-surface border-t border-line px-1.5 flex items-center justify-between">
+      <div className="relative h-16 w-full px-1.5 flex items-center justify-between">
         {/* 1. Beranda */}
         <Link
           to="/"

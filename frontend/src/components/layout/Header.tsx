@@ -23,6 +23,8 @@ export interface HeaderProps {
   transparentAtTop?: boolean;
   /** Nonaktifkan auto-hide saat scroll turun (default: aktif) */
   disableAutoHide?: boolean;
+  /** Override tampil/sembunyi tombol menu burger (default: sembunyi saat BottomNavbar aktif) */
+  showMenuButton?: boolean;
   className?: string;
 }
 
@@ -36,6 +38,7 @@ export function Header({
   onProfileClick,
   transparentAtTop = false,
   disableAutoHide = false,
+  showMenuButton,
   className = "",
 }: HeaderProps) {
   const navigate = useNavigate();
@@ -45,8 +48,12 @@ export function Header({
   const [menuOpen, setMenuOpen] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
 
+  const hasBottomNav =
+    !(pathname === "/" && !user) && user?.role !== "ADMIN_DINAS";
+  const shouldShowMenu = showMenuButton ?? !hasBottomNav;
+
   const { scrolled, hidden } = useNavbarScroll({
-    lockedVisible: menuOpen || focusWithin,
+    lockedVisible: (shouldShowMenu && menuOpen) || focusWithin,
     disableAutoHide,
     backdropThreshold: 14,
   });
@@ -143,22 +150,26 @@ export function Header({
             </button>
           )}
 
-          <BurgerToggleButton
-            open={menuOpen}
-            onClick={() => setMenuOpen((prev) => !prev)}
-            controlsId={menuId}
-          />
+          {shouldShowMenu && (
+            <BurgerToggleButton
+              open={menuOpen}
+              onClick={() => setMenuOpen((prev) => !prev)}
+              controlsId={menuId}
+            />
+          )}
         </div>
       </header>
 
-      <MobileMenuDrawer
-        id={menuId}
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        items={visibleItems}
-        isActiveRoute={isActiveRoute}
-        onProfileClick={onProfileClick}
-      />
+      {shouldShowMenu && (
+        <MobileMenuDrawer
+          id={menuId}
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          items={visibleItems}
+          isActiveRoute={isActiveRoute}
+          onProfileClick={onProfileClick}
+        />
+      )}
     </>
   );
 }

@@ -109,7 +109,7 @@
       "destination": "/index.html"
     },
     {
-      "source": "/((?!api/|assets/|mascots/|samples/|geo/|robots\\.txt|favicon\\.ico).*)",
+      "source": "/((?!api/|assets/|mascots/|samples/|geo/|robots\\.txt|favicon\\.ico|manifest\\.webmanifest).*)",
       "destination": "/index.html"
     }
   ]
