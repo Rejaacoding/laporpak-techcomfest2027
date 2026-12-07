@@ -29,11 +29,7 @@ export function useNavbarScroll({
   hideThreshold = 96,
 }: UseNavbarScrollOptions = {}) {
   const { pathname } = useLocation();
-  const [scrolled, setScrolled] = useState(() => {
-    if (typeof window === "undefined") return false;
-    const y = window.scrollY ?? window.pageYOffset ?? 0;
-    return Math.max(0, y) > backdropThreshold;
-  });
+  const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
 
   const trackerRef = useRef<NavbarScrollTrackerState>({
@@ -46,15 +42,21 @@ export function useNavbarScroll({
   lockedRef.current = lockedVisible;
 
   useEffect(() => {
-    const initialY = typeof window !== "undefined" ? Math.max(0, window.scrollY || 0) : 0;
     trackerRef.current = {
-      lastY: initialY,
-      anchorY: initialY,
+      lastY: 0,
+      anchorY: 0,
       direction: null,
       hidden: false,
     };
     setHidden(false);
-    setScrolled(initialY > backdropThreshold);
+    if (typeof window === "undefined") return undefined;
+    const rafId = window.requestAnimationFrame(() => {
+      const initialY = Math.max(0, window.scrollY ?? window.pageYOffset ?? 0);
+      trackerRef.current.lastY = initialY;
+      trackerRef.current.anchorY = initialY;
+      setScrolled(initialY > backdropThreshold);
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, [pathname, backdropThreshold]);
 
   useEffect(() => {
@@ -70,15 +72,6 @@ export function useNavbarScroll({
 
     const readScrollY = () =>
       window.scrollY ?? window.pageYOffset ?? document.documentElement?.scrollTop ?? 0;
-
-    const initialY = Math.max(0, readScrollY());
-    trackerRef.current = {
-      lastY: initialY,
-      anchorY: initialY,
-      direction: null,
-      hidden: false,
-    };
-    setScrolled(initialY > backdropThreshold);
 
     let rafId = 0;
     const update = () => {

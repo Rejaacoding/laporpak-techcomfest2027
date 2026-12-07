@@ -82,31 +82,37 @@ export function useLiveSync({
     let cancelled = false;
     let activeClient: Awaited<ReturnType<typeof getSupabaseClient>> = null;
     let channel: ReturnType<NonNullable<Awaited<ReturnType<typeof getSupabaseClient>>>["channel"]> | null = null;
+    let realtimeTimer: number | null = null;
     if (isSupabaseConfigured && realtimeTable) {
-      getSupabaseClient()
-        .then((client) => {
-          if (cancelled || !client) return;
-          activeClient = client;
-          try {
-            channel = client
-              .channel(`laporpak-live-${realtimeTable}-${Math.random().toString(36).slice(2, 7)}`)
-              .on(
-                "postgres_changes",
-                { event: "*", schema: "public", table: realtimeTable },
-                () => {
-                  triggerRefresh(2_500);
-                }
-              )
-              .subscribe();
-          } catch {
-            // Realtime is best-effort; interval + focus sync remains active.
-          }
-        })
-        .catch(() => {});
+      // Defer Realtime SDK boot past initial render/TBT window; polling & focus sync stay active immediately.
+      realtimeTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        getSupabaseClient()
+          .then((client) => {
+            if (cancelled || !client) return;
+            activeClient = client;
+            try {
+              channel = client
+                .channel(`laporpak-live-${realtimeTable}-${Math.random().toString(36).slice(2, 7)}`)
+                .on(
+                  "postgres_changes",
+                  { event: "*", schema: "public", table: realtimeTable },
+                  () => {
+                    triggerRefresh(2_500);
+                  }
+                )
+                .subscribe();
+            } catch {
+              // Realtime is best-effort; interval + focus sync remains active.
+            }
+          })
+          .catch(() => {});
+      }, 3_500);
     }
 
     return () => {
       cancelled = true;
+      if (realtimeTimer !== null) window.clearTimeout(realtimeTimer);
       window.clearInterval(pollTimer);
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("focus", handleFocus);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
@@ -20,11 +20,16 @@ import {
   Badge,
   Button,
   Card,
+  MapSkeleton,
   Modal,
   Skeleton,
   useToast,
 } from "../../components/ui/index.js";
-import { CivicLeafletMap } from "../../components/map/CivicLeafletMap.tsx";
+const CivicLeafletMap = lazy(() =>
+  import("../../components/map/CivicLeafletMap.tsx").then((m) => ({
+    default: m.CivicLeafletMap,
+  }))
+);
 import { useLiveSync } from "../../hooks/useLiveSync.ts";
 import { getRapor, onJuryEvent } from "../../services/api.js";
 import {
@@ -157,6 +162,27 @@ export function WargaCatatanPage() {
   const [selectedDinas, setSelectedDinas] = useState<RaporDinasCardView | null>(null);
   const [showFormula, setShowFormula] = useState(false);
   const [activeClusterId, setActiveClusterId] = useState<string>("");
+  const [shouldMountMap, setShouldMountMap] = useState(
+    () => typeof IntersectionObserver === "undefined"
+  );
+  const mapHostRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (shouldMountMap) return undefined;
+    const node = mapHostRef.current;
+    if (!node) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldMountMap(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "250px 0px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [shouldMountMap, loading]);
 
   const loadRapor = useCallback(
     async ({ silent = false }: { silent?: boolean } = {}) => {
@@ -540,13 +566,22 @@ export function WargaCatatanPage() {
                 </span>
               </div>
 
-              <div className="relative isolate z-0 h-[250px] md:h-[300px] rounded-2xl border border-line overflow-hidden shadow-card">
-                <CivicLeafletMap
-                  clusters={mapClusters}
-                  selectedClusterId={activeCluster?.id ?? null}
-                  onSelectCluster={setActiveClusterId}
-                  ariaLabel="Peta klaster titik rawan Surabaya dan Sidoarjo"
-                />
+              <div
+                ref={mapHostRef}
+                className="relative isolate z-0 h-[250px] md:h-[300px] rounded-2xl border border-line overflow-hidden shadow-card"
+              >
+                {shouldMountMap ? (
+                  <Suspense fallback={<MapSkeleton className="h-full" />}>
+                    <CivicLeafletMap
+                      clusters={mapClusters}
+                      selectedClusterId={activeCluster?.id ?? null}
+                      onSelectCluster={setActiveClusterId}
+                      ariaLabel="Peta klaster titik rawan Surabaya dan Sidoarjo"
+                    />
+                  </Suspense>
+                ) : (
+                  <MapSkeleton className="h-full" />
+                )}
 
                 {clusters.length === 0 && (
                   <div className="absolute inset-0 z-[400] flex items-center justify-center p-4 pointer-events-none">

@@ -31,6 +31,7 @@ const DinasPetaPage = lazy(() => import("./pages/dinas/PetaPage.tsx"));
 const DinasCatatanPage = lazy(() => import("./pages/dinas/CatatanPage.tsx"));
 const WargaPetaPage = lazy(() => import("./pages/warga/PetaPage.tsx"));
 const WargaLaporPage = lazy(() => import("./pages/warga/LaporPage.tsx"));
+const LaporPerluMasuk = lazy(() => import("./pages/warga/LaporPerluMasuk.tsx"));
 const WargaCatatanPage = lazy(() => import("./pages/warga/CatatanPage.tsx"));
 const WargaTiketPage = lazy(() => import("./pages/warga/TiketDetailPage.tsx"));
 const WargaProfilPage = lazy(() => import("./pages/warga/ProfilPage.tsx"));
@@ -70,15 +71,30 @@ function RouteFallback() {
 function RouteThemeSync() {
   const { pathname, hash } = useLocation();
   const { setTheme } = useTheme();
+  const prevPathRef = useRef(pathname);
 
   useEffect(() => {
     setTheme(getThemeForPath(pathname));
-    if (!hash) {
-      window.scrollTo(0, 0);
+    if (prevPathRef.current !== pathname) {
+      prevPathRef.current = pathname;
+      if (!hash) {
+        window.scrollTo(0, 0);
+      }
     }
   }, [pathname, hash, setTheme]);
 
   return null;
+}
+
+function LaporRouteEntry() {
+  const { user, loading, isJuryMode } = useAuth();
+  if (loading) return <PageShellSkeleton />;
+  if (!user && !isJuryMode) return <LaporPerluMasuk />;
+  return (
+    <CitizenOnly fallback={<Navigate to="/dinas" replace />}>
+      <WargaLaporPage />
+    </CitizenOnly>
+  );
 }
 
 function RouteTransitionShell({ children }) {
@@ -128,14 +144,7 @@ export default function App() {
                 <Route path="/tiket/:id" element={<WargaTiketPage />} />
                 <Route path="/catatan" element={<WargaCatatanPage />} />
                 <Route path="/rapor" element={<Navigate to="/catatan" replace />} />
-                <Route
-                  path="/lapor"
-                  element={
-                    <CitizenOnly fallback={<Navigate to="/dinas" replace />}>
-                      <WargaLaporPage />
-                    </CitizenOnly>
-                  }
-                />
+                <Route path="/lapor" element={<LaporRouteEntry />} />
                 <Route
                   path="/dinas"
                   element={

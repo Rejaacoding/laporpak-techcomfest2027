@@ -189,6 +189,12 @@ export function CivicLeafletMap({
       }
     );
 
+    primaryTiles.on("tileloadstart", (event) => {
+      if (event.tile) {
+        event.tile.setAttribute("fetchpriority", "high");
+      }
+    });
+
     let fallbackLoaded = false;
     primaryTiles.on("tileerror", () => {
       if (fallbackLoaded) return;
@@ -219,7 +225,12 @@ export function CivicLeafletMap({
     lastPinSigRef.current = "";
     lastClusterSigRef.current = "";
 
+    let firstResize = true;
     const ro = new ResizeObserver(() => {
+      if (firstResize) {
+        firstResize = false;
+        return;
+      }
       map.invalidateSize({ animate: false });
     });
     ro.observe(el);
@@ -269,10 +280,11 @@ export function CivicLeafletMap({
       const isSelected = pin.id === selectedPinId;
       const isUrgent = pin.status === "OVERDUE" || pin.status === "ESCALATED";
       const size = isSelected ? 26 : 18;
+      const hitSize = Math.max(size, 24);
       const ringSize = isSelected ? 40 : isUrgent ? 30 : 0;
 
       const html = `
-        <div class="civic-pin-wrap ${isSelected ? "is-selected" : ""}" style="width:${size}px;height:${size}px;">
+        <div class="civic-pin-wrap ${isSelected ? "is-selected" : ""}" style="width:${hitSize}px;height:${hitSize}px;">
           ${
             ringSize > 0
               ? `<span class="civic-pin-ring" style="width:${ringSize}px;height:${ringSize}px;border-color:${
@@ -289,12 +301,15 @@ export function CivicLeafletMap({
       const icon = L.divIcon({
         html,
         className: "civic-leaflet-divicon",
-        iconSize: [size, size],
-        iconAnchor: [size / 2, size / 2],
+        iconSize: [hitSize, hitSize],
+        iconAnchor: [hitSize / 2, hitSize / 2],
       });
 
+      const accessibleName = `${pin.title} — ${meta.label}`;
       const marker = L.marker([lat, lng], {
         icon,
+        title: accessibleName,
+        alt: accessibleName,
         zIndexOffset: isSelected ? 900 : isUrgent ? 450 : 100,
       });
 
@@ -427,8 +442,11 @@ export function CivicLeafletMap({
         iconAnchor: [badgeSize / 2, badgeSize / 2],
       });
 
+      const clusterLabel = `${cluster.label} (${cluster.count} titik laporan)`;
       const marker = L.marker([cluster.lat, cluster.lng], {
         icon,
+        title: clusterLabel,
+        alt: clusterLabel,
         zIndexOffset: isSelected ? 700 : 250,
       });
 
@@ -490,6 +508,8 @@ export function CivicLeafletMap({
 
     L.marker([userLat, userLng], {
       icon,
+      title: "Posisi GPS aktif",
+      alt: "Posisi GPS aktif",
       zIndexOffset: 1000,
     })
       .bindTooltip("Posisi GPS aktif", { direction: "top", offset: [0, -12] })
