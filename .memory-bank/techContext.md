@@ -19,11 +19,13 @@
 - Jalankan lokal (2 terminal, buka `http://localhost:5173`):
   - Backend `:5050`: `npm run dev`
   - Frontend `:5173`: `npm --prefix frontend run dev`
-- Cek tipe TS: `npm run typecheck` (`tsc --noEmit`)
-- Unit test frontend (`node:test`): `node --test frontend/tests/*.test.mjs`
-- Build produksi (Prisma + typecheck + Vite + copy `public/{samples,geo,mascots}`): `npm run build`
+- Cek tipe TS: `npm --prefix frontend run typecheck` (`tsc --noEmit`)
+- Unit test backend & frontend (`node:test`): `node --test backend/tests/*.test.mjs frontend/tests/*.test.mjs`
+- Build frontend lokal (aman di NixOS): `npm --prefix frontend run build`
+- Build produksi penuh di CI/Vercel (Prisma + typecheck + Vite + copy `public/{samples,geo,mascots}`): `npm run build`
 - E2E backend & security self-check (`17/17` suite): `npm run check` (`node scripts/self-check.mjs`)
 
 ## Kendala Lingkungan Lokal
-- OS developer Arya memakai Linux/NixOS (`backend/src/lib/prisma.js` otomatis fallback ke `libquery_engine-debian-openssl-3.0.x.so.node`); koneksi langsung `DIRECT_URL` port `5432` kadang tidak terjangkau sehingga DDL v3.5 diterapkan lewat pooler (`_prisma_migrations` belum mencatat migrasi v3.5 secara resmi).
+- OS developer Arya memakai Linux/NixOS (`backend/src/lib/prisma.js` otomatis fallback ke `libquery_engine-debian-openssl-3.0.x.so.node`). **Jangan jalankan root `npm run build` secara lokal di NixOS** karena `npx prisma generate` gagal `404` untuk target `linux-nixos`; gunakan `npm --prefix frontend run typecheck`, `node --test backend/tests/*.test.mjs frontend/tests/*.test.mjs`, dan `npm --prefix frontend run build`.
+- Koneksi langsung `DIRECT_URL` port `5432` kadang tidak terjangkau sehingga DDL v3.5 diterapkan lewat pooler (`_prisma_migrations` belum mencatat migrasi v3.5 secara resmi).
 - Kamera WebRTC & GPS di browser mewajibkan `https://` atau `http://localhost` (hindari membuka via IP LAN).

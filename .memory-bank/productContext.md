@@ -9,7 +9,7 @@ Aplikasi pelaporan warga konvensional sering gagal di dua sisi: laporan menumpuk
    - Batas kuota warga: maksimal `5` tiket aktif per akun, `10` tiket per 24 jam, `5` pengiriman per jam (2x strike -> cooldown 24 jam).
    - Pelapor luar kota bebas syarat GPS hanya saat mengonfirmasi pada jam ke-`48–72` dan `disputeCount === 0`.
 2. **Petugas Instansi Pemda (`ADMIN_DINAS`):**
-   - `DISHUB` (PJU, Kabel/Tiang), `DPU` (Jalan Ambles, Jalan Berlubang, Drainase), `DLH` (Pohon Tumbang, Sampah Liar), `SATPOLPP` (Reklame/Bangunan Liar).
+   - 8 dinas aktif (4 Kota Surabaya `_SBY` + 4 Kab. Sidoarjo `_SDA`, auto-routing batas lintang `-7.345`): `DISHUB` (PJU, Kabel/Tiang), `DPU` (Jalan Ambles, Jalan Berlubang, Drainase), `DLH` (Pohon Tumbang, Sampah Liar), `SATPOLPP` (Reklame/Bangunan Liar).
    - Skor awal dinas `80.0`: selesai bersih tepat waktu `+2`, `AUTO_CLOSED` 72 jam `0` (netral), lewat SLA `-3` (atau `-6` jika dukungan `>= 10` warga), eskalasi sengketa ke-2 `-5` permanen.
 3. **Dewan Juri (`/?jury_token=...`):**
    - Panel simulasi `5` alat (role switcher 8 role termasuk `WARGA_VALIDATOR_2` & `WARGA_BARU`, preset GPS, mock kamera 16 foto `.webp` + PDF sample, percepatan waktu `+25h`/`+49h`, reset demo). Seluruh aksi juri terisolasi ke baris `isDemoData = true`.
