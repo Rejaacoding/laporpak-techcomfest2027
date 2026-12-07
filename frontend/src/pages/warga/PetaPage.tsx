@@ -74,7 +74,6 @@ export function WargaPetaPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sheetExpanded, setSheetExpanded] = useState(false);
   const [sheetClosing, setSheetClosing] = useState(false);
-  const [brokenPhotoId, setBrokenPhotoId] = useState<string | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const [userCoords, setUserCoords] = useState<UserCoords | null>(null);
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
@@ -337,8 +336,10 @@ export function WargaPetaPage() {
           <>
             <CivicLeafletMap
               pins={mapPins}
-              selectedPinId={selectedPin?.id ?? null}
+              showPhotoPins
+              selectedPinId={sheetClosing ? null : (selectedPin?.id ?? null)}
               onSelectPin={handleSelectPin}
+              onOpenDetail={(pinId) => navigate(`/tiket/${pinId}`)}
               userCoords={userCoords}
               focusTarget={focusTarget}
               className="absolute inset-0 h-full w-full"
@@ -433,34 +434,16 @@ export function WargaPetaPage() {
                   </button>
 
                   <div className="px-4 pt-1 pb-3.5 flex flex-col gap-2.5 overflow-y-auto">
-                    {/* Header: Thumbnail ringkas (saat peek) + Status + Judul + Subjudul + Tutup (X) */}
+                    {/* Header: Status badge + Judul + Subjudul + Tombol Tutup (X) */}
                     <div className="flex items-start justify-between gap-2.5">
-                      <div className="min-w-0 flex-1 flex items-start gap-2.5">
-                        {!sheetExpanded && selectedPin.isNsfwPendingReview ? (
-                          <div className="size-16 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 flex items-center justify-center text-center px-1.5 font-sans text-[10px] font-semibold leading-tight shrink-0">
-                            Foto disamarkan
-                          </div>
-                        ) : !sheetExpanded &&
-                          selectedPin.beforePhotoUrl &&
-                          brokenPhotoId !== selectedPin.id ? (
-                          <img
-                            src={selectedPin.beforePhotoUrl}
-                            alt={`Foto ${selectedPin.title}`}
-                            loading="lazy"
-                            decoding="async"
-                            onError={() => setBrokenPhotoId(selectedPin.id)}
-                            className="size-16 rounded-xl object-cover border border-line bg-surface-2 shrink-0"
-                          />
-                        ) : null}
-                        <div className="min-w-0 flex flex-col items-start gap-1">
-                          <Badge status={selectedPin.status} size="sm" />
-                          <h2 className="font-head font-bold text-[15px] leading-snug text-fg line-clamp-1">
-                            {selectedPin.title}
-                          </h2>
-                          <p className="font-sans text-xs text-fg-muted truncate max-w-full">
-                            {selectedPin.categoryLabel} · {selectedPin.departmentLabel}
-                          </p>
-                        </div>
+                      <div className="min-w-0 flex flex-col items-start gap-1">
+                        <Badge status={selectedPin.status} size="sm" />
+                        <h2 className="font-head font-bold text-[15px] leading-snug text-fg line-clamp-1">
+                          {selectedPin.title}
+                        </h2>
+                        <p className="font-sans text-xs text-fg-muted truncate max-w-full">
+                          {selectedPin.categoryLabel} · {selectedPin.departmentLabel}
+                        </p>
                       </div>
                       <button
                         type="button"
@@ -526,26 +509,10 @@ export function WargaPetaPage() {
                       </div>
                     </div>
 
-                    {/* Mode diperluas: foto penuh + alamat + kode tiket */}
+                    {/* Mode diperluas: alamat + dinas + kode tiket (foto tampil di popup pin agar tidak dobel) */}
                     <div className="lapor-expand" data-open={sheetExpanded ? "true" : "false"}>
                       <div>
-                        <div className="flex flex-col gap-2.5 pt-2.5 border-t border-line">
-                          {selectedPin.isNsfwPendingReview ? (
-                            <div className="aspect-[16/10] w-full rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center p-3 text-center">
-                              <span className="font-sans text-xs font-semibold text-slate-200">
-                                Foto disamarkan (sedang ditinjau)
-                              </span>
-                            </div>
-                          ) : selectedPin.beforePhotoUrl && brokenPhotoId !== selectedPin.id ? (
-                            <img
-                              src={selectedPin.beforePhotoUrl}
-                              alt={`Foto laporan ${selectedPin.title}`}
-                              loading="lazy"
-                              decoding="async"
-                              onError={() => setBrokenPhotoId(selectedPin.id)}
-                              className="aspect-[16/10] w-full rounded-xl object-cover border border-line bg-surface-2"
-                            />
-                          ) : null}
+                        <div className="flex flex-col gap-2 pt-2.5 border-t border-line">
                           <div className="rounded-xl bg-surface-2 border border-line px-3 py-2.5 flex flex-col gap-1.5 text-xs">
                             <div className="flex items-start gap-2 text-fg">
                               <MapPin className="size-3.5 text-brand shrink-0 mt-0.5" aria-hidden="true" />

@@ -376,6 +376,7 @@ export function DinasPetaPage() {
                 <>
                   <CivicLeafletMap
                     pins={mapPins}
+                    showPhotoPins
                     selectedPinId={selectedPin?.id ?? null}
                     onSelectPin={setSelectedPinId}
                     focusTarget={focusTarget}

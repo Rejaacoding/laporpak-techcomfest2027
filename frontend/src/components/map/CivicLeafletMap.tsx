@@ -369,6 +369,9 @@ export function CivicLeafletMap({
       }
 
       marker.on("click", () => {
+        if (showPhotoPins) {
+          openPopupPinIdRef.current = pin.id;
+        }
         onSelectPinRef.current?.(pin.id);
         const targetZoom = Math.max(map.getZoom(), 14);
         if (prefersReducedMotion()) {
