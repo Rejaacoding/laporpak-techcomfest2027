@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.tsx";
-import { TopNavbar, DinasSidebar } from "../../components/layout/index.ts";
+import { BottomNavbar, TopNavbar, DinasSidebar } from "../../components/layout/index.ts";
 import type { DinasQueueFilterKey } from "../../components/layout/index.ts";
 import { DinasActionModal } from "../../components/dinas/index.ts";
 import {
@@ -209,19 +209,21 @@ export function DinasPetaPage() {
     [visiblePins]
   );
 
+  const selectedPinDetailId = selectedPin?.id ?? null;
+
   useEffect(() => {
     setRevealedPhotoUrl(null);
     setDetail(null);
-  }, [selectedPin?.id]);
+  }, [selectedPinDetailId]);
 
   useEffect(() => {
-    if (!selectedPin) {
+    if (!selectedPinDetailId) {
       setDetail(null);
       return undefined;
     }
     let cancelled = false;
     setDetailLoading(true);
-    getTicketDetail(selectedPin.id, {}, accessToken)
+    getTicketDetail(selectedPinDetailId, {}, accessToken)
       .then((payload) => {
         if (!cancelled) setDetail(payload);
       })
@@ -234,7 +236,7 @@ export function DinasPetaPage() {
     return () => {
       cancelled = true;
     };
-  }, [selectedPin, accessToken, detailRefresh, showToast]);
+  }, [selectedPinDetailId, accessToken, detailRefresh, showToast]);
 
   const counts = useMemo(() => computeDinasQueueCounts(rows), [rows]);
   const departmentName = user?.departmentName || "Dinas PU Bina Marga & Pematusan";
@@ -285,7 +287,7 @@ export function DinasPetaPage() {
   ).length;
 
   return (
-    <div className="min-h-screen bg-bg text-fg flex flex-col">
+    <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-0">
       <TopNavbar profileLabel={profileLabel} />
 
       <div className="max-w-[1440px] w-full mx-auto flex-1 flex flex-col lg:flex-row">
@@ -374,7 +376,6 @@ export function DinasPetaPage() {
                 <>
                   <CivicLeafletMap
                     pins={mapPins}
-                    showPhotoPins
                     selectedPinId={selectedPin?.id ?? null}
                     onSelectPin={setSelectedPinId}
                     focusTarget={focusTarget}
@@ -642,6 +643,7 @@ export function DinasPetaPage() {
           setDetailRefresh((value) => value + 1);
         }}
       />
+      <BottomNavbar activeTab="peta" />
     </div>
   );
 }

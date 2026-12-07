@@ -1,13 +1,18 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { BarChart3, Camera, Home, Map, User } from "lucide-react";
+import { BarChart3, Camera, Home, Inbox, Map, User } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.tsx";
+import {
+  hasMobileBottomNav,
+  resolveBottomNavTab,
+  type BottomNavTabKey,
+} from "../../utils/mobileNav.ts";
 
-export type BottomNavTabKey = "beranda" | "peta" | "lapor" | "rapor" | "profil";
+export type { BottomNavTabKey };
 
 export interface BottomNavbarProps {
   /** Menentukan tab mana yang sedang aktif (otomatis mendeteksi dari URL bila tidak diisi) */
   activeTab?: BottomNavTabKey;
-  /** Aksi khusus saat tab Profil ditekan (bawaan: ke /profil jika belum login, atau buka laci profil jika sudah login) */
+  /** Aksi khusus saat tab Profil ditekan (bawaan: ke /profil) */
   onProfileClick?: () => void;
   /** Aksi opsional saat tab Peta ditekan */
   onMapClick?: () => void;
@@ -17,8 +22,10 @@ export interface BottomNavbarProps {
 }
 
 /**
- * Navigasi Bawah khusus HP untuk Warga.
- * Berisi 5 menu utama: Beranda, Peta, tombol Lapor di tengah, Catatan, dan Profil.
+ * Navigasi Bawah khusus HP untuk pengguna yang sudah login:
+ * - Tamu (!user): tidak tampil (tamu memakai navbar atas + menu burger agar konsisten).
+ * - WARGA: 5 menu (Beranda, Peta, FAB Lapor, Kinerja, Profil).
+ * - ADMIN_DINAS: 4 menu (Antrean, Peta, Kinerja, Profil).
  */
 export function BottomNavbar({
   activeTab,
@@ -31,19 +38,12 @@ export function BottomNavbar({
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const resolvedActive: BottomNavTabKey =
-    activeTab ??
-    (pathname.startsWith("/lapor")
-      ? "lapor"
-      : pathname.startsWith("/catatan")
-        ? "rapor"
-        : pathname.startsWith("/peta")
-          ? "peta"
-          : pathname.startsWith("/profil") || pathname.startsWith("/login")
-            ? "profil"
-            : "beranda");
+  if (!alwaysShow && !hasMobileBottomNav(user)) {
+    return null;
+  }
 
-  const hideLapor = user?.role === "ADMIN_DINAS";
+  const isDinas = user?.role === "ADMIN_DINAS";
+  const resolvedActive = resolveBottomNavTab(user, pathname, activeTab);
 
   const tabClass = (isActive: boolean) =>
     [
@@ -54,6 +54,67 @@ export function BottomNavbar({
         ? "bg-brand-soft/75 text-brand font-semibold"
         : "text-fg-muted font-normal hover:text-fg",
     ].join(" ");
+
+  const handleProfile = () => {
+    if (onProfileClick) {
+      onProfileClick();
+    } else {
+      navigate("/profil");
+    }
+  };
+
+  if (isDinas) {
+    return (
+      <nav
+        aria-label="Navigasi bawah dinas"
+        className={[
+          "fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-line pb-[env(safe-area-inset-bottom)]",
+          alwaysShow ? "block" : "md:hidden",
+          className,
+        ].join(" ")}
+      >
+        <div className="relative h-16 w-full px-2 grid grid-cols-4 items-center gap-1">
+          <Link
+            to="/dinas"
+            aria-current={resolvedActive === "antrean" ? "page" : undefined}
+            className={tabClass(resolvedActive === "antrean")}
+          >
+            <Inbox className="size-[19px] shrink-0" aria-hidden="true" />
+            <span className="font-sans text-[11px] leading-[14px]">Antrean</span>
+          </Link>
+
+          <Link
+            to="/dinas/peta"
+            aria-current={resolvedActive === "peta" ? "page" : undefined}
+            className={tabClass(resolvedActive === "peta")}
+          >
+            <Map className="size-[19px] shrink-0" aria-hidden="true" />
+            <span className="font-sans text-[11px] leading-[14px]">Peta</span>
+          </Link>
+
+          <Link
+            to="/dinas/catatan"
+            aria-current={resolvedActive === "rapor" ? "page" : undefined}
+            className={tabClass(resolvedActive === "rapor")}
+          >
+            <BarChart3 className="size-[19px] shrink-0" aria-hidden="true" />
+            <span className="font-sans text-[11px] leading-[14px]">Kinerja</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={handleProfile}
+            aria-label={`Profil ${user?.departmentShortName || user?.aliasName || "dinas"}`}
+            aria-current={resolvedActive === "profil" ? "page" : undefined}
+            className={`${tabClass(resolvedActive === "profil")} cursor-pointer`}
+          >
+            <User className="size-[19px] shrink-0" aria-hidden="true" />
+            <span className="font-sans text-[11px] leading-[14px]">Profil</span>
+          </button>
+        </div>
+      </nav>
+    );
+  }
 
   return (
     <nav
@@ -98,30 +159,28 @@ export function BottomNavbar({
         )}
 
         {/* 3. Center Raised Lapor FAB (size-14 / 56px, -mt-4) */}
-        {!hideLapor && (
-          <div className="relative flex flex-col items-center justify-end w-[70px] h-16 pb-1.5 shrink-0">
-            <Link
-              to="/lapor"
-              aria-label="Buat laporan kerusakan"
-              aria-current={resolvedActive === "lapor" ? "page" : undefined}
-              className={[
-                "absolute -top-4 left-1/2 -translate-x-1/2",
-                "size-14 rounded-full flex items-center justify-center",
-                "border-[3px] shadow-elevated",
-                "transition-[transform,filter,background-color] duration-150 ease-out active:scale-90 motion-reduce:transition-none",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
-                resolvedActive === "lapor"
-                  ? "bg-[#0D5E57] border-brand-soft text-brand-fg"
-                  : "bg-brand border-surface text-brand-fg hover:brightness-110",
-              ].join(" ")}
-            >
-              <Camera className="size-6 shrink-0" aria-hidden="true" />
-            </Link>
-            <span className="font-head font-semibold text-[11px] leading-[14px] text-brand">
-              Lapor
-            </span>
-          </div>
-        )}
+        <div className="relative flex flex-col items-center justify-end w-[70px] h-16 pb-1.5 shrink-0">
+          <Link
+            to="/lapor"
+            aria-label="Buat laporan kerusakan"
+            aria-current={resolvedActive === "lapor" ? "page" : undefined}
+            className={[
+              "absolute -top-4 left-1/2 -translate-x-1/2",
+              "size-14 rounded-full flex items-center justify-center",
+              "border-[3px] shadow-elevated",
+              "transition-[transform,filter,background-color] duration-150 ease-out active:scale-90 motion-reduce:transition-none",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
+              resolvedActive === "lapor"
+                ? "bg-[#0D5E57] border-brand-soft text-brand-fg"
+                : "bg-brand border-surface text-brand-fg hover:brightness-110",
+            ].join(" ")}
+          >
+            <Camera className="size-6 shrink-0" aria-hidden="true" />
+          </Link>
+          <span className="font-head font-semibold text-[11px] leading-[14px] text-brand">
+            Lapor
+          </span>
+        </div>
 
         {/* 4. Kinerja Dinas */}
         <Link
@@ -136,13 +195,7 @@ export function BottomNavbar({
         {/* 5. Profil: arahkan langsung ke halaman /profil lengkap */}
         <button
           type="button"
-          onClick={() => {
-            if (onProfileClick) {
-              onProfileClick();
-            } else {
-              navigate("/profil");
-            }
-          }}
+          onClick={handleProfile}
           aria-label={user ? `Profil ${user.aliasName}` : "Buka halaman profil warga"}
           aria-current={resolvedActive === "profil" ? "page" : undefined}
           className={`${tabClass(resolvedActive === "profil")} cursor-pointer`}

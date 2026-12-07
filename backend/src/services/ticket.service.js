@@ -55,6 +55,8 @@ function formatTicketPin(t) {
     isNsfwPendingReview: Boolean(t.isNsfwPendingReview),
     slaDeadline: t.slaDeadline,
     remainingSlaMs: t.remainingSlaMs,
+    validationStartedAt: t.validationStartedAt ?? null,
+    disputedAt: t.disputedAt ?? null,
     supportCount: t.supportCount,
     isChronicOverdue: t.isChronicOverdue,
     isDemoData: t.isDemoData,

@@ -2,6 +2,7 @@ import { useCallback, useId, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.tsx";
 import { useNavbarScroll } from "../../hooks/useNavbarScroll.ts";
+import { getHomePathForUser, hasMobileBottomNav } from "../../utils/mobileNav.ts";
 import { NotificationBell } from "./NotificationBell.tsx";
 import {
   BurgerToggleButton,
@@ -48,9 +49,9 @@ export function Header({
   const [menuOpen, setMenuOpen] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
 
-  const hasBottomNav =
-    !(pathname === "/" && !user) && user?.role !== "ADMIN_DINAS";
+  const hasBottomNav = hasMobileBottomNav(user);
   const shouldShowMenu = showMenuButton ?? !hasBottomNav;
+  const homePath = getHomePathForUser(user);
 
   const { scrolled, hidden } = useNavbarScroll({
     lockedVisible: (shouldShowMenu && menuOpen) || focusWithin,
@@ -72,7 +73,11 @@ export function Header({
   );
 
   const resolvedAlias =
-    aliasName !== undefined ? aliasName : user?.aliasName ?? null;
+    aliasName !== undefined
+      ? aliasName
+      : user?.role === "ADMIN_DINAS"
+        ? `Admin · ${user.departmentShortName || "Dinas"}`
+        : user?.aliasName ?? null;
 
   const handleLogin = () => {
     if (onLoginClick) {
@@ -108,7 +113,7 @@ export function Header({
       >
         {/* Left: Brand Logo */}
         <Link
-          to="/"
+          to={homePath}
           className="inline-flex items-center gap-2 shrink-0 rounded-lg transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
         >
           <img

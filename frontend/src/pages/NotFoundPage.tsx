@@ -13,6 +13,7 @@ import {
   Header,
   TopNavbar,
 } from "../components/layout/index.ts";
+import { useAuth } from "../context/AuthContext.tsx";
 import { Button, Card } from "../components/ui/index.js";
 
 interface BanterPair {
@@ -62,9 +63,11 @@ const FUNNY_RESPONSES = [
 export function NotFoundPage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [banterIdx, setBanterIdx] = useState(0);
   const [speaker, setSpeaker] = useState<"pipit" | "bero">("pipit");
   const [mockReportCount, setMockReportCount] = useState(0);
+  const isDinas = user?.role === "ADMIN_DINAS";
 
   const currentBanter = BANTERS[banterIdx % BANTERS.length];
   const displayPath =
@@ -84,7 +87,7 @@ export function NotFoundPage() {
   };
 
   return (
-    <div className="min-h-dvh bg-bg text-fg flex flex-col pb-20 md:pb-8">
+    <div className={`min-h-dvh bg-bg text-fg flex flex-col ${user ? "pb-24" : "pb-8"} md:pb-8`}>
       <div className="hidden md:contents">
         <TopNavbar />
       </div>
@@ -230,15 +233,15 @@ export function NotFoundPage() {
             <div className="w-full max-w-md flex flex-col gap-2.5 pt-1">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <Link
-                  to="/"
+                  to={isDinas ? "/dinas" : "/"}
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand text-brand-fg min-h-11 px-4 text-sm font-head font-semibold shadow-card hover:brightness-110 active:brightness-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 >
                   <Home className="size-4 shrink-0" aria-hidden="true" />
-                  <span>Kembali ke Beranda</span>
+                  <span>{isDinas ? "Kembali ke Antrean" : "Kembali ke Beranda"}</span>
                 </Link>
 
                 <Link
-                  to="/peta"
+                  to={isDinas ? "/dinas/peta" : "/peta"}
                   className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 text-fg min-h-11 px-4 text-sm font-head font-semibold hover:bg-bg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 >
                   <MapIcon className="size-4 text-brand shrink-0" aria-hidden="true" />

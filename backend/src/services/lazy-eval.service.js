@@ -157,10 +157,7 @@ export async function evaluateTicketLazy(ticketId) {
     postDispute.validationStartedAt &&
     now.getTime() >=
       new Date(postDispute.validationStartedAt).getTime() +
-        LIMITS.PUBLIC_COOLING_WINDOW_HOURS * 3600 * 1000 &&
-    now.getTime() <=
-      new Date(postDispute.validationStartedAt).getTime() +
-        LIMITS.PUBLIC_VALIDATION_AUTO_CLOSE_HOURS * 3600 * 1000
+        LIMITS.PUBLIC_COOLING_WINDOW_HOURS * 3600 * 1000
   ) {
     const changed = await prisma.$transaction(async (tx) => {
       const fresh = await tx.ticket.findUnique({ where: { id: ticketId } });

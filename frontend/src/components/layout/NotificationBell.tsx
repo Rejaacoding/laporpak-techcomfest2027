@@ -19,7 +19,7 @@ export interface NotificationBellProps {
 
 export function NotificationBell({ compact = false, className = "" }: NotificationBellProps) {
   const navigate = useNavigate();
-  const { user, accessToken } = useAuth();
+  const { user, accessToken, isJuryMode } = useAuth();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [items, setItems] = useState<UserNotificationItem[]>([]);
@@ -33,7 +33,7 @@ export function NotificationBell({ compact = false, className = "" }: Notificati
   }, [userKey]);
 
   const fetchNotifications = useCallback(async () => {
-    if (!userKey || !accessToken) {
+    if (!userKey || (!accessToken && !isJuryMode)) {
       setItems([]);
       return;
     }
@@ -46,7 +46,7 @@ export function NotificationBell({ compact = false, className = "" }: Notificati
     } finally {
       setLoading(false);
     }
-  }, [userKey, accessToken]);
+  }, [userKey, accessToken, isJuryMode]);
 
   useEffect(() => {
     void fetchNotifications();

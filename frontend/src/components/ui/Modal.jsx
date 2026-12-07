@@ -23,6 +23,10 @@ export function Modal({
   const descId = useId();
   const panelRef = useRef(null);
   const previousFocusRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  const blockingRef = useRef(blocking);
+  onCloseRef.current = onClose;
+  blockingRef.current = blocking;
 
   useEffect(() => {
     if (!open) return;
@@ -35,9 +39,9 @@ export function Modal({
     }
 
     const handleKeyDown = (e) => {
-      if (e.key === "Escape" && !blocking) {
+      if (e.key === "Escape" && !blockingRef.current) {
         e.stopPropagation();
-        onClose?.();
+        onCloseRef.current?.();
         return;
       }
 
@@ -70,7 +74,7 @@ export function Modal({
         previousFocusRef.current.focus();
       }
     };
-  }, [open, blocking, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

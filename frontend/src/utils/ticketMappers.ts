@@ -62,6 +62,8 @@ export interface ApiPublicTicket {
   publicLng?: number | null;
   slaDeadline?: string | null;
   remainingSlaMs?: number | null;
+  validationStartedAt?: string | null;
+  disputedAt?: string | null;
   supportCount?: number;
   isChronicOverdue?: boolean;
   isDemoData?: boolean;
@@ -74,6 +76,7 @@ export interface ApiPublicTicket {
 export interface ApiDinasTicket extends ApiPublicTicket {
   reporterAlias?: string | null;
   syncedAt?: string | null;
+  slaInitialHours?: number | null;
   disputedAt?: string | null;
   validationStartedAt?: string | null;
   transferCount?: number;
@@ -398,7 +401,7 @@ function formatDuration(ms: number): string {
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
   const hms = `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`;
-  return days > 0 ? `${days}j ${hms}` : hms;
+  return days > 0 ? `${days}h ${hms}` : hms;
 }
 
 export function formatSlaRemaining(

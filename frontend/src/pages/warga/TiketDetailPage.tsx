@@ -618,7 +618,7 @@ export function WargaTiketPage() {
 
   if (loading && !detail) {
     return (
-      <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
+      <div className={`min-h-dvh bg-bg text-fg flex flex-col ${user ? "pb-24" : "pb-8"} md:pb-12`}>
         <div className="hidden md:contents">
           <TopNavbar />
         </div>
@@ -644,8 +644,9 @@ export function WargaTiketPage() {
   }
 
   if (error && !detail) {
+    const backMapPath = user?.role === "ADMIN_DINAS" ? "/dinas/peta" : "/peta";
     return (
-      <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
+      <div className={`min-h-dvh bg-bg text-fg flex flex-col ${user ? "pb-24" : "pb-8"} md:pb-12`}>
         <div className="hidden md:contents">
           <TopNavbar />
         </div>
@@ -666,7 +667,7 @@ export function WargaTiketPage() {
                 Coba Lagi
               </Button>
               <Link
-                to="/peta"
+                to={backMapPath}
                 className="inline-flex items-center justify-center rounded-xl border border-line bg-surface px-3.5 min-h-9 text-[13px] font-semibold text-fg"
               >
                 Kembali ke Peta
@@ -681,6 +682,7 @@ export function WargaTiketPage() {
 
   if (!detail || !quorum) return null;
 
+  const backMapPath = user?.role === "ADMIN_DINAS" ? "/dinas/peta" : "/peta";
   const regionLabel =
     inferRegionFromCoords(detail.publicLat, detail.publicLng) === "Sidoarjo"
       ? "Kab. Sidoarjo"
@@ -690,13 +692,12 @@ export function WargaTiketPage() {
   const timelineEntries = detail.timeline || [];
 
   return (
-    <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
+    <div className={`min-h-dvh bg-bg text-fg flex flex-col ${user ? "pb-24" : "pb-8"} md:pb-12`}>
       <div className="hidden md:contents">
         <TopNavbar />
       </div>
       <div className="contents md:hidden">
         <Header
-          aliasName={user?.aliasName}
           onLoginClick={() => navigate("/login", { state: { from: `/tiket/${id}` } })}
         />
       </div>
@@ -705,7 +706,7 @@ export function WargaTiketPage() {
         {/* Top breadcrumb bar — ringkas tanpa jargon teknis */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
-            to="/peta"
+            to={backMapPath}
             className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-head font-semibold text-brand hover:bg-brand-soft transition"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />

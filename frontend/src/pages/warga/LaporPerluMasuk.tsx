@@ -10,7 +10,6 @@ import {
   UserPlus,
 } from "lucide-react";
 import {
-  BottomNavbar,
   Header,
   TopNavbar,
 } from "../../components/layout/index.ts";
@@ -85,7 +84,7 @@ export function LaporPerluMasuk() {
   const filteredCategories = CATEGORIES.filter((cat) => cat.tier === activeTier);
 
   return (
-    <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
+    <div className="min-h-dvh bg-bg text-fg flex flex-col pb-8 md:pb-12">
       <div className="hidden md:contents">
         <TopNavbar />
       </div>
@@ -225,8 +224,6 @@ export function LaporPerluMasuk() {
           </Card>
         </div>
       </main>
-
-      <BottomNavbar activeTab="lapor" />
     </div>
   );
 }

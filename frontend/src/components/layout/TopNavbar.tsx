@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LogOut, User } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.tsx";
 import { useNavbarScroll } from "../../hooks/useNavbarScroll.ts";
+import { getHomePathForUser, hasMobileBottomNav } from "../../utils/mobileNav.ts";
 import { CitizenOnly } from "../auth/index.ts";
 import { requestLogoutConfirm } from "./LogoutConfirmModal.tsx";
 import { NotificationBell } from "./NotificationBell.tsx";
@@ -27,6 +28,8 @@ export interface TopNavbarProps {
   transparentAtTop?: boolean;
   /** Nonaktifkan auto-hide saat scroll turun (default: aktif) */
   disableAutoHide?: boolean;
+  /** Override tampil/sembunyi tombol menu burger mobile (default: sembunyi saat BottomNavbar aktif) */
+  showMenuButton?: boolean;
   className?: string;
 }
 
@@ -40,6 +43,7 @@ export function TopNavbar({
   navItems = DEFAULT_NAV_ITEMS,
   transparentAtTop = false,
   disableAutoHide = false,
+  showMenuButton,
   className = "",
 }: TopNavbarProps) {
   const { pathname } = useLocation();
@@ -59,8 +63,11 @@ export function TopNavbar({
   }>({ left: 0, width: 0, visible: false });
   const [pillTransitionEnabled, setPillTransitionEnabled] = useState(false);
 
+  const shouldShowMenu = showMenuButton ?? !hasMobileBottomNav(user);
+  const homePath = getHomePathForUser(user);
+
   const { scrolled, hidden } = useNavbarScroll({
-    lockedVisible: mobileMenuOpen || focusWithin,
+    lockedVisible: (shouldShowMenu && mobileMenuOpen) || focusWithin,
     disableAutoHide,
   });
 
@@ -167,7 +174,7 @@ export function TopNavbar({
         <div className="max-w-[1440px] mx-auto h-full flex items-center justify-between gap-4 md:grid md:grid-cols-[1fr_auto_1fr]">
           {/* Left: Brand Logo */}
           <Link
-            to="/"
+            to={homePath}
             className="inline-flex items-center gap-2.5 shrink-0 md:justify-self-start rounded-xl transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
           >
             <img
@@ -175,7 +182,7 @@ export function TopNavbar({
               alt="Logo LaporPAK!"
               width={328}
               height={166}
-              className="h-11 w-auto object-contain shrink-0"
+              className="h-9 md:h-11 w-auto object-contain shrink-0"
             />
           </Link>
 
@@ -285,24 +292,28 @@ export function TopNavbar({
               </Link>
             )}
 
-            <BurgerToggleButton
-              open={mobileMenuOpen}
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              controlsId={menuId}
-              className="md:hidden"
-            />
+            {shouldShowMenu && (
+              <BurgerToggleButton
+                open={mobileMenuOpen}
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                controlsId={menuId}
+                className="md:hidden"
+              />
+            )}
           </div>
         </div>
       </header>
 
-      <MobileMenuDrawer
-        id={menuId}
-        open={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
-        items={visibleItems}
-        isActiveRoute={isActiveRoute}
-        onProfileClick={onProfileClick}
-      />
+      {shouldShowMenu && (
+        <MobileMenuDrawer
+          id={menuId}
+          open={mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+          items={visibleItems}
+          isActiveRoute={isActiveRoute}
+          onProfileClick={onProfileClick}
+        />
+      )}
     </>
   );
 }

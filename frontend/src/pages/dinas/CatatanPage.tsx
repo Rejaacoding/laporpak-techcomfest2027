@@ -9,7 +9,7 @@ import {
   Siren,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.tsx";
-import { TopNavbar, DinasSidebar } from "../../components/layout/index.ts";
+import { BottomNavbar, TopNavbar, DinasSidebar } from "../../components/layout/index.ts";
 import type { DinasQueueFilterKey } from "../../components/layout/index.ts";
 import { Badge, Button, Card, Skeleton, useToast } from "../../components/ui/index.js";
 import { CivicLeafletMap } from "../../components/map/CivicLeafletMap.tsx";
@@ -171,7 +171,7 @@ export function DinasCatatanPage({ showSidebar = true }: DinasCatatanPageProps) 
 
   if (loading && !apiRapor) {
     return (
-      <div className="min-h-screen bg-bg text-fg flex flex-col">
+      <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-0">
         <TopNavbar profileLabel={profileLabel} />
         <div className="max-w-[1440px] w-full mx-auto flex-1 flex flex-col lg:flex-row">
           {showSidebar && user?.role === "ADMIN_DINAS" && (
@@ -189,12 +189,13 @@ export function DinasCatatanPage({ showSidebar = true }: DinasCatatanPageProps) 
             <Skeleton className="h-64 w-full" />
           </main>
         </div>
+        <BottomNavbar activeTab="rapor" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-bg text-fg flex flex-col">
+    <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-0">
       <TopNavbar profileLabel={profileLabel} />
 
       <div className="max-w-[1440px] w-full mx-auto flex-1 flex flex-col lg:flex-row">
@@ -756,6 +757,7 @@ export function DinasCatatanPage({ showSidebar = true }: DinasCatatanPageProps) 
           )}
         </main>
       </div>
+      <BottomNavbar activeTab="rapor" />
     </div>
   );
 }

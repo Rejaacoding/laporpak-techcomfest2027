@@ -251,7 +251,14 @@ export function CivicLeafletMap({
     if (sig === lastPinSigRef.current) return;
     lastPinSigRef.current = sig;
 
-    const reopenPinId = openPopupPinIdRef.current;
+    const reopenPinId =
+      showPhotoPins && selectedPinId && openPopupPinIdRef.current === selectedPinId
+        ? selectedPinId
+        : null;
+    if (!reopenPinId) {
+      openPopupPinIdRef.current = null;
+      map.closePopup();
+    }
     layer.clearLayers();
     for (const pin of pins) {
       const lat = pin.lat == null ? Number.NaN : Number(pin.lat);
@@ -311,7 +318,7 @@ export function CivicLeafletMap({
           ? `<div class="civic-popup-media">
                <img src="${escapeHtml(
                  safePhotoUrl
-               )}" alt="" loading="lazy" decoding="async" class="civic-popup-img" onerror="this.parentElement.classList.add('is-broken')" />
+               )}" alt="" loading="lazy" decoding="async" class="civic-popup-img" />
                <span class="civic-popup-fallback">Foto bukti belum tersedia</span>
              </div>`
           : `<div class="civic-popup-media civic-popup-media--empty"><span>Foto bukti belum tersedia</span></div>`;
@@ -338,6 +345,15 @@ export function CivicLeafletMap({
         marker.on("popupopen", () => {
           openPopupPinIdRef.current = pin.id;
           const popupEl = marker.getPopup()?.getElement();
+          const imgEl = popupEl?.querySelector<HTMLImageElement>(".civic-popup-img");
+          if (imgEl) {
+            const markBroken = () => imgEl.parentElement?.classList.add("is-broken");
+            if (imgEl.complete && imgEl.naturalWidth === 0) {
+              markBroken();
+            } else {
+              imgEl.addEventListener("error", markBroken, { once: true });
+            }
+          }
           const detailBtn =
             popupEl?.querySelector<HTMLButtonElement>("[data-civic-open-detail]");
           if (detailBtn) {

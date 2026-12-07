@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ChevronDown, RefreshCw, Search } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.tsx";
-import { TopNavbar, DinasSidebar } from "../../components/layout/index.ts";
+import { BottomNavbar, TopNavbar, DinasSidebar } from "../../components/layout/index.ts";
 import type { DinasQueueFilterKey } from "../../components/layout/index.ts";
 import {
   AlertBanners,
@@ -333,7 +333,7 @@ export function DinasDashboardPage() {
 
   if (loading && rawTickets.length === 0) {
     return (
-      <div className="min-h-screen bg-bg text-fg flex flex-col">
+      <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-0">
         <TopNavbar profileLabel={profileLabel} />
         <div className="max-w-[1440px] w-full mx-auto flex-1 flex flex-col lg:flex-row">
           <div className="w-full lg:w-64 shrink-0 border-b lg:border-r border-line p-[18px]">
@@ -350,13 +350,14 @@ export function DinasDashboardPage() {
             <Skeleton className="h-72 w-full" />
           </main>
         </div>
+        <BottomNavbar activeTab="antrean" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-bg text-fg flex flex-col">
+      <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-0">
         <TopNavbar profileLabel={profileLabel} />
         <main className="max-w-lg w-full mx-auto px-4 py-16">
           <div className="rounded-2xl border border-line bg-surface p-6 text-center flex flex-col items-center gap-3">
@@ -371,12 +372,13 @@ export function DinasDashboardPage() {
             </Button>
           </div>
         </main>
+        <BottomNavbar activeTab="antrean" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-bg text-fg flex flex-col">
+    <div className="min-h-screen bg-bg text-fg flex flex-col pb-24 md:pb-0">
       <TopNavbar profileLabel={profileLabel} />
 
       <div className="max-w-[1440px] w-full mx-auto flex-1 flex flex-col lg:flex-row">
@@ -497,6 +499,7 @@ export function DinasDashboardPage() {
           void loadData({ silent: true });
         }}
       />
+      <BottomNavbar activeTab="antrean" />
     </div>
   );
 }

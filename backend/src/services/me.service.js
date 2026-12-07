@@ -10,7 +10,7 @@ export function buildNotificationCopy(log, relation) {
   const relText = relation === "reported" ? "Laporanmu" : "Laporan yang kamu dukung";
   const dept = deptLabel(log.ticket?.departmentId);
 
-  if (log.action === "TRANSFER") {
+  if (log.action === "DINAS_TRANSFER_TICKET" || log.action === "TRANSFER") {
     return {
       title: "Laporan dialihkan ke dinas terkait",
       message: `${relText} diteruskan ke ${dept}.`,
@@ -175,7 +175,7 @@ function buildDinasNotificationCopy(log) {
       message: `${actor} mengirim laporan baru ke wilayah tugas instansimu.`,
     };
   }
-  if (log.action === "TRANSFER") {
+  if (log.action === "DINAS_TRANSFER_TICKET" || log.action === "TRANSFER") {
     return {
       title: "Tiket dialihkan ke instansimu",
       message: log.note || "Ada laporan lintas instansi yang diteruskan untuk ditindak.",

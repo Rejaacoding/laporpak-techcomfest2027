@@ -126,6 +126,17 @@ export function humanizeError(input, fallback = HUMAN_ERRORS.INTERNAL_ERROR) {
     return HUMAN_ERRORS.INTERNAL_ERROR;
   }
 
+  // Prefer specific sanitized message from our structured backend error envelope
+  const apiMessage =
+    input?.response?.data?.error?.message ||
+    input?.data?.error?.message;
+  if (typeof apiMessage === "string") {
+    const trimmedApi = apiMessage.trim();
+    if (trimmedApi && !TECHNICAL_LEAK_PATTERN.test(trimmedApi)) {
+      return trimmedApi;
+    }
+  }
+
   // Extract structured API error code & status
   const code =
     input?.response?.data?.error?.code ||

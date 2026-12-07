@@ -196,8 +196,6 @@ export const HUMAN_ERRORS = {
     "Akunmu sedang dalam masa jeda 24 jam. Coba lagi setelah hitung mundur selesai.",
   DUPLICATE_VOTE:
     "Akun atau perangkat ini sudah memberi suara pada putaran validasi aktif.",
-  JURY_REAL_DATA_BLOCKED:
-    "Simulasi waktu juri hanya berlaku untuk tiket data demo, bukan laporan warga asli.",
   FAST_RESOLVE_ANOMALY:
     "Durasi perbaikan terlalu cepat untuk ditandai selesai. Pastikan perbaikan benar-benar sudah dilakukan.",
   APPEAL_ALREADY_USED:

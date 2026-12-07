@@ -4,9 +4,10 @@ import {
   projectCoordToMapPercent,
   buildDinasTicketActions,
   computeDinasQueueCounts,
+  formatSlaRemaining,
   mapRaporResponse,
 } from "../src/utils/ticketMappers.ts";
-import { buildToastPayload } from "../src/utils/humanize.js";
+import { buildToastPayload, humanizeError } from "../src/utils/humanize.js";
 
 test("projectCoordToMapPercent clamps out-of-bounds and NaN safely", () => {
   const center = projectCoordToMapPercent(-7.349, 112.728);
@@ -116,4 +117,41 @@ test("buildToastPayload preserves title and sanitizes technical error", () => {
   });
   assert.equal(payload.title, "Gagal Menyimpan");
   assert.equal(/500|prisma/i.test(payload.message), false);
+});
+
+test("formatSlaRemaining formats multi-day remaining with hari unit and tracks validation/dispute timers", () => {
+  const now = Date.parse("2026-12-07T12:00:00Z");
+  const multiDay = formatSlaRemaining(
+    { status: "IN_PROGRESS", slaDeadline: new Date(now + (49 * 3600 + 5 * 60) * 1000).toISOString() },
+    now
+  );
+  assert.equal(multiDay.text, "Sisa 2h 01:05:00");
+
+  const pending = formatSlaRemaining(
+    { status: "PENDING_VALIDATION", validationStartedAt: new Date(now - 7 * 3600 * 1000).toISOString() },
+    now
+  );
+  assert.equal(pending.text, "Uji Publik 7j / 48j");
+
+  const disputed = formatSlaRemaining(
+    { status: "DISPUTED", disputedAt: new Date(now - 4 * 3600 * 1000).toISOString() },
+    now
+  );
+  assert.equal(disputed.text, "Jeda 20:00:00");
+});
+
+test("humanizeError keeps specific backend Indonesian messages while blocking leaks", () => {
+  const specific = humanizeError({
+    status: 409,
+    code: "VERSION_CONFLICT",
+    data: { error: { code: "VERSION_CONFLICT", message: "Kamu sudah mendukung prioritas laporan ini." } },
+  });
+  assert.equal(specific, "Kamu sudah mendukung prioritas laporan ini.");
+
+  const leaked = humanizeError({
+    status: 500,
+    code: "INTERNAL_ERROR",
+    data: { error: { code: "INTERNAL_ERROR", message: "Prisma P2002 unique constraint" } },
+  });
+  assert.equal(/prisma|p2002/i.test(leaked), false);
 });

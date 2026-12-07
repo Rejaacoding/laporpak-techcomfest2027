@@ -258,12 +258,11 @@ export function WargaCatatanPage() {
       <div className="contents md:hidden">
         <Header
           regionLabel="Sidoarjo • Surabaya"
-          aliasName={user?.aliasName}
           onLoginClick={() => navigate("/login")}
         />
       </div>
 
-      <main className="max-w-[1440px] w-full mx-auto flex-1 px-4 sm:px-6 lg:px-9 pt-[18px] pb-24 md:py-7 flex flex-col gap-5 md:gap-6">
+      <main className={`max-w-[1440px] w-full mx-auto flex-1 px-4 sm:px-6 lg:px-9 pt-[18px] ${user ? "pb-24" : "pb-8"} md:py-7 flex flex-col gap-5 md:gap-6`}>
         <header className="flex flex-col gap-1">
           <h1 className="font-head font-bold text-[22px] leading-7 md:text-[30px] md:leading-9 text-fg">
             Papan Kinerja Instansi

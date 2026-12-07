@@ -99,6 +99,7 @@ const STATUS_META: Record<
   DISPUTED: { label: "Dibantah Warga", variant: "error" },
   ESCALATED: { label: "Eskalasi", variant: "error" },
   CLOSED: { label: "Tuntas", variant: "success" },
+  AUTO_CLOSED: { label: "Tuntas Otomatis", variant: "success" },
   OUT_OF_SCOPE: { label: "Di Luar Kewenangan", variant: "neutral" },
   REJECTED_SPAM: { label: "Ditolak", variant: "neutral" },
 };
@@ -278,7 +279,7 @@ export function WargaProfilPage() {
   const userDepartmentId = user?.departmentId ?? null;
 
   useEffect(() => {
-    if (!userKey || !accessToken || userRole !== "WARGA") return;
+    if (!userKey || (!accessToken && !isJuryMode) || userRole !== "WARGA") return;
     let active = true;
     setActivityLoading(true);
     getMyActivity(accessToken)
@@ -301,10 +302,10 @@ export function WargaProfilPage() {
     return () => {
       active = false;
     };
-  }, [userKey, userRole, accessToken]);
+  }, [userKey, userRole, accessToken, isJuryMode]);
 
   useEffect(() => {
-    if (userRole !== "ADMIN_DINAS" || !accessToken) {
+    if (userRole !== "ADMIN_DINAS" || (!accessToken && !isJuryMode)) {
       setDinasCard(null);
       setDinasTickets([]);
       return;
@@ -333,7 +334,7 @@ export function WargaProfilPage() {
     return () => {
       active = false;
     };
-  }, [userRole, userDepartmentId, accessToken]);
+  }, [userRole, userDepartmentId, accessToken, isJuryMode]);
 
   useEffect(() => {
     if (userRole !== "WARGA") {
@@ -381,7 +382,7 @@ export function WargaProfilPage() {
 
   if (authLoading) {
     return (
-      <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
+      <div className="min-h-dvh bg-bg text-fg flex flex-col pb-8 md:pb-12">
         <div className="hidden md:contents">
           <TopNavbar />
         </div>
@@ -389,14 +390,13 @@ export function WargaProfilPage() {
           <Header />
         </div>
         <ProfilSkeleton />
-        <BottomNavbar activeTab="profil" />
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="min-h-dvh bg-bg text-fg flex flex-col pb-24 md:pb-12">
+      <div className="min-h-dvh bg-bg text-fg flex flex-col pb-8 md:pb-12">
         <div className="hidden md:contents">
           <TopNavbar />
         </div>
@@ -404,7 +404,6 @@ export function WargaProfilPage() {
           <Header />
         </div>
         <ProfilTamu />
-        <BottomNavbar activeTab="profil" />
       </div>
     );
   }
