@@ -638,8 +638,14 @@ export function DinasActionModal({
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2.5 pt-2">
-            <Button variant="secondary" size="md" disabled={submitting} onClick={onClose}>
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2">
+            <Button
+              variant="secondary"
+              size="md"
+              disabled={submitting}
+              onClick={onClose}
+              className="w-full sm:w-auto shrink-0"
+            >
               Batal
             </Button>
             <Button
@@ -647,6 +653,7 @@ export function DinasActionModal({
               size="md"
               loading={submitting}
               onClick={handleSubmit}
+              className="w-full sm:w-auto !whitespace-normal text-center"
             >
               Konfirmasi {action.label}
             </Button>
