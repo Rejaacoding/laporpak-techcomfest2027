@@ -203,6 +203,7 @@ export async function seedDemoData(db, { resetOnlyDemo = false } = {}) {
     const syncedAt = new Date(nowMs - item.ageHours * 3600 * 1000);
     const slaDeadline = new Date(syncedAt.getTime() + cat.slaHours * 3600 * 1000);
     const reporter = userMap.get(item.reporterId);
+    const sampleSlug = item.category.toLowerCase();
 
     let validationStartedAt = null;
     let repairCapturedAt = null;
@@ -216,16 +217,16 @@ export async function seedDemoData(db, { resetOnlyDemo = false } = {}) {
       validationStartedAt = new Date(nowMs - item.validationElapsedHours * 3600 * 1000);
       repairCapturedAt = validationStartedAt;
       repairDistanceMeters = item.repairDistanceMeters ?? 15;
-      afterPhotoUrl = `/samples/${item.category.toLowerCase()}-fixed.webp`;
-      afterPhotoKey = `samples/${item.id}-after.webp`;
+      afterPhotoUrl = `/samples/${sampleSlug}-fixed.webp`;
+      afterPhotoKey = `samples/${sampleSlug}-fixed.webp`;
       remainingSlaMs = 12 * 3600 * 1000;
     }
     if (item.disputeCount) {
       validationStartedAt = new Date(nowMs - (item.disputedElapsedHours ?? 4) * 3600 * 1000 - 3600 * 1000);
       remainingSlaMs = 10 * 3600 * 1000;
       repairDistanceMeters = item.repairDistanceMeters ?? 20;
-      afterPhotoUrl = `/samples/${item.category.toLowerCase()}-fixed.webp`;
-      afterPhotoKey = `samples/${item.id}-after.webp`;
+      afterPhotoUrl = `/samples/${sampleSlug}-fixed.webp`;
+      afterPhotoKey = `samples/${sampleSlug}-fixed.webp`;
       if (item.disputedElapsedHours != null) {
         disputedAt = new Date(nowMs - item.disputedElapsedHours * 3600 * 1000);
       }
@@ -233,8 +234,8 @@ export async function seedDemoData(db, { resetOnlyDemo = false } = {}) {
     if (item.status === "CLOSED" || item.status === "AUTO_CLOSED") {
       repairCapturedAt = new Date(nowMs - Math.max(2, Math.floor(item.ageHours / 3)) * 3600 * 1000);
       repairDistanceMeters = item.repairDistanceMeters ?? 14;
-      afterPhotoUrl = `/samples/${item.category.toLowerCase()}-fixed.webp`;
-      afterPhotoKey = `samples/${item.id}-after.webp`;
+      afterPhotoUrl = `/samples/${sampleSlug}-fixed.webp`;
+      afterPhotoKey = `samples/${sampleSlug}-fixed.webp`;
     }
 
     const ts1 = BigInt(syncedAt.getTime());
@@ -314,8 +315,8 @@ export async function seedDemoData(db, { resetOnlyDemo = false } = {}) {
       ${item.departmentId}, ${item.reporterId}, true,
       ${roundPublicCoord(item.lat)}, ${roundPublicCoord(item.lng)}, 12,
       ST_SetSRID(ST_MakePoint(${item.lng}, ${item.lat}), 4326)::geography,
-      ${item.status === "REJECTED_SPAM" ? "" : `/samples/${item.category.toLowerCase()}.webp`},
-      ${`samples/${item.id}-before.webp`},
+      ${item.status === "REJECTED_SPAM" ? "" : `/samples/${sampleSlug}.webp`},
+      ${`samples/${sampleSlug}.webp`},
       ${afterPhotoUrl}, ${afterPhotoKey}, ${repairCapturedAt}, ${repairDistanceMeters},
       ${syncedAt}, ${cat.slaHours}, ${slaDeadline},
       ${remainingSlaMs}, ${validationStartedAt}, ${disputedAt},
