@@ -9,7 +9,9 @@
 **Wilayah Layanan:** Kota Surabaya & Kabupaten Sidoarjo
 
 - **Live Aplikasi:** [https://laporpak-techcomfest2027.vercel.app](https://laporpak-techcomfest2027.vercel.app)
-- **Mode Simulasi Dewan Juri:** Gunakan tautan web ber-parameter `?jury_token=...` yang tertera pada **portal pengumpulan Techcomfest 2027** (atau QR / tautan di akhir video demo) untuk langsung mengaktifkan **Panel Simulasi Juri** (terisolasi 100% pada `isDemoData: true`). Token tidak dicantumkan di repositori publik untuk menjaga keamanan dan integritas data.
+- **Akses Pengujian (Hybrid):**
+  1. **Mode Simulasi Dewan Juri *(Disarankan)*:** Gunakan tautan web ber-parameter `?jury_token=...` pada **portal pengumpulan Techcomfest 2027** (atau tautan/QR di akhir video demo). Mode ini mengaktifkan **Panel Simulasi Juri** (terisolasi 100% pada `isDemoData: true`) lengkap dengan pergantian 12 peran (`Warga` & `8 Dinas`), *Simulasi Jepret Kamera*, dan *time-shift* SLA sehingga juri di luar wilayah Surabaya–Sidoarjo tetap bisa menguji seluruh alur dari laptop. *(Token asli tidak dicantumkan di repositori publik untuk menjaga keamanan dan integritas data demo.)*
+  2. **Akses Pengguna Reguler (`/login`):** Pengunjung umum dapat mendaftar/masuk sebagai **Warga** (Email atau Google OAuth) maupun menjelajah halaman publik (`/peta`, `/tiket/:id`, `/catatan`). *Catatan:* Tanpa token juri, aksi pelaporan (`/lapor`), validasi, dan penyelesaian dinas menerapkan validasi penuh **GPS di dalam poligon Surabaya–Sidoarjo (`<= 50 m`)** serta **kamera WebRTC langsung** sesuai desain keamanan aplikasi.
 
 ---
 
