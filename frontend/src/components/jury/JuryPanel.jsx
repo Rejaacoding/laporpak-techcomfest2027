@@ -1,12 +1,51 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   initJurySession,
   simulateTicketTime,
   resetDemoDatabase,
   fetchSampleManifest,
 } from './jury-api.js';
-import { dispatchJuryEvent, JURY_ROLE_KEY, JURY_TOKEN_KEY } from '../../services/api.js';
+import {
+  consumeCapturedJuryUrlToken,
+  dispatchJuryEvent,
+  JURY_ROLE_KEY,
+  JURY_TOKEN_KEY,
+  onJuryEvent,
+} from '../../services/api.js';
 import { humanizeError } from '../../utils/humanize.js';
+
+const inFlightBootstrap = new Map();
+
+function stripJuryTokenFromUrl() {
+  if (typeof window === 'undefined') return;
+  const params = new URLSearchParams(window.location.search);
+  if (!params.has('jury_token')) return;
+  params.delete('jury_token');
+  const cleanSearch = params.toString();
+  const cleanUrl = `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${window.location.hash}`;
+  window.history.replaceState({}, '', cleanUrl);
+}
+
+async function initJurySessionWithRetry(urlToken) {
+  if (inFlightBootstrap.has(urlToken)) {
+    return inFlightBootstrap.get(urlToken);
+  }
+  const task = (async () => {
+    try {
+      return await initJurySession(urlToken);
+    } catch (err) {
+      const status = Number(err?.status || 0);
+      const isTransient = status === 0 || status >= 500;
+      if (!isTransient) throw err;
+      await new Promise((r) => setTimeout(r, 600));
+      return initJurySession(urlToken);
+    }
+  })().finally(() => {
+    inFlightBootstrap.delete(urlToken);
+  });
+  inFlightBootstrap.set(urlToken, task);
+  return task;
+}
 
 const PRESET_LOCATIONS = [
   { label: 'Alun-Alun Sidoarjo', lat: -7.4461, lng: 112.7181 },
@@ -14,28 +53,31 @@ const PRESET_LOCATIONS = [
   { label: 'Taman Bungkul Surabaya', lat: -7.2914, lng: 112.7398 },
 ];
 
+const DEFAULT_JURY_ROLES = [
+  'WARGA_PELAPOR',
+  'WARGA_VALIDATOR',
+  'WARGA_VALIDATOR_2',
+  'WARGA_BARU',
+  'ADMIN_DISHUB_SBY',
+  'ADMIN_DPU_SBY',
+  'ADMIN_DLH_SBY',
+  'ADMIN_SATPOLPP_SBY',
+  'ADMIN_DISHUB_SDA',
+  'ADMIN_DPU_SDA',
+  'ADMIN_DLH_SDA',
+  'ADMIN_SATPOLPP_SDA',
+];
+
 export default function JuryPanel({
   onRoleChange,
   onSimulatedGpsChange,
   onSimulatedCapture,
   onDemoReset,
+  urlSearch = '',
 }) {
   const [isOpen, setIsOpen] = useState(true);
   const [sessionToken, setSessionToken] = useState(() => sessionStorage.getItem(JURY_TOKEN_KEY) || '');
-  const [availableRoles, setAvailableRoles] = useState([
-    'WARGA_PELAPOR',
-    'WARGA_VALIDATOR',
-    'WARGA_VALIDATOR_2',
-    'WARGA_BARU',
-    'ADMIN_DISHUB_SBY',
-    'ADMIN_DPU_SBY',
-    'ADMIN_DLH_SBY',
-    'ADMIN_SATPOLPP_SBY',
-    'ADMIN_DISHUB_SDA',
-    'ADMIN_DPU_SDA',
-    'ADMIN_DLH_SDA',
-    'ADMIN_SATPOLPP_SDA',
-  ]);
+  const [availableRoles, setAvailableRoles] = useState(DEFAULT_JURY_ROLES);
   const [activeRole, setActiveRole] = useState(
     () => sessionStorage.getItem(JURY_ROLE_KEY) || 'WARGA_PELAPOR'
   );
@@ -50,57 +92,127 @@ export default function JuryPanel({
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(false);
+  const [bootstrapping, setBootstrapping] = useState(false);
+  const pendingUrlTokenRef = useRef('');
+
+  const activateFromUrlToken = useCallback(
+    async (rawToken) => {
+      const urlToken = String(rawToken || '').trim();
+      if (!urlToken) return;
+      pendingUrlTokenRef.current = urlToken;
+      stripJuryTokenFromUrl();
+      try {
+        setBootstrapping(true);
+        setLoading(true);
+        setErrorMsg('');
+        const session = await initJurySessionWithRetry(urlToken);
+        const token = session.token || session.sessionToken || urlToken;
+        const roles = Array.isArray(session.availableRoles || session.roles)
+          ? session.availableRoles || session.roles
+          : DEFAULT_JURY_ROLES;
+        const storedRole = sessionStorage.getItem(JURY_ROLE_KEY) || 'WARGA_PELAPOR';
+        const initialRole = roles.includes(storedRole) ? storedRole : 'WARGA_PELAPOR';
+        sessionStorage.setItem(JURY_TOKEN_KEY, token);
+        sessionStorage.setItem(JURY_ROLE_KEY, initialRole);
+        setAvailableRoles(roles);
+        setActiveRole(initialRole);
+        setSessionToken(token);
+        setIsOpen(true);
+        pendingUrlTokenRef.current = '';
+        if (onRoleChange) {
+          await Promise.resolve(onRoleChange(initialRole, token)).catch(() => {});
+        }
+        setStatusMsg('Mode Simulasi Juri aktif.');
+      } catch (err) {
+        setErrorMsg(humanizeError(err, 'Gagal memulai sesi simulasi juri.'));
+      } finally {
+        setBootstrapping(false);
+        setLoading(false);
+      }
+    },
+    [onRoleChange]
+  );
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const urlToken = params.get('jury_token');
+    const urlToken = consumeCapturedJuryUrlToken();
+    if (urlToken) {
+      activateFromUrlToken(urlToken);
+    }
+  }, [activateFromUrlToken, urlSearch]);
 
-    async function bootstrap() {
-      if (urlToken) {
-        try {
-          setLoading(true);
-          setErrorMsg('');
-          const session = await initJurySession(urlToken);
-          const token = session.token || session.sessionToken || urlToken;
-          const initialRole = sessionStorage.getItem(JURY_ROLE_KEY) || 'WARGA_PELAPOR';
-          sessionStorage.setItem(JURY_TOKEN_KEY, token);
-          sessionStorage.setItem(JURY_ROLE_KEY, initialRole);
-          setSessionToken(token);
-          const roles = session.availableRoles || session.roles;
-          if (Array.isArray(roles) && roles.length > 0) {
-            setAvailableRoles(roles);
-          }
-          if (onRoleChange) {
-            await Promise.resolve(onRoleChange(initialRole, token)).catch(() => {});
-          }
-          setStatusMsg('Mode Simulasi Juri aktif.');
-        } catch (err) {
-          setErrorMsg(humanizeError(err, 'Gagal memulai sesi simulasi juri.'));
-        } finally {
-          params.delete('jury_token');
-          const cleanSearch = params.toString();
-          const cleanUrl = `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${window.location.hash}`;
-          window.history.replaceState({}, '', cleanUrl);
-          setLoading(false);
-        }
-      }
+  useEffect(() => {
+    return onJuryEvent('cleared', () => {
+      setSessionToken('');
+      setStatusMsg('');
+      setErrorMsg('');
+      pendingUrlTokenRef.current = '';
+    });
+  }, []);
 
-      try {
-        const manifest = await fetchSampleManifest();
+  useEffect(() => {
+    if (!sessionToken) return;
+    let cancelled = false;
+    fetchSampleManifest()
+      .then((manifest) => {
+        if (cancelled) return;
         const list = Array.isArray(manifest?.samples) ? manifest.samples : [];
         setSamples(list);
         if (list.length > 0) {
           setSelectedSample(list[0].file || list[0].path || '');
         }
-      } catch {
+      })
+      .catch(() => {
         // Manifest opsional jika belum tersedia di dev lokal
-      }
-    }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionToken]);
 
-    bootstrap();
-  }, []);
-
-  if (!sessionToken) return null;
+  if (!sessionToken) {
+    if (!bootstrapping && !errorMsg) return null;
+    return (
+      <div className="fixed bottom-20 md:bottom-4 right-3 md:right-4 z-[35] w-80 max-w-[92vw] rounded-xl border border-neutral-300 bg-white shadow-xl text-neutral-900">
+        <div className="flex items-center justify-between border-b border-neutral-200 bg-neutral-900 px-3 py-2 text-white rounded-t-xl">
+          <span className="text-xs font-semibold tracking-wide">PANEL SIMULASI JURI</span>
+          {!bootstrapping && (
+            <button
+              type="button"
+              onClick={() => {
+                setErrorMsg('');
+                pendingUrlTokenRef.current = '';
+              }}
+              className="text-xs text-neutral-300 hover:text-white"
+            >
+              Tutup
+            </button>
+          )}
+        </div>
+        <div className="p-3 space-y-2 text-xs">
+          {bootstrapping ? (
+            <div className="rounded bg-neutral-50 border border-neutral-200 px-2.5 py-2 text-neutral-700">
+              Mengaktifkan sesi simulasi juri...
+            </div>
+          ) : (
+            <>
+              <div className="rounded bg-red-50 border border-red-200 px-2.5 py-2 text-red-700">
+                {errorMsg}
+              </div>
+              {pendingUrlTokenRef.current && (
+                <button
+                  type="button"
+                  onClick={() => activateFromUrlToken(pendingUrlTokenRef.current)}
+                  className="w-full rounded bg-neutral-900 py-1.5 font-medium text-white hover:bg-neutral-800"
+                >
+                  Coba Aktifkan Lagi
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   async function handleRoleSwitch(nextRole) {
     setActiveRole(nextRole);

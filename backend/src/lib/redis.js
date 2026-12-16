@@ -216,6 +216,15 @@ export const redis = {
     for (const k of flat) memStore.delete(k);
   },
 
+  async getNumber(key) {
+    if (hasUpstash()) {
+      const raw = await upstashCommand(["GET", key]);
+      return raw ? Number(raw) || 0 : 0;
+    }
+    const entry = purgeExpired(key);
+    return entry ? Number(entry.val) || 0 : 0;
+  },
+
   async incrWithTtl(key, ttlSeconds) {
     if (hasUpstash()) {
       // 1-RTT atomic pipeline: EXPIRE ... NX guarantees every counter always has a TTL.

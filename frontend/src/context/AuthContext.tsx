@@ -17,6 +17,7 @@ import {
   clearJurySessionState,
   getAuthMe,
   getJurySessionState,
+  hasPendingJuryUrlToken,
   JURY_ROLE_KEY,
   JURY_TOKEN_KEY,
 } from "../services/api.js";
@@ -111,7 +112,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(() => {
     const { juryToken } = getJurySessionState();
-    return Boolean(juryToken) || hasStoredSupabaseSession();
+    return Boolean(juryToken) || hasPendingJuryUrlToken() || hasStoredSupabaseSession();
   });
   const authSubscriptionRef = useRef<{ unsubscribe: () => void } | null>(null);
   const mountedRef = useRef(true);
@@ -162,10 +163,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               setPasswordRecovery(true);
             }
             if (event === "SIGNED_OUT") {
+              if (getJurySessionState().juryToken) return;
               setUser(null);
               setAccountEmail(null);
               setAccessToken(null);
               setPasswordRecovery(false);
+              return;
+            }
+            if (getJurySessionState().juryToken || hasPendingJuryUrlToken()) {
               return;
             }
             setAccountEmail(session?.user?.email ?? null);
@@ -185,7 +190,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     mountedRef.current = true;
     const { juryToken, juryRole } = getJurySessionState();
-    const shouldCheckSupabase = isSupabaseConfigured && hasStoredSupabaseSession();
+    const pendingJuryUrl = hasPendingJuryUrlToken();
+    const shouldCheckSupabase =
+      !juryToken && !pendingJuryUrl && isSupabaseConfigured && hasStoredSupabaseSession();
 
     if (!shouldCheckSupabase) {
       if (juryToken) {
@@ -193,7 +200,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           .then((profile) => {
             if (mountedRef.current) setUser(profile);
           })
-          .catch(() => {})
+          .catch((err) => {
+            if ((err as { status?: number })?.status === 401) {
+              clearJurySessionState();
+              if (mountedRef.current) setUser(null);
+            }
+          })
           .finally(() => {
             if (mountedRef.current) setLoading(false);
           });
@@ -210,22 +222,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     ensureAuthListener()
       .then(async (client) => {
         if (!mountedRef.current) return;
-        if (!client) {
-          if (juryToken) {
-            const profile = await fetchMe(null, { juryToken, juryRole }).catch(() => null);
-            if (mountedRef.current && profile) setUser(profile);
-          }
-          return;
-        }
+        if (getJurySessionState().juryToken || hasPendingJuryUrlToken()) return;
+        if (!client) return;
         const { data } = await client.auth.getSession();
         if (!mountedRef.current) return;
+        if (getJurySessionState().juryToken || hasPendingJuryUrlToken()) return;
         const token = data.session?.access_token ?? null;
         setAccountEmail(data.session?.user?.email ?? null);
         if (token) {
           await syncWithBackend(token).catch(() => {});
-        } else if (juryToken) {
-          const profile = await fetchMe(null, { juryToken, juryRole }).catch(() => null);
-          if (mountedRef.current && profile) setUser(profile);
         }
       })
       .finally(() => {
@@ -241,6 +246,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signInWithPassword = useCallback(
     async (email: string, password: string, rememberMe = true) => {
+      clearJurySessionState();
       const client = await ensureAuthListener();
       if (!client) {
         throw new Error("Layanan autentikasi belum dikonfigurasi.");
@@ -269,6 +275,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signUpWarga = useCallback(
     async (email: string, password: string) => {
+      clearJurySessionState();
       const client = await ensureAuthListener();
       if (!client) {
         throw new Error("Layanan autentikasi belum dikonfigurasi.");
@@ -291,6 +298,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signInWithGoogle = useCallback(async () => {
+    clearJurySessionState();
     const client = await ensureAuthListener();
     if (!client) {
       throw new Error("Layanan autentikasi belum dikonfigurasi.");

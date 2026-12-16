@@ -47,6 +47,7 @@ import {
   resetDemoData,
   simulateTicketTimeShift,
 } from "../services/jury.service.js";
+import { recordJurySessionFailure } from "../middlewares/security.middleware.js";
 
 export async function healthController(_req, res, next) {
   try {
@@ -148,6 +149,9 @@ export async function jurySessionController(req, res, next) {
     const data = createJurySession(juryToken);
     return okResponse(res, data, "Sesi simulasi juri aktif selama 4 jam.");
   } catch (err) {
+    if (err?.status === 401 || err?.name === "ZodError") {
+      await recordJurySessionFailure(req);
+    }
     return next(err);
   }
 }

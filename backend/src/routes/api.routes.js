@@ -38,6 +38,7 @@ import {
   enforceCronRateLimit,
   enforceJurySessionBruteForceGuard,
   enforceMutationRateLimit,
+  enforcePartnerActivationBruteForceGuard,
   enforceRadiusCheckRateLimit,
   enforceSignedMediaRateLimit,
 } from "../middlewares/security.middleware.js";
@@ -54,7 +55,7 @@ router.post("/jury/tickets/:id/simulate-time", requireJuryToken, enforceJuryMuta
 router.post("/jury/reset", requireJuryToken, enforceJuryMutationRateLimit, juryResetController);
 
 // Aktivasi kerja sama mitra baru (kode sekali pakai, diblokir 403 untuk sesi juri #23) & Vercel Cron harian
-router.post("/aktivasi-mitra", blockJuryPartnerActivation, enforceJurySessionBruteForceGuard, aktivasiMitraController);
+router.post("/aktivasi-mitra", blockJuryPartnerActivation, enforcePartnerActivationBruteForceGuard, aktivasiMitraController);
 router.get("/cron/sla", enforceCronRateLimit, cronSlaController);
 
 // 2. Akses Publik: Peta, Cek Radius Pra-Kamera, Detail, Signed URL, Audit & Rapor (6 endpoint)

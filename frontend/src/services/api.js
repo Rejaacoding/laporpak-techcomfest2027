@@ -8,6 +8,42 @@ const INSTALL_ID_KEY = "laporpak_install_id_v1";
 const fpCache = new Map();
 const inFlightGets = new Map();
 
+// Tangkap ?jury_token= secara sinkron sebelum lazy chunk atau redirect Router menghapus query string.
+let capturedInitialJuryUrlToken = (() => {
+  if (typeof window === "undefined") return "";
+  try {
+    return new URLSearchParams(window.location.search).get("jury_token")?.trim() || "";
+  } catch {
+    return "";
+  }
+})();
+
+export function hasPendingJuryUrlToken() {
+  if (capturedInitialJuryUrlToken) return true;
+  if (typeof window === "undefined") return false;
+  try {
+    return Boolean(new URLSearchParams(window.location.search).get("jury_token")?.trim());
+  } catch {
+    return false;
+  }
+}
+
+export function consumeCapturedJuryUrlToken() {
+  let token = "";
+  if (typeof window !== "undefined") {
+    try {
+      token = new URLSearchParams(window.location.search).get("jury_token")?.trim() || "";
+    } catch {
+      token = "";
+    }
+  }
+  if (!token && capturedInitialJuryUrlToken) {
+    token = capturedInitialJuryUrlToken;
+  }
+  capturedInitialJuryUrlToken = "";
+  return token;
+}
+
 function getClientInstallId() {
   if (typeof window === "undefined") return "ssr";
   try {
@@ -83,8 +119,12 @@ export function getJuryHeaders(overrides = {}) {
 
 export function clearJurySessionState() {
   if (typeof window === "undefined") return;
+  const hadToken = Boolean(sessionStorage.getItem(JURY_TOKEN_KEY));
   sessionStorage.removeItem(JURY_TOKEN_KEY);
   sessionStorage.removeItem(JURY_ROLE_KEY);
+  if (hadToken) {
+    dispatchJuryEvent("cleared", {});
+  }
 }
 
 export function dispatchJuryEvent(type, detail = {}) {

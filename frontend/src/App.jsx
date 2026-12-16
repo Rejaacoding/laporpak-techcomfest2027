@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import {
   BrowserRouter,
   Navigate,
@@ -12,6 +12,7 @@ import {
   useTheme,
 } from "./context/ThemeContext.jsx";
 import { AuthProvider, useAuth } from "./context/AuthContext.tsx";
+import { hasPendingJuryUrlToken } from "./services/api.js";
 import { CitizenOnly, RequireAuth } from "./components/auth/index.ts";
 import { LogoutConfirmModal } from "./components/layout/LogoutConfirmModal.tsx";
 import { ProfileDrawer } from "./components/layout/ProfileDrawer.tsx";
@@ -118,10 +119,21 @@ function RouteTransitionShell({ children }) {
 }
 
 function JuryPanelBridge() {
-  const { switchJuryRole } = useAuth();
+  const { switchJuryRole, isJuryMode } = useAuth();
+  const { search } = useLocation();
+  const wantsPanel = isJuryMode || hasPendingJuryUrlToken() || search.includes("jury_token=");
+  const [mounted, setMounted] = useState(wantsPanel);
+
+  useEffect(() => {
+    if (wantsPanel && !mounted) {
+      setMounted(true);
+    }
+  }, [wantsPanel, mounted]);
+
+  if (!mounted) return null;
   return (
     <Suspense fallback={null}>
-      <JuryPanel onRoleChange={switchJuryRole} />
+      <JuryPanel onRoleChange={switchJuryRole} urlSearch={search} />
     </Suspense>
   );
 }

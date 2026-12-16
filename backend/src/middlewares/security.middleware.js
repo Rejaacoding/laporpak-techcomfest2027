@@ -84,11 +84,15 @@ export function assertNoImpossibleTravel(user, lat, lng, gpsAccuracyMeters, isJu
   }
 }
 
+function getNormalizedIp(req) {
+  const rawIp = req.clientIp || getTrustedClientIp(req) || "unknown";
+  return String(rawIp).replace(/[^a-zA-Z0-9.:_-]/g, "_");
+}
+
 export function makeIpRateLimiter({ prefix, maxRequests, windowSeconds, errorMessage }) {
   return async (req, _res, next) => {
     try {
-      const rawIp = req.clientIp || getTrustedClientIp(req) || "unknown";
-      const ip = String(rawIp).replace(/[^a-zA-Z0-9.:_-]/g, "_");
+      const ip = getNormalizedIp(req);
       const key = `rl:ip:${prefix}:${ip}`;
       const count = await redis.incrWithTtl(key, windowSeconds);
       if (count > maxRequests) {
@@ -101,11 +105,53 @@ export function makeIpRateLimiter({ prefix, maxRequests, windowSeconds, errorMes
   };
 }
 
-export const enforceJurySessionBruteForceGuard = makeIpRateLimiter({
-  prefix: "jury_session",
+const JURY_FAIL_MAX_ATTEMPTS = 10;
+const JURY_FAIL_WINDOW_SECONDS = 900;
+const JURY_SESSION_BURST_PER_MIN = 60;
+
+export async function enforceJurySessionBruteForceGuard(req, _res, next) {
+  try {
+    const ip = getNormalizedIp(req);
+    const failedCount = await redis.getNumber(`rl:ip:jury_session_fail:${ip}`);
+    if (failedCount >= JURY_FAIL_MAX_ATTEMPTS) {
+      return next(
+        new AppError(
+          429,
+          "RATE_LIMITED",
+          "Terlalu banyak percobaan token juri yang tidak valid. Tunggu 15 menit sebelum mencoba lagi."
+        )
+      );
+    }
+    const burstCount = await redis.incrWithTtl(`rl:ip:jury_session_burst:${ip}`, 60);
+    if (burstCount > JURY_SESSION_BURST_PER_MIN) {
+      return next(
+        new AppError(
+          429,
+          "RATE_LIMITED",
+          "Terlalu banyak permintaan sesi juri dalam 1 menit. Tunggu sebentar lalu coba lagi."
+        )
+      );
+    }
+    return next();
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function recordJurySessionFailure(req) {
+  try {
+    const ip = getNormalizedIp(req);
+    await redis.incrWithTtl(`rl:ip:jury_session_fail:${ip}`, JURY_FAIL_WINDOW_SECONDS);
+  } catch {
+    // Jangan tutupi respons 401 asli jika Redis sementara gagal
+  }
+}
+
+export const enforcePartnerActivationBruteForceGuard = makeIpRateLimiter({
+  prefix: "partner_activation",
   maxRequests: 10,
   windowSeconds: 900,
-  errorMessage: "Terlalu banyak percobaan token juri. Tunggu 15 menit sebelum mencoba lagi.",
+  errorMessage: "Terlalu banyak percobaan aktivasi mitra. Tunggu 15 menit sebelum mencoba lagi.",
 });
 
 export const enforceSignedMediaRateLimit = makeIpRateLimiter({
